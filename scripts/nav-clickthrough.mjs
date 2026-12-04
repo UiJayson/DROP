@@ -34,7 +34,10 @@ async function signInPassenger(page) {
   await clickTest(page, 'send-code');
   await waitScreen(page, 'screen-code');
   await clickTest(page, 'resend-code');
-  await page.getByText(/Demo only|No text/i).first().waitFor({ timeout: 4000 });
+  await page
+    .getByText(/Demo only|No text/i)
+    .first()
+    .waitFor({ timeout: 4000 });
   await clickTest(page, 'change-number');
   await waitScreen(page, 'screen-phone');
   await clickTest(page, 'send-code');
@@ -82,7 +85,10 @@ async function passengerFlow(page) {
   await waitScreen(page, 'screen-searching');
   record('passenger', 'Request DROP', 'searching', 'searching', true);
 
-  await page.getByTestId('no-offers').waitFor({ state: 'visible', timeout: 5000 }).catch(() => null);
+  await page
+    .getByTestId('no-offers')
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .catch(() => null);
   const noOffersBtn = page.getByTestId('no-offers');
   if (await noOffersBtn.count()) {
     await noOffersBtn.click();
@@ -99,7 +105,10 @@ async function passengerFlow(page) {
   await waitScreen(page, 'screen-no-offers');
   record('passenger', 'No riders yet', 'noOffers', 'noOffers', true);
   await clickTest(page, 'notify-from-search');
-  await page.getByText(/Demo only|notify/i).first().waitFor({ timeout: 4000 });
+  await page
+    .getByText(/Demo only|notify/i)
+    .first()
+    .waitFor({ timeout: 4000 });
   record('passenger', 'Notify me (no offers)', 'honest notice', 'notice', true);
   await clickTest(page, 'cancel-no-offers');
   await waitScreen(page, 'screen-home');
@@ -119,7 +128,10 @@ async function passengerFlow(page) {
   record('passenger', 'Confirm rider', 'arriving', 'arriving', true);
 
   await clickTest(page, 'call-rider');
-  await page.getByText(/not available in the demo|Calling the rider/i).first().waitFor();
+  await page
+    .getByText(/not available in the demo|Calling the rider/i)
+    .first()
+    .waitFor();
   record('passenger', 'Call', 'honest notice', 'notice', true);
   await clickTest(page, 'share-trip');
   await clickTest(page, 'report');
@@ -158,7 +170,14 @@ async function passengerFlow(page) {
     await clickTest(page, 'back');
     await waitScreen(page, 'screen-history');
   } else {
-    record('passenger', 'History row', 'trip detail', 'empty history', false, 'No history row after trip');
+    record(
+      'passenger',
+      'History row',
+      'trip detail',
+      'empty history',
+      false,
+      'No history row after trip',
+    );
   }
   await clickTest(page, 'back');
   await waitScreen(page, 'screen-profile');
@@ -166,7 +185,10 @@ async function passengerFlow(page) {
   await clickTest(page, 'open-safety');
   await waitScreen(page, 'screen-safety');
   await clickTest(page, 'emergency');
-  await page.getByText(/Demo only|dial 112/i).first().waitFor();
+  await page
+    .getByText(/Demo only|dial 112/i)
+    .first()
+    .waitFor();
   record('passenger', 'Emergency', 'honest notice', 'notice', true);
   await clickTest(page, 'back');
 
@@ -198,12 +220,15 @@ async function riderFlow(page) {
   await clickTest(page, 'open-earnings');
   await waitScreen(page, 'screen-earnings');
   record('rider', 'Earnings', 'earnings', 'earnings', true);
-  const trip = page.getByTestId('earnings-trip-festac-alaba').or(
-    page.locator('[data-testid^="earnings-trip-"]').first(),
-  );
+  const trip = page
+    .getByTestId('earnings-trip-festac-alaba')
+    .or(page.locator('[data-testid^="earnings-trip-"]').first());
   if (await trip.count()) {
     await trip.first().click();
-    await page.getByText(/Full receipts need a live DROP account|cash fares/i).first().waitFor();
+    await page
+      .getByText(/Full receipts need a live DROP account|cash fares/i)
+      .first()
+      .waitFor();
     record('rider', 'Earnings row', 'honest detail notice', 'notice', true);
   } else {
     record('rider', 'Earnings row', 'honest detail notice', 'no rows', true, 'empty is ok');
@@ -248,13 +273,19 @@ async function riderFlow(page) {
   await page.goto(`${RIDER}/?preview=code`, { waitUntil: 'networkidle' });
   await waitScreen(page, 'screen-code');
   await clickTest(page, 'resend-code');
-  await page.getByText(/Preview only|No text/i).first().waitFor();
+  await page
+    .getByText(/Preview only|No text/i)
+    .first()
+    .waitFor();
   record('rider', 'Resend code preview', 'honest notice', 'notice', true);
 }
 
 async function prototypeFlow(page) {
   await page.goto(`${PASSENGER}/?preview=prototype`, { waitUntil: 'networkidle' });
-  await page.getByText(/Sign in|DROP|Passenger|Rider/i).first().waitFor({ timeout: 10000 });
+  await page
+    .getByText(/Sign in|DROP|Passenger|Rider/i)
+    .first()
+    .waitFor({ timeout: 10000 });
   record('prototype', 'open prototype', 'side-by-side', 'loaded', true);
   await page.screenshot({ path: path.join(ART, 'nav-prototype.png'), fullPage: false });
 }
@@ -343,7 +374,10 @@ async function main() {
   ].join('\n');
 
   await writeFile(path.join(ART, 'nav-audit.md'), md);
-  await writeFile(path.join(ART, 'nav-clickthrough.json'), JSON.stringify({ results, consoleErrors }, null, 2));
+  await writeFile(
+    path.join(ART, 'nav-clickthrough.json'),
+    JSON.stringify({ results, consoleErrors }, null, 2),
+  );
   const failed = results.filter((r) => !r.ok);
   console.log(`Click-through: ${results.length - failed.length}/${results.length} passed`);
   if (failed.length) {
@@ -359,7 +393,7 @@ function beforeFor(element) {
     'From field': 'dead display',
     'Where to?': 'worked → search',
     'Notify me (no offers)': 'jumped to Satellite quiet',
-    'Call': 'demo stub / unclear',
+    Call: 'demo stub / unclear',
     'Share / Report': 'demo stub',
     'Account tab': 'profile',
     'Edit name': 'missing',
