@@ -1,6 +1,6 @@
-import { maskNigerianPhone, passengerProfile, pickup } from '@drop/shared';
+import { maskNigerianPhone, passengerProfile, pickup, placeById } from '@drop/shared';
 
-import type { PassengerState } from '../flow';
+import { selectedOffer, type PassengerState } from '../flow';
 
 const KEY = 'drop.demo.v1';
 
@@ -62,35 +62,10 @@ function browserStore(): Memory {
   return memoryStore;
 }
 
-export function seedHistory(): DemoTrip[] {
-  return [
-    {
-      id: 'seed-shoprite',
-      when: 'Yesterday',
-      from: pickup.title,
-      to: 'Shoprite Festac',
-      placeId: 'shoprite',
-      fareKobo: 50_000,
-      rider: 'Adaeze',
-      stars: 5,
-    },
-    {
-      id: 'seed-mile2',
-      when: 'Last week',
-      from: pickup.title,
-      to: 'Mile 2 Bus Stop',
-      placeId: 'mile2',
-      fareKobo: 70_000,
-      rider: 'Chinedu',
-      stars: 4,
-    },
-  ];
-}
-
-function empty(): DemoData {
+export function emptyDemo(): DemoData {
   return {
     user: null,
-    history: seedHistory(),
+    history: [],
     prefs: { trustedName: '', trustedPhone: '' },
     trip: null,
     pickupId: 'festac',
@@ -100,21 +75,21 @@ function empty(): DemoData {
 export function loadDemo(): DemoData {
   const raw = browserStore().getItem(KEY);
   if (!raw) {
-    const seeded = empty();
+    const seeded = emptyDemo();
     saveDemo(seeded);
     return seeded;
   }
   try {
     const parsed = JSON.parse(raw) as Partial<DemoData>;
     return {
-      ...empty(),
+      ...emptyDemo(),
       ...parsed,
-      history: Array.isArray(parsed.history) ? parsed.history : seedHistory(),
+      history: Array.isArray(parsed.history) ? parsed.history : [],
       prefs: { trustedName: '', trustedPhone: '', ...parsed.prefs },
       pickupId: parsed.pickupId || 'festac',
     };
   } catch {
-    return empty();
+    return emptyDemo();
   }
 }
 
@@ -140,4 +115,24 @@ export function tripSnapshot(state: PassengerState): PassengerState | null {
     return null;
   }
   return state;
+}
+
+/** Build a history row from a finished demo trip. Uses the real pickup label. */
+export function historyTripFromState(
+  state: PassengerState,
+  fromTitle: string = pickup.title,
+): DemoTrip {
+  const placeId = state.placeId && state.placeId !== 'live' ? state.placeId : 'alaba';
+  const place = placeById(placeId);
+  const offer = selectedOffer(state);
+  return {
+    id: `trip-${placeId}-${offer?.amountKobo ?? state.offerKobo}`,
+    when: 'Just now',
+    from: fromTitle.trim() || pickup.title,
+    to: place?.name ?? placeId,
+    placeId,
+    fareKobo: offer?.amountKobo ?? state.offerKobo,
+    rider: offer?.name ?? 'Rider',
+    stars: state.stars,
+  };
 }

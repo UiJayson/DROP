@@ -432,7 +432,13 @@ function OfferSelected() {
                 <KekeGlyph size={13} color={vanta.muted} />
                 <Text style={styles.headerSub}>{offer.rides.toLocaleString('en-NG')} trips</Text>
               </View>
-              <Pill label={offer.seats > 0 ? `Carrying ${offer.seats}` : 'Verified'} tone="solid" />
+              {offer.seats > 0 ? (
+                <Pill label={`Carrying ${offer.seats}`} tone="solid" />
+              ) : booking.enabled ? (
+                <Pill label="Verified" tone="solid" />
+              ) : (
+                <Pill label="Demo rider" tone="solid" />
+              )}
             </View>
           </View>
           <View style={styles.kekeBleed} pointerEvents="none">

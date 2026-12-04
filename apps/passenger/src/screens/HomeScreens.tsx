@@ -1,4 +1,4 @@
-import { areas, formatNaira, pickup, placeById, quoteForPlace, rebookPlaceId } from '@drop/shared';
+import { areas, formatNaira, pickup } from '@drop/shared';
 import {
   Button,
   FloatingTabBar,
@@ -20,7 +20,9 @@ import { layout } from '../layout';
 import { RideMap } from '../map/RideMap';
 import { usePassenger } from '../passenger-context';
 
-const homeCameraPadding = { top: 176, right: 96, bottom: 120, left: 32 };
+const homeCameraPadding = { top: 188, right: 112, bottom: 120, left: 32 };
+/** Pull the scroll view up over the map so the booking card can overlap without clipping. */
+const sheetOverlap = 64;
 
 export function HomeScreen() {
   const { state, dispatch } = usePassenger();
@@ -28,10 +30,9 @@ export function HomeScreen() {
   const [safety, setSafety] = useState(false);
   const [pickingArea, setPickingArea] = useState(false);
   const area = areas[state.area];
-  const rebookPlace = placeById(rebookPlaceId);
-  const rebookQuote = quoteForPlace(rebookPlaceId);
   const demo = useDemoShell();
   const from = useDemoPoint();
+  const recent = demo?.history[0];
   if (safety) {
     return (
       <Screen testID="screen-safety" padded tone="vanta">
@@ -86,7 +87,7 @@ export function HomeScreen() {
           fallbackTitle={pickup.area}
           controlsInset={{ bottom: 80, right: 16 }}
           cameraPadding={homeCameraPadding}
-          style={StyleSheet.absoluteFill}
+          style={styles.map}
         />
         <View style={styles.koke} pointerEvents="none">
           <KekeArt width={48} glow />
@@ -228,28 +229,36 @@ export function HomeScreen() {
 
           {state.route === 'quiet' ? (
             <QuietCopy />
-          ) : rebookPlace && rebookQuote ? (
+          ) : demo ? (
             <View style={{ gap: 12 }}>
               <Text style={styles.section}>Recent trips</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Rebook ${rebookPlace.name}`}
-                onPress={() => dispatch({ type: 'rebook' })}
-                testID="rebook"
-              >
-                <GlowCard contentStyle={styles.recent}>
-                  <Text style={[styles.fieldLabel, { color: vanta.muted }]}>Last trip</Text>
-                  <Text style={[styles.fieldValue, { color: vanta.text }]}>{rebookPlace.name}</Text>
-                  <Text style={[styles.tag, { fontVariant: ['tabular-nums'] }]}>
-                    From 23rd Road · {formatNaira(rebookQuote.midpointKobo)}
-                  </Text>
-                </GlowCard>
-              </Pressable>
+              {recent ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Rebook ${recent.to}`}
+                  onPress={() => dispatch({ type: 'pickPlace', id: recent.placeId })}
+                  testID="rebook"
+                >
+                  <GlowCard contentStyle={styles.recent}>
+                    <Text style={[styles.fieldLabel, { color: vanta.muted }]}>Last trip</Text>
+                    <Text style={[styles.fieldValue, { color: vanta.text }]}>{recent.to}</Text>
+                    <Text style={[styles.tag, { fontVariant: ['tabular-nums'] }]}>
+                      From {recent.from} · {formatNaira(recent.fareKobo)}
+                    </Text>
+                  </GlowCard>
+                </Pressable>
+              ) : (
+                <Text style={styles.emptyRecent} testID="recent-empty">
+                  No rides yet. Finished demo trips show up here.
+                </Text>
+              )}
             </View>
           ) : null}
         </View>
       </ScrollView>
-      <FloatingTabBar active="home" accent="yellow" onChange={onTab} />
+      <View style={styles.tabBar} pointerEvents="box-none">
+        <FloatingTabBar active="home" accent="yellow" onChange={onTab} />
+      </View>
     </Screen>
   );
 }
@@ -305,19 +314,29 @@ const styles = StyleSheet.create({
   hero: {
     height: 440,
     backgroundColor: '#FAFAFA',
+    zIndex: 0,
+  },
+  map: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 0,
   },
   scroll: {
     flex: 1,
-    marginTop: -28,
+    marginTop: -sheetOverlap,
   },
   koke: {
     position: 'absolute',
-    right: 22,
-    top: 68,
+    left: 16,
+    bottom: 56,
+    zIndex: 2,
   },
   heroCopy: {
     ...StyleSheet.absoluteFill,
     paddingHorizontal: spacing.gutter,
+    zIndex: 3,
+  },
+  tabBar: {
+    zIndex: 5,
   },
   topActions: {
     flexDirection: 'row',
@@ -331,9 +350,12 @@ const styles = StyleSheet.create({
     maxWidth: 230,
   },
   sheet: {
-    marginTop: -36,
     paddingHorizontal: spacing.gutter,
     gap: spacing.md,
+  },
+  emptyRecent: {
+    color: vanta.muted,
+    ...typeStyle('caption'),
   },
   searchCard: {
     backgroundColor: '#FFFFFF',

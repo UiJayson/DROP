@@ -49,6 +49,7 @@ export function PhoneSignIn({
   onChange,
   onSubmit,
   onPreview,
+  demo = false,
 }: {
   audience: 'Passenger' | 'Rider';
   national: string;
@@ -57,6 +58,8 @@ export function PhoneSignIn({
   onChange: (value: string) => void;
   onSubmit: () => void;
   onPreview?: () => void;
+  /** No SMS provider. Copy must not claim a text was sent. */
+  demo?: boolean;
 }) {
   return (
     <SignInFrame testID="screen-phone">
@@ -66,8 +69,12 @@ export function PhoneSignIn({
         </Text>
         <Text style={styles.body}>
           {audience === 'Rider'
-            ? 'Sign in with your Nigerian mobile number. We will text you a code.'
-            : 'Book a Keke to yourself. Sign in with your Nigerian mobile number.'}
+            ? demo
+              ? 'Preview the rider screens. This is a demo — no text is sent.'
+              : 'Sign in with your Nigerian mobile number. We will text you a code.'
+            : demo
+              ? 'Book a Keke in this demo. No text is sent, and any 6 digits work.'
+              : 'Book a Keke to yourself. Sign in with your Nigerian mobile number.'}
         </Text>
       </View>
       <View style={styles.form}>
@@ -93,7 +100,9 @@ export function PhoneSignIn({
           />
         </View>
         <Text style={styles.hint}>
-          We text a code. Your number stays off other people's screens.
+          {demo
+            ? 'Demo: no text is sent. Enter any 6 digits on the next screen.'
+            : "We text a code. Your number stays off other people's screens."}
         </Text>
         {error ? <Notice message={error} /> : null}
         <Button
@@ -125,6 +134,7 @@ export function CodeSignIn({
   onSubmit,
   onResend,
   onBack,
+  demo = false,
 }: {
   phoneE164: string;
   code: string;
@@ -135,6 +145,8 @@ export function CodeSignIn({
   onSubmit: () => void;
   onResend: () => void;
   onBack: () => void;
+  /** No SMS provider. Copy must not claim a text was sent. */
+  demo?: boolean;
 }) {
   const cells = Array.from({ length: OTP_LENGTH }, (_, index) => code[index] ?? '');
   return (
@@ -144,7 +156,9 @@ export function CodeSignIn({
           Enter the code
         </Text>
         <Text style={styles.body}>
-          Sent by text to {maskNigerianPhone(phoneE164)}. It expires soon.
+          {demo
+            ? `Demo for ${maskNigerianPhone(phoneE164)}. No text is sent — any 6 digits work.`
+            : `Sent by text to ${maskNigerianPhone(phoneE164)}. It expires soon.`}
         </Text>
       </View>
       <View style={styles.form}>
@@ -157,7 +171,7 @@ export function CodeSignIn({
             ))}
           </View>
           <TextInput
-            accessibilityLabel="6 digit text message code"
+            accessibilityLabel={demo ? '6 digit demo code' : '6 digit text message code'}
             value={code}
             onChangeText={onChange}
             keyboardType="number-pad"
