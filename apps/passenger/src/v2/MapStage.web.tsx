@@ -500,7 +500,9 @@ export function MapStage({
     // Finding: trim empty southern extent so the frame hugs the route + radar.
     if (showRadarRef.current && maxLat > minLat) {
       const span = maxLat - minLat;
-      minLat = minLat + span * 0.28;
+      minLat = minLat + span * 0.42;
+      // Nudge the north edge up slightly so scattered kekes still fit.
+      maxLat = maxLat + span * 0.06;
     }
     target.fitBounds(
       [
@@ -509,7 +511,7 @@ export function MapStage({
       ],
       {
         padding: padding(),
-        maxZoom: showRadarRef.current ? 16.9 : 16.2,
+        maxZoom: showRadarRef.current ? 17.1 : 16.2,
         duration: immediate ? 0 : 500,
       },
     );
