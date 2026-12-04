@@ -1,10 +1,13 @@
 import { pickup, placeById } from '@drop/shared';
 import { createContext, useContext, type ReactNode } from 'react';
 
+import type { DemoTrip } from './store';
+
 export type DemoPanel = 'app' | 'account' | 'settings' | 'history' | 'safety';
 
 type Shell = {
   panel: DemoPanel;
+  history: DemoTrip[];
   open: (panel: DemoPanel) => void;
   close: () => void;
 };

@@ -1,5 +1,5 @@
 /* Caches the app shell. Map tiles stay on the network. */
-const CACHE = 'drop-shell-v3';
+const CACHE = 'drop-shell-v4';
 const SHELL = [
   './',
   './index.html',
@@ -46,11 +46,22 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(cacheFirst(event.request));
 });
 
+/** Only the real app entry may replace the cached shell — never offline.html. */
+function shouldCacheAsShell(request) {
+  const url = new URL(request.url);
+  if (url.pathname.includes('offline.html')) {
+    return false;
+  }
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const leaf = path.split('/').pop() || '';
+  return leaf === '' || leaf === 'index.html' || leaf === 'DROP' || leaf === 'dist';
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const fresh = await fetch(request);
-    if (fresh.ok) {
+    if (fresh.ok && shouldCacheAsShell(request)) {
       await cache.put('./index.html', fresh.clone());
     }
     return fresh;

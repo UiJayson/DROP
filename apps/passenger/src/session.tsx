@@ -146,6 +146,7 @@ export function PassengerSession({ children }: { children: ReactNode }) {
           error={signIn.error}
           busy={false}
           resendSeconds={42}
+          demo
           onChange={(value) => dispatch({ type: 'editCode', value })}
           onSubmit={() => undefined}
           onResend={() => undefined}
@@ -160,6 +161,7 @@ export function PassengerSession({ children }: { children: ReactNode }) {
           national={signIn.national}
           error={signIn.error}
           busy={false}
+          demo
           onChange={(value) => dispatch({ type: 'editPhone', value })}
           onSubmit={() => {
             const phone = phoneFromNational(signIn.national);
