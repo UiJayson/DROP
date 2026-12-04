@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: '#C8C8CC',
     marginTop: 8,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   sheetBody: {
     paddingHorizontal: v2Space.lg,
@@ -555,6 +555,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   wheelItem: { height: v2Size.wheel, alignItems: 'center', justifyContent: 'center' },
-  wheelOn: { ...fontStyle('title', 'bold', v2Color.ink), fontSize: 18, lineHeight: 22 },
-  wheelOff: { ...fontStyle('body', 'regular', '#C5C5C8') },
+  wheelOn: { ...fontStyle('headline', 'bold', v2Color.ink), fontSize: 16, lineHeight: 20 },
+  wheelOff: { ...fontStyle('caption', 'regular', '#C4C4C8'), fontSize: 13, lineHeight: 16 },
 });

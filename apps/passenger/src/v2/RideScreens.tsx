@@ -7,6 +7,7 @@ import {
   riderProfile,
 } from '@drop/shared';
 import { useEffect, useMemo } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from './api';
@@ -228,7 +229,7 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
           Select a pickup point
         </Text>
-        <View style={[styles.sectionRow, { marginTop: 6 }]}>
+        <View style={[styles.sectionRow, { marginTop: 2 }]}>
           <Text style={[fontStyle('title', 'semibold'), { flex: 1, marginRight: 10 }]}>
             {pickupTitle(state.pickupLat, state.pickupLng)}
           </Text>
@@ -260,7 +261,7 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           onChangeText={(note) => dispatch({ type: 'setLandmark', note })}
           placeholder="Landmark note · blue kiosk by the gate"
           placeholderTextColor={v2Color.textTertiary}
-          style={[styles.field, { marginTop: 10, height: 44 }]}
+          style={[styles.field, { marginTop: 8, height: 40 }]}
         />
       </Sheet>
     </View>
@@ -411,8 +412,10 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           </View>
         }
       >
-        <Text style={[fontStyle('title', 'semibold'), styles.center]}>Schedule your ride</Text>
-        <Text style={[styles.sub, styles.center, styles.scheduleLead]}>
+        <Text style={[fontStyle('title', 'semibold'), styles.center, styles.scheduleTitle]}>
+          Schedule your ride
+        </Text>
+        <Text style={[styles.scheduleLead, styles.center]}>
           Book in advance, stick to your schedule
         </Text>
         <View style={styles.segment}>
@@ -477,16 +480,19 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
             }
           />
         </View>
-        <View style={styles.banner}>
-          <Text style={fontStyle('body', 'semibold')}>
+        <LinearGradient
+          colors={[v2Color.bannerStart, v2Color.bannerEnd] as [string, string]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={styles.banner}
+        >
+          <Text style={[fontStyle('label', 'semibold'), styles.center]}>
             {pickupClock} pickup · {dropClock} drop-off
           </Text>
-          {place ? (
-            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-              About {minutes} min ride
-            </Text>
-          ) : null}
-        </View>
+          <Text style={[fontStyle('caption', 'regular', v2Color.textSecondary), styles.center]}>
+            About {minutes} min ride
+          </Text>
+        </LinearGradient>
       </Sheet>
     </View>
   );
@@ -591,7 +597,6 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-trip" onLayout={onSheet}>
-        <Text style={styles.kicker}>Sample trip</Text>
         <Text style={fontStyle('title', 'semibold')}>{title}</Text>
         <View style={styles.offer}>
           <View style={styles.avatar}>
@@ -609,7 +614,7 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         <Text testID="v2-pin" style={styles.pin}>
           {BOARDING_PIN.split('').join(' ')}
         </Text>
-        <Text style={styles.sub}>Tell the rider this PIN. This demo does not check it.</Text>
+        <Text style={styles.sub}>Demo PIN. Not checked.</Text>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -666,7 +671,7 @@ export function RateScreen({ state, dispatch, bottom }: V2Api) {
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-rate">
       <Text style={fontStyle('title', 'semibold')}>How was the ride?</Text>
-      <Text style={styles.sub}>{offer?.name ?? riderProfile.name} · sample rating, not saved</Text>
+      <Text style={styles.sub}>{offer?.name ?? riderProfile.name} · not saved</Text>
       <View style={styles.stars}>
         {([1, 2, 3, 4, 5] as const).map((star) => (
           <Pressable
@@ -844,8 +849,8 @@ const styles = StyleSheet.create({
   },
   chooseKicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
-    marginTop: 16,
-    marginBottom: 10,
+    marginTop: 8,
+    marginBottom: 6,
     textAlign: 'left',
     alignSelf: 'stretch',
   },
@@ -854,9 +859,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderRadius: v2Radius.md,
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 8,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   optionOn: {
     backgroundColor: v2Color.fillStrong,
@@ -886,11 +891,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 10,
+    marginTop: 8,
     backgroundColor: v2Color.fill,
     borderRadius: v2Radius.md,
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   addressPin: {
     width: 22,
@@ -905,7 +910,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 4,
   },
   step: {
     width: 44,
@@ -919,34 +924,39 @@ const styles = StyleSheet.create({
   range: {
     ...fontStyle('caption', 'regular', v2Color.textSecondary),
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: 2,
   },
   cashRow: {
-    marginTop: 10,
-    paddingVertical: 14,
+    marginTop: 6,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: v2Color.line,
   },
-  scheduleLead: { marginBottom: 16 },
+  scheduleTitle: { marginTop: 2 },
+  scheduleLead: {
+    ...fontStyle('label', 'regular', v2Color.textSecondary),
+    marginTop: 6,
+    marginBottom: 0,
+  },
   segment: {
     flexDirection: 'row',
     backgroundColor: v2Color.fill,
     borderRadius: v2Radius.pill,
-    padding: 4,
-    marginTop: 8,
+    padding: 3,
+    marginTop: 12,
   },
   segmentItem: {
     flex: 1,
-    height: 40,
+    height: 34,
     borderRadius: v2Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentOn: { backgroundColor: v2Color.ink, ...v2Shadow.float },
-  wheels: { flexDirection: 'row', gap: 4, marginTop: 8, position: 'relative' },
+  segmentOn: { backgroundColor: v2Color.ink },
+  wheels: { flexDirection: 'row', gap: 4, marginTop: 12, position: 'relative' },
   wheelBand: {
     position: 'absolute',
     left: 0,
@@ -957,13 +967,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   banner: {
-    borderRadius: v2Radius.md,
-    paddingVertical: 12,
+    borderRadius: 16,
+    paddingVertical: 10,
     paddingHorizontal: 14,
-    marginTop: 8,
-    alignItems: 'flex-start',
+    marginTop: 14,
+    alignItems: 'center',
     gap: 2,
-    backgroundColor: v2Color.bannerStart,
   },
   offer: {
     flexDirection: 'row',

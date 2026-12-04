@@ -131,3 +131,11 @@ Unslop + final review from Round 3 remain in force (no emoji, no schedule gradie
 ### Scan
 
 Checked choose / finding / home / pickup / trip / offers for marker–line alignment and overlaps after the above. Choose/trip/offers origin–route flush. Finding radar no longer covers the stub; kekes sit outside the rings. South of the expressway is reduced but Festac tiles can still show quieter land below the route.
+
+## Final pass
+
+Measured `zeova-schedule.png` and `zeova-three-screens.png`.
+
+- Schedule: wheel rows 24px, selected grey band, tighter handle→title→subtitle→pill→wheel→banner→Next, pill 34px flat black, peach→yellow centred two-line banner.
+- Choose / pickup: tighter Recommended, option rows, stepper, captions, cash row, pickup header and landmark.
+- Unslop: dropped “Sample trip” kicker; PIN and rating honesty cut to one short line; segment shadow removed. Demo hooks (`v2-landmark`, route kind, see-offers) kept.
