@@ -469,6 +469,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: v2Radius.xl,
     maxHeight: '78%',
     minHeight: 0,
+    flexDirection: 'column',
+    overflow: 'hidden',
     ...v2Shadow.sheet,
   },
   sheetScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
@@ -483,12 +485,13 @@ const styles = StyleSheet.create({
   },
   sheetBody: {
     paddingHorizontal: v2Space.lg,
-    paddingBottom: v2Space.sm,
+    paddingBottom: v2Space.md,
+    flexGrow: 1,
   },
   sheetFooter: {
-    paddingHorizontal: v2Space.lg,
+    flexShrink: 0,
     paddingTop: v2Space.xs,
-    paddingBottom: v2Space.md,
+    backgroundColor: v2Color.bg,
   },
   tabs: {
     flexDirection: 'row',

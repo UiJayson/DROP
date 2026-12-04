@@ -6,6 +6,14 @@ const viewports = [
   { width: 430, height: 932 },
 ] as const;
 
+async function waitMap(page: Page) {
+  const idle = page.getByTestId('v2-map-idle');
+  if (await idle.count()) {
+    await expect(idle).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(700);
+  }
+}
+
 async function shot(page: Page, name: string, enabled: boolean) {
   if (!enabled) {
     return;
@@ -62,6 +70,7 @@ async function book(page: Page, shots: boolean) {
 
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await expect(page.getByTestId('v2-map-ready')).toBeVisible();
+  await waitMap(page);
   await page.getByTestId('v2-zoom-in').click();
   await page.getByTestId('v2-zoom-out').click();
   await page.getByTestId('v2-locate').click();
@@ -76,6 +85,7 @@ async function book(page: Page, shots: boolean) {
     await page.mouse.move(x + 70, y + 40, { steps: 6 });
     await page.mouse.up();
   }
+  await waitMap(page);
   await shot(page, 'home', shots);
   await noOverflow(page);
 
@@ -107,12 +117,14 @@ async function book(page: Page, shots: boolean) {
   await page.getByTestId('v2-place-bridge').click();
   await expect(page.getByTestId('v2-notice')).toContainText('does not run');
   await dismissNotice(page);
-  await page.getByTestId('v2-search-input').fill('Alaba');
+  // Shoprite keeps the map at street-readable zoom (Alaba is ~8 km and washes out).
+  await page.getByTestId('v2-search-input').fill('Shoprite');
   await shot(page, 'search', shots);
-  await page.getByTestId('v2-place-alaba').click();
+  await page.getByTestId('v2-place-shoprite').click();
 
   await expect(page.getByTestId('v2-screen-pickup')).toBeVisible();
   await expect(page.getByText('Pickup here')).toBeVisible();
+  await waitMap(page);
   const before = await page.getByTestId('v2-pickup-coord').innerText();
   const pickupMap = await page.getByTestId('v2-map-ready').boundingBox();
   if (pickupMap) {
@@ -129,6 +141,7 @@ async function book(page: Page, shots: boolean) {
   await expect(page.getByTestId('v2-screen-search')).toBeVisible();
   await page.getByTestId('v2-back').click();
   await expect(page.getByTestId('v2-screen-pickup')).toBeVisible();
+  await waitMap(page);
   await shot(page, 'pickup', shots);
   await page.getByTestId('v2-confirm-pickup').click();
 
@@ -136,6 +149,7 @@ async function book(page: Page, shots: boolean) {
   await expect(page.getByTestId('v2-route-kind')).toHaveText('Route follows the roads', {
     timeout: 25_000,
   });
+  await waitMap(page);
   const fare = await page.getByTestId('v2-fare').innerText();
   await page.getByTestId('v2-fare-plus').click();
   await expect(page.getByTestId('v2-fare')).not.toHaveText(fare);
@@ -145,11 +159,13 @@ async function book(page: Page, shots: boolean) {
   await page.getByTestId('v2-cash-row').click();
   await expect(page.getByTestId('v2-modal')).toBeVisible();
   await page.getByTestId('v2-sheet-close').click();
+  await waitMap(page);
   await shot(page, 'choose', shots);
   await noOverflow(page);
   await page.getByTestId('v2-request').click();
 
   await expect(page.getByTestId('v2-screen-finding')).toBeVisible();
+  await waitMap(page);
   await shot(page, 'finding', shots);
   const seeOffers = page.getByTestId('v2-see-offers');
   if (await seeOffers.isVisible().catch(() => false)) {
@@ -189,7 +205,7 @@ async function book(page: Page, shots: boolean) {
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await page.getByTestId('v2-tab-trips').click();
   await expect(page.getByTestId('v2-screen-trips')).toBeVisible();
-  await expect(page.getByText(/Alaba/)).toBeVisible();
+  await expect(page.getByText('Festac Town → Shoprite Festac')).toBeVisible();
   await shot(page, 'trips', shots);
   await page.getByTestId('v2-tab-account').click();
   await expect(page.getByTestId('v2-screen-account')).toBeVisible();

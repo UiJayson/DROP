@@ -15,9 +15,11 @@ export type V2MapProps = {
   user: LngLat;
   pickup: LngLat;
   dropoff: LngLat | null;
+  dropoffLabel: string | null;
   sheetHeight: number;
   showWalk: boolean;
   showRoute: boolean;
+  showKekes: boolean;
   onCenter: (point: LngLat) => void;
   onRoute: (kind: 'road' | 'straight' | 'none') => void;
   mapRef: MutableRefObject<V2MapHandle | null>;

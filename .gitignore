@@ -8,6 +8,8 @@ web-build/
 .next/
 out/
 coverage/
+**/test-results/
+**/playwright-report/
 *.tsbuildinfo
 expo-env.d.ts
 

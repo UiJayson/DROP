@@ -137,7 +137,7 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
             </Text>
           </Pressable>
         ))}
-        <Text style={styles.demo}>{DEMO_NOTE}</Text>
+        <View style={styles.tabPad} accessibilityElementsHidden />
       </Sheet>
     </View>
   );
@@ -211,7 +211,7 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         testID="v2-screen-pickup"
         onLayout={onSheet}
         footer={
-          <View style={{ paddingBottom: bottom }}>
+          <View style={[styles.footerPad, { paddingBottom: bottom }]}>
             <PrimaryButton
               label="Confirm pickup"
               testID="v2-confirm-pickup"
@@ -288,7 +288,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
         testID="v2-screen-choose"
         onLayout={onSheet}
         footer={
-          <View style={{ paddingBottom: bottom }}>
+          <View style={[styles.footerPad, { paddingBottom: bottom }]}>
             <PrimaryButton
               label={state.schedule.active ? 'Reserve DROP Keke' : 'Find a keke'}
               testID="v2-request"
@@ -394,7 +394,7 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         testID="v2-screen-schedule"
         onLayout={onSheet}
         footer={
-          <View style={{ paddingBottom: bottom }}>
+          <View style={[styles.footerPad, { paddingBottom: bottom }]}>
             <PrimaryButton
               label="Next"
               testID="v2-schedule-next"
@@ -501,7 +501,7 @@ export function FindingScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         <Text style={[styles.sub, styles.center]}>
           Sample offers for {fareLabel(state.offerKobo)}. Nobody is being called.
         </Text>
-        <View style={{ paddingBottom: bottom }}>
+        <View style={[styles.footerPad, { paddingBottom: bottom }]}>
           <PrimaryButton
             label="See sample offers"
             testID="v2-see-offers"
@@ -751,29 +751,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 12,
   },
-  pair: { flexDirection: 'row', gap: 12, marginTop: 16 },
+  pair: { flexDirection: 'row', gap: 12, marginTop: 14 },
   rideCard: {
     flex: 1,
-    minHeight: 104,
+    minHeight: 96,
     backgroundColor: v2Color.bg,
     borderRadius: v2Radius.lg,
     borderWidth: 1,
     borderColor: v2Color.line,
-    padding: 14,
+    padding: 12,
     overflow: 'hidden',
     ...v2Shadow.card,
   },
   laterCard: {
     flex: 1,
-    minHeight: 104,
+    minHeight: 96,
     backgroundColor: v2Color.ink,
     borderRadius: v2Radius.lg,
-    padding: 14,
+    padding: 12,
   },
   cardNote: { ...fontStyle('caption', 'regular', v2Color.textSecondary), marginTop: 4 },
   cardKeke: { position: 'absolute', width: 86, height: 64, right: -6, bottom: -4 },
   sectionRow: {
-    marginTop: 18,
+    marginTop: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -797,12 +797,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  block: { marginTop: 18 },
+  block: { marginTop: 14 },
+  tabPad: { height: 18 },
+  footerPad: { paddingHorizontal: v2Space.lg, paddingBottom: v2Space.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: v2Color.line,
   },

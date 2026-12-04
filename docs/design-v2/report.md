@@ -45,8 +45,7 @@ Playwright ran the whole booking path at 360×780, 390×844, and 430×932. It ch
 
 ## Known gaps
 
-- Festac on OpenFreeMap is a quieter map than the dense city in the ZEOVA frames. Roads, labels, the black route, the pickup bubble, and the keke icons are there. There are fewer place icons.
+- Festac’s OpenStreetMap coverage is thinner than the dense Jakarta city in the ZEOVA frames, so fewer POIs appear even with the same style rules. Long destinations (e.g. Alaba) still force a wider camera; the preview booking path uses a nearer Festac drop so streets stay readable.
 - The rider screen is a home only. It does not play out a full rider trip.
 - The schedule wheel can be tapped or flicked. It is not a native iOS picker.
-- On the home map, the zoom buttons sit close to the small map credit.
 - This pull request is not merged, so the Pages link above is not live yet.

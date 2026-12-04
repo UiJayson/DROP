@@ -8,8 +8,12 @@ describe('v2 map and route', () => {
   it('keeps the light style on OpenFreeMap and off the live yellow', () => {
     const style = v2MapStyle();
     expect(style.sources.openmaptiles?.url).toBe('https://tiles.openfreemap.org/planet');
+    const land = style.layers.find((layer) => layer.id === 'land');
+    expect(land?.paint?.['background-color']).toBe('#F2F2F0');
     expect(style.layers.some((layer) => layer.id === 'poi-label')).toBe(true);
     expect(style.layers.some((layer) => layer.id === 'primary')).toBe(true);
+    expect(style.layers.some((layer) => layer.id === 'label-minor')).toBe(true);
+    expect(style.layers.some((layer) => layer.id === 'building')).toBe(true);
     expect(v2Font.family).toBe('Plus Jakarta Sans');
     expect(v2Color.ink).toBe('#111111');
     expect(v2Color.accent).not.toBe('#FFE14A');

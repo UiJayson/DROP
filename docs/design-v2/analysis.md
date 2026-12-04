@@ -91,15 +91,16 @@ The live DROP yellow (`#FFE14A` and the metallic ramp) does not appear. Primary 
 
 ZEOVA’s map is the one to match:
 
-- Warm light land, white primary roads, thinner grey minor roads, pale blocks, cool grey water.
-- Street labels from mid zoom, suburb and city names above that.
-- POIs as small muted dots (food slightly warmer, shops slightly cooler) plus a short label. No brand-coloured pins.
-- Route: round black stroke, about 4–5px, following the road graph.
-- Origin: red disc with a white ring. Destination: small black rounded mark with a white ring.
-- Pickup: black “Pickup here” bubble, fixed while the map moves underneath, dashed walk line to the puck.
-- Puck: white disc, dark arrow, soft blue-grey halo.
-- Three small top-down kekes near the rider, white body, one front wheel and two rear wheels, so they read as keke rather than cars.
-- Circular white back, zoom, and locate controls sitting above the sheet, not under it.
+- Land about `#F2F2F0`. White roads with a light grey casing. Major roads wider. Minor roads visible from zoom 12–13.
+- Street names from zoom 15 (tertiary and minor). Primary and secondary labels earlier.
+- POIs as small muted coloured dots (markets, food, banks, schools, bus stops) with short labels from zoom 15. No brand pins.
+- Building footprints from zoom 14 in a faint grey.
+- Soft blue-grey water.
+- Default browse and pickup zooms about 15.6–16.2 so Festac avenues are readable.
+- Route: black ~4px stroke with a white casing, following the road graph. Red origin square. Black destination with a small name chip.
+- Pickup: black “Pickup here” bubble, fixed while the map moves underneath, dashed walk line to a blue puck with a soft halo.
+- Six to ten small top-down kekes near the rider on home, pickup, and finding.
+- Circular white 40px back and locate controls above the sheet. Zoom +/- only on browse/home, as in the reference.
 
 ## Type choice
 

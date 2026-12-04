@@ -63,7 +63,7 @@ export const v2Size = {
   button: 56,
   input: 52,
   chip: 36,
-  circle: 44,
+  circle: 40,
   tab: 58,
   wheel: 40,
   sheet: 28,

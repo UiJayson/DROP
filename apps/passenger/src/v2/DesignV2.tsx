@@ -92,6 +92,9 @@ function V2Shell() {
       state.route === 'finding' ||
       state.route === 'offers' ||
       state.route === 'trip');
+  const showKekes = state.route === 'home' || state.route === 'pickup' || state.route === 'finding';
+  /** Match the reference: zoom only on browse/home. Booking screens keep locate + back. */
+  const showZoom = state.route === 'home' || state.route === 'search';
 
   async function locate() {
     const fix = await readDeviceFix();
@@ -110,9 +113,11 @@ function V2Shell() {
             user={{ lat: state.userLat, lng: state.userLng }}
             pickup={{ lat: state.pickupLat, lng: state.pickupLng }}
             dropoff={dropoff}
+            dropoffLabel={place?.name ?? null}
             sheetHeight={sheetHeight}
-            showWalk={state.route === 'pickup' || state.route === 'home'}
+            showWalk={state.route === 'pickup'}
             showRoute={showRoute}
+            showKekes={showKekes}
             onCenter={(point) => dispatch({ type: 'setPickup', lat: point.lat, lng: point.lng })}
             onRoute={setRouteKind}
             mapRef={mapRef}
@@ -131,26 +136,25 @@ function V2Shell() {
             </View>
           ) : null}
           {mapped ? (
-            <View
-              style={[
-                styles.zoom,
-                { bottom: sheetHeight + (height - sheetHeight > 320 ? 96 : 20) },
-              ]}
-            >
-              <CircleButton
-                label="Zoom in"
-                testID="v2-zoom-in"
-                onPress={() => mapRef.current?.zoomBy(1)}
-              >
-                <PlusIcon />
-              </CircleButton>
-              <CircleButton
-                label="Zoom out"
-                testID="v2-zoom-out"
-                onPress={() => mapRef.current?.zoomBy(-1)}
-              >
-                <MinusIcon />
-              </CircleButton>
+            <View style={[styles.zoom, { bottom: sheetHeight + 20 }]}>
+              {showZoom ? (
+                <>
+                  <CircleButton
+                    label="Zoom in"
+                    testID="v2-zoom-in"
+                    onPress={() => mapRef.current?.zoomBy(1)}
+                  >
+                    <PlusIcon />
+                  </CircleButton>
+                  <CircleButton
+                    label="Zoom out"
+                    testID="v2-zoom-out"
+                    onPress={() => mapRef.current?.zoomBy(-1)}
+                  >
+                    <MinusIcon />
+                  </CircleButton>
+                </>
+              ) : null}
               <CircleButton label="Your location" testID="v2-locate" onPress={() => void locate()}>
                 <LocateIcon />
               </CircleButton>
