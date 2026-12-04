@@ -87,7 +87,9 @@ function Arriving() {
           </Text>
           <Text style={layout.secondary}>
             {offer
-              ? `${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
+              ? booking.enabled
+                ? `${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
+                : `Demo rider · ${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
               : ''}
           </Text>
           {offer && offer.seats > 0 ? (
@@ -96,7 +98,9 @@ function Arriving() {
           <Text style={layout.footnote}>Agreed fare · cash</Text>
           <Text style={layout.fare}>{offer ? formatNaira(offer.amountKobo) : ''}</Text>
           <View style={layout.pinHero}>
-            <Text style={layout.footnote}>Boarding PIN · tell {offer?.name ?? 'the rider'}</Text>
+            <Text style={layout.footnote}>
+              {booking.enabled ? 'Boarding PIN' : 'Demo PIN'} · tell {offer?.name ?? 'the rider'}
+            </Text>
             <PinDigits value={pin ?? ''} />
             <Text style={layout.footnote}>Check the plate, then tell them this PIN.</Text>
           </View>
@@ -130,13 +134,31 @@ function Arriving() {
             </View>
           </View>
           {tool === 'call' ? (
-            <Notice message="Calling Adaeze on 0803 ••• 2194. The number stays masked." />
+            <Notice
+              message={
+                booking.enabled
+                  ? 'Calling the rider. The number stays masked.'
+                  : 'Call is not available in the demo. No call was placed.'
+              }
+            />
           ) : null}
           {tool === 'share' ? (
-            <Notice message="Share link ready: drop.ng/t/festac-alaba · name, plate, and ETA." />
+            <Notice
+              message={
+                booking.enabled
+                  ? 'Share link ready with name, plate, and ETA.'
+                  : 'Share is not available in the demo. No link was created.'
+              }
+            />
           ) : null}
           {tool === 'report' ? (
-            <Notice message="Report sent to DROP support. Your trip stays open." />
+            <Notice
+              message={
+                booking.enabled
+                  ? 'Report sent to DROP support. Your trip stays open.'
+                  : 'Report is not available in the demo. Nothing was sent.'
+              }
+            />
           ) : null}
           <DemoBridge
             label="Prototype · rider entered the PIN"
@@ -247,8 +269,12 @@ function Cash() {
 
 function Rate() {
   const { state, dispatch } = usePassenger();
+  const booking = useBooking();
   const insets = useSafeAreaInsets();
   const offer = selectedOffer(state);
+  const demo = !booking.enabled;
+  const notice =
+    state.notice && demo ? 'Demo: marked as not paid. Nothing was sent to a rider.' : state.notice;
   return (
     <Screen testID="screen-rate">
       <ScrollView
@@ -261,9 +287,15 @@ function Rate() {
           },
         ]}
       >
-        {state.notice ? <Notice message={state.notice} /> : null}
+        {notice ? <Notice message={notice} /> : null}
         <Text style={[layout.headline, { color: state.dispute ? colors.warning : colors.success }]}>
-          {state.dispute ? 'Payment flagged' : 'Paid'}
+          {state.dispute
+            ? demo
+              ? 'Demo: payment flagged'
+              : 'Payment flagged'
+            : demo
+              ? 'Demo cash recorded'
+              : 'Paid'}
         </Text>
         <Text accessibilityRole="header" style={layout.title}>
           Rate {offer?.name ?? 'your rider'}

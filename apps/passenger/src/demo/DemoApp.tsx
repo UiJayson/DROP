@@ -1,21 +1,20 @@
-import { phoneFromNational, placeById } from '@drop/shared';
+import { phoneFromNational, pickup, placeById } from '@drop/shared';
 import { CodeSignIn, NameSignIn, PhoneSignIn } from '@drop/ui';
 import { useEffect, useState } from 'react';
 
 import { AccountProvider } from '../account';
-import type { PassengerState } from '../flow';
 import { PassengerProvider, usePassenger } from '../passenger-context';
 import { PassengerSwitch } from '../PassengerRoot';
 import { HistoryScreen, ProfileScreen, SafetyScreen, SettingsScreen } from './DemoScreens';
 import { DemoPlaceProvider, DemoShellProvider, type DemoPanel } from './shell';
 import {
   demoUser,
+  historyTripFromState,
   loadDemo,
   resetDemo,
   saveDemo,
   tripSnapshot,
   type DemoData,
-  type DemoTrip,
 } from './store';
 
 export function DemoApp() {
@@ -45,6 +44,7 @@ export function DemoApp() {
         national={national}
         error={error}
         busy={false}
+        demo
         onChange={(value) => {
           setNational(value);
           setError(null);
@@ -69,6 +69,7 @@ export function DemoApp() {
         error={error}
         busy={false}
         resendSeconds={0}
+        demo
         onChange={(value) => {
           setCode(value);
           setError(null);
@@ -113,7 +114,9 @@ export function DemoApp() {
   const user = data.user;
 
   return (
-    <DemoShellProvider value={{ panel, open: setPanel, close: () => setPanel('app') }}>
+    <DemoShellProvider
+      value={{ panel, history: data.history, open: setPanel, close: () => setPanel('app') }}
+    >
       <DemoPlaceProvider
         pickupId={data.pickupId}
         onPickup={(pickupId) => commit({ ...data, pickupId })}
@@ -153,7 +156,7 @@ function DemoPersist({
     const previous = data.trip;
     let history = data.history;
     if (previous?.route === 'rate' && state.route === 'home') {
-      const trip = historyTrip(previous);
+      const trip = historyTripFromState(previous, pickupTitleFor(data.pickupId));
       history = [trip, ...history.filter((item) => item.id !== trip.id)];
     }
     const trip = tripSnapshot(state);
@@ -199,19 +202,11 @@ function DemoPersist({
   return <PassengerSwitch />;
 }
 
-function historyTrip(state: PassengerState): DemoTrip {
-  const placeId = state.placeId && state.placeId !== 'live' ? state.placeId : 'alaba';
-  const place = placeById(placeId);
-  return {
-    id: `trip-${placeId}-${state.offerKobo}`,
-    when: 'Just now',
-    from: 'Your pickup',
-    to: place?.name ?? placeId,
-    placeId,
-    fareKobo: state.offerKobo,
-    rider: 'Adaeze',
-    stars: state.stars,
-  };
+function pickupTitleFor(pickupId: string) {
+  if (pickupId === 'festac') {
+    return pickup.title;
+  }
+  return placeById(pickupId)?.name ?? pickup.title;
 }
 
 function nationalFromMask(phone: string) {
