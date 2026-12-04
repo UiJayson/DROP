@@ -1,0 +1,25 @@
+import { useEffect, useState, type ComponentType } from 'react';
+import { View } from 'react-native';
+
+export { isDesignV2 } from './flag';
+
+export function DesignV2Gate() {
+  const [Screen, setScreen] = useState<ComponentType | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void import('./DesignV2').then((mod) => {
+      if (live) {
+        setScreen(() => mod.DesignV2);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (!Screen) {
+    return <View style={{ flex: 1, backgroundColor: '#F2F2F3' }} />;
+  }
+  return <Screen />;
+}
