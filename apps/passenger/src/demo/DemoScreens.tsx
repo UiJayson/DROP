@@ -1,8 +1,20 @@
 import { formatNaira, phoneFromNational } from '@drop/shared';
-import { Button, Field, Header, Notice, Screen } from '@drop/ui';
-import { spacing } from '@drop/ui-tokens';
+import {
+  Button,
+  Field,
+  Header,
+  InitialAvatar,
+  KekeGlyph,
+  ListGroup,
+  ListRow,
+  Notice,
+  Screen,
+  SectionLabel,
+  typeStyle,
+} from '@drop/ui';
+import { colors, spacing } from '@drop/ui-tokens';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout } from '../layout';
@@ -15,31 +27,37 @@ export function ProfileScreen({ data }: { data: DemoData }) {
   const insets = useSafeAreaInsets();
   const user = data.user;
   return (
-    <Screen testID="screen-profile" padded tone="vanta">
+    <Screen testID="screen-profile">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
         <Header title="Profile" onBack={() => shell?.close()} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <Text style={layout.title}>{user?.name ?? 'Guest'}</Text>
-        <Text style={layout.secondary}>{user?.phoneMask ?? 'Demo profile'}</Text>
+        <View style={styles.identity}>
+          <InitialAvatar letter={(user?.name ?? 'G').slice(0, 1).toUpperCase()} size={64} />
+          <View style={layout.grow}>
+            <Text style={layout.title}>{user?.name ?? 'Guest'}</Text>
+            <Text style={layout.label}>{user?.phoneMask ?? 'Demo profile'}</Text>
+          </View>
+        </View>
+        <ListGroup>
+          <ListRow
+            label="Ride history"
+            value={String(data.history.length)}
+            onPress={() => shell?.open('history')}
+            testID="open-history"
+          />
+          <ListRow label="Safety" onPress={() => shell?.open('safety')} testID="open-safety" />
+          <ListRow
+            label="Settings"
+            onPress={() => shell?.open('settings')}
+            testID="open-settings"
+          />
+        </ListGroup>
         <Text style={layout.footnote}>
           This profile stays on this phone. It is not an account on a DROP server.
         </Text>
-        <Button label="Ride history" onPress={() => shell?.open('history')} testID="open-history" />
-        <Button
-          label="Settings"
-          variant="secondary"
-          onPress={() => shell?.open('settings')}
-          testID="open-settings"
-        />
-        <Button
-          label="Safety"
-          variant="secondary"
-          onPress={() => shell?.open('safety')}
-          testID="open-safety"
-        />
       </ScrollView>
     </Screen>
   );
@@ -50,7 +68,7 @@ export function HistoryScreen({ trips }: { trips: DemoTrip[] }) {
   const { dispatch } = usePassenger();
   const insets = useSafeAreaInsets();
   return (
-    <Screen testID="screen-history" padded tone="vanta">
+    <Screen testID="screen-history">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
         <Header title="Ride history" onBack={() => shell?.open('account')} />
       </View>
@@ -58,32 +76,44 @@ export function HistoryScreen({ trips }: { trips: DemoTrip[] }) {
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
         {trips.length === 0 ? (
-          <Text style={layout.secondary}>
-            No rides yet. A finished demo trip will show up here.
-          </Text>
+          <View style={styles.empty}>
+            <View style={styles.emptyMark}>
+              <KekeGlyph size={28} color={colors.textSecondary} />
+            </View>
+            <Text style={[layout.secondary, styles.emptyText]}>
+              No rides yet. A finished demo trip will show up here.
+            </Text>
+          </View>
         ) : (
-          trips.map((trip) => (
-            <Pressable
-              key={trip.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Rebook ${trip.to}`}
-              onPress={() => {
-                dispatch({ type: 'pickPlace', id: trip.placeId });
-                shell?.close();
-              }}
-              style={layout.card}
-              testID={`history-${trip.id}`}
-            >
-              <Text style={layout.footnote}>{trip.when}</Text>
-              <Text style={layout.headline}>
-                {trip.from} → {trip.to}
-              </Text>
-              <Text style={layout.secondary}>
-                {formatNaira(trip.fareKobo)} · {trip.rider} ·{' '}
-                {trip.stars === 0 ? 'Not rated' : `${trip.stars} stars`}
-              </Text>
-            </Pressable>
-          ))
+          <ListGroup>
+            {trips.map((trip) => (
+              <Pressable
+                key={trip.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Rebook ${trip.to}`}
+                onPress={() => {
+                  dispatch({ type: 'pickPlace', id: trip.placeId });
+                  shell?.close();
+                }}
+                style={({ pressed }) => [styles.trip, pressed && styles.tripPressed]}
+                testID={`history-${trip.id}`}
+              >
+                <View style={[layout.grow, { gap: 2 }]}>
+                  <Text style={layout.headline} numberOfLines={1}>
+                    {trip.to}
+                  </Text>
+                  <Text style={layout.label} numberOfLines={1}>
+                    From {trip.from}
+                  </Text>
+                  <Text style={layout.footnote}>
+                    {trip.when} · {trip.rider} ·{' '}
+                    {trip.stars === 0 ? 'Not rated' : `${trip.stars} stars`}
+                  </Text>
+                </View>
+                <Text style={styles.fare}>{formatNaira(trip.fareKobo)}</Text>
+              </Pressable>
+            ))}
+          </ListGroup>
         )}
       </ScrollView>
     </Screen>
@@ -103,40 +133,45 @@ export function SettingsScreen({
   const insets = useSafeAreaInsets();
   const [confirm, setConfirm] = useState(false);
   return (
-    <Screen testID="screen-settings" padded tone="vanta">
+    <Screen testID="screen-settings">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
         <Header title="Settings" onBack={() => shell?.open('account')} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <Text style={layout.headline}>Demo data</Text>
+        <SectionLabel>Demo data</SectionLabel>
         <Text style={layout.secondary}>
           Preferences, the demo profile, the trip in progress, and ride history are stored on this
           phone.
         </Text>
-        <Text style={layout.footnote}>{data.history.length} saved rides</Text>
+        <ListGroup>
+          <ListRow label="Saved rides" value={String(data.history.length)} />
+          <ListRow
+            label={confirm ? 'Confirm reset' : 'Reset demo data'}
+            tone="danger"
+            chevron={false}
+            onPress={() => {
+              if (!confirm) {
+                setConfirm(true);
+                return;
+              }
+              onReset();
+            }}
+            testID="reset-demo"
+          />
+        </ListGroup>
         {confirm ? (
           <Notice message="This clears the demo profile, history, and any trip in progress." />
         ) : null}
-        <Button
-          label={confirm ? 'Confirm reset' : 'Reset demo data'}
-          variant="danger"
-          onPress={() => {
-            if (!confirm) {
-              setConfirm(true);
-              return;
-            }
-            onReset();
-          }}
-          testID="reset-demo"
-        />
-        <Button
-          label="Sign out"
-          variant="secondary"
-          onPress={onSignOut}
-          testID="settings-sign-out"
-        />
+        <ListGroup>
+          <ListRow
+            label="Sign out"
+            chevron={false}
+            onPress={onSignOut}
+            testID="settings-sign-out"
+          />
+        </ListGroup>
       </ScrollView>
     </Screen>
   );
@@ -157,7 +192,7 @@ export function SafetyScreen({
   const [phone, setPhone] = useState(trustedPhone);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <Screen testID="screen-safety" padded tone="vanta">
+    <Screen testID="screen-safety">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
         <Header title="Safety" onBack={() => shell?.close()} />
       </View>
@@ -196,26 +231,69 @@ export function SafetyScreen({
           }}
           testID="save-trusted"
         />
-        <Button
-          label="Share trip details"
-          variant="secondary"
-          onPress={() =>
-            setNote(
-              'Demo share. A real trip would send the rider name, plate, and ETA to your trusted contact.',
-            )
-          }
-          testID="share-safety"
-        />
-        <Button
-          label="Emergency 112"
-          variant="secondary"
-          onPress={() =>
-            setNote('Demo only. This does not place a call. In an emergency, dial 112.')
-          }
-          testID="emergency"
-        />
+        <ListGroup>
+          <ListRow
+            label="Share trip details"
+            onPress={() =>
+              setNote(
+                'Demo share. A real trip would send the rider name, plate, and ETA to your trusted contact.',
+              )
+            }
+            testID="share-safety"
+          />
+          <ListRow
+            label="Emergency 112"
+            tone="danger"
+            onPress={() =>
+              setNote('Demo only. This does not place a call. In an emergency, dial 112.')
+            }
+            testID="emergency"
+          />
+        </ListGroup>
         {note ? <Notice message={note} /> : null}
       </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  trip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 72,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xxl,
+  },
+  emptyMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    textAlign: 'center',
+    maxWidth: 260,
+  },
+  tripPressed: {
+    backgroundColor: colors.surface2,
+  },
+  fare: {
+    color: colors.textPrimary,
+    ...typeStyle('headline'),
+    fontVariant: ['tabular-nums'],
+  },
+});

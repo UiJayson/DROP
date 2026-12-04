@@ -1,5 +1,5 @@
 import { PhoneSignIn, typeStyle } from '@drop/ui';
-import { colors, spacing } from '@drop/ui-tokens';
+import { colors, radii, spacing } from '@drop/ui-tokens';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -255,8 +255,8 @@ function Control({
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: '#070708',
-    paddingHorizontal: spacing.md,
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.gutter,
     paddingBottom: spacing.md,
     gap: spacing.sm,
   },
@@ -274,15 +274,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chip: {
-    borderRadius: 999,
+    borderRadius: radii.pill,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
     minHeight: 36,
     justifyContent: 'center',
   },
   chipOn: {
-    backgroundColor: '#F5C42E',
+    backgroundColor: colors.primary,
   },
   chipText: {
     color: colors.textPrimary,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   control: {
-    borderRadius: 999,
+    borderRadius: radii.pill,
     paddingHorizontal: 14,
     minHeight: 36,
     justifyContent: 'center',
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#2C2C30',
+    borderColor: colors.separator,
     backgroundColor: colors.bg,
   },
 });

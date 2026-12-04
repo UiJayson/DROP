@@ -1,33 +1,36 @@
+import { colors } from './colors';
+import { radii } from './spacing';
+
 /**
- * Metallic charcoal surfaces measured from the Vanta Ride reference.
- * Cards are not flat: a radial glow sits on #1D1C21, and a hairline rim
- * reads as metal. The accent for DROP is Keke Yellow, not the reference amber.
+ * Legacy names from the Vanta Ride study. They now point at the one DROP
+ * token set, so screens that still read `vanta.*` stay on the same canvas,
+ * surfaces, and text colours as everything else. No glows, no second dark.
  */
 export const vanta = {
-  page: '#040405',
-  pageDeep: '#030305',
-  surface: '#1D1C21',
-  glow: '#36353B',
-  glowSoft: '#2E2D32',
-  headerGlow: '#33323A',
-  headerSoft: '#2A292F',
-  pill: '#37363D',
-  pillTop: '#434249',
-  text: '#E9E9E9',
-  muted: '#9C9C9E',
-  dim: '#7F808A',
-  faint: '#5B5858',
-  yellow: '#FFE14A',
-  white: '#FFFFFF',
-  metalMid: '#F2F2F2',
-  metalEdge: '#9B9B9B',
-  ink: '#111111',
-  rim: 'rgba(255,255,255,0.08)',
-  rimTop: 'rgba(255,255,255,0.14)',
-  rimBottom: 'rgba(255,255,255,0.04)',
-  rimIcon: 'rgba(255,255,255,0.10)',
-  cardRadius: 24,
-  sheetRadius: 32,
+  page: colors.bg,
+  pageDeep: colors.bg,
+  surface: colors.surface1,
+  glow: colors.surface1,
+  glowSoft: colors.surface1,
+  headerGlow: colors.surface1,
+  headerSoft: colors.surface1,
+  pill: colors.surface2,
+  pillTop: colors.surface2,
+  text: colors.textPrimary,
+  muted: colors.textSecondary,
+  dim: colors.textTertiary,
+  faint: colors.textTertiary,
+  yellow: colors.primary,
+  white: colors.textPrimary,
+  metalMid: colors.textPrimary,
+  metalEdge: colors.textPrimary,
+  ink: colors.onPrimary,
+  rim: colors.separator,
+  rimTop: colors.separator,
+  rimBottom: colors.separator,
+  rimIcon: colors.separator,
+  cardRadius: radii.card,
+  sheetRadius: radii.sheet,
   icon: 44,
 } as const;
 

@@ -20,8 +20,8 @@ import {
   InitialAvatar,
   KekeArt,
   KekeGlyph,
+  ProgressLine,
   YellowStar,
-  MetalButton,
   Notice,
   Pill,
   RideOfferCard,
@@ -30,7 +30,7 @@ import {
   typeStyle,
   type VantaTab,
 } from '@drop/ui';
-import { vanta } from '@drop/ui-tokens';
+import { colors, spacing, vanta } from '@drop/ui-tokens';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -160,7 +160,7 @@ function Searching() {
   return (
     <Screen testID={state.route === 'offers' ? 'screen-offers' : 'screen-searching'} tone="vanta">
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 120, gap: 12 }}
+        contentContainerStyle={{ paddingBottom: 120, gap: spacing.sm }}
         keyboardShouldPersistTaps="handled"
       >
         <HeaderSheet style={{ paddingTop: Math.max(insets.top, 8) }}>
@@ -173,11 +173,7 @@ function Searching() {
             <Text accessibilityRole="header" style={styles.headerTitle}>
               {state.route === 'searching' ? 'Finding riders' : 'Rider offers'}
             </Text>
-            <IconCircleButton
-              label="Offers stay sorted by arrival"
-              icon="sliders"
-              onPress={() => undefined}
-            />
+            <View style={styles.headerSpacer} />
           </View>
           <Text style={styles.headerMeta} accessibilityLiveRegion="polite">
             {state.route === 'searching'
@@ -189,6 +185,11 @@ function Searching() {
               ? `${viewing} ${radiusSearchLabel(booking.enabled ? booking.radiusM : null)}`
               : `To ${place?.name ?? 'your drop-off'} · cash, fare locked when you accept`}
           </Text>
+          {state.route === 'searching' ? (
+            <View style={styles.progress}>
+              <ProgressLine />
+            </View>
+          ) : null}
         </HeaderSheet>
         <View style={styles.list}>
           {state.route === 'offers'
@@ -278,55 +279,67 @@ function NoOffers() {
   }
   return (
     <Screen testID="screen-no-offers">
-      <View style={[layout.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Text accessibilityRole="header" style={layout.title}>
-          No riders yet
-        </Text>
-        <Text style={layout.secondary}>
-          Your offer is still {formatNaira(state.offerKobo)}. A higher fare reaches Kekes further
-          out. Or we can tell you when someone is free.
-        </Text>
-        <Button label="Raise by ₦100" onPress={() => raise(100)} testID="raise-100" />
-        <Button
-          label="Raise by ₦200"
-          variant="secondary"
-          onPress={() => raise(200)}
-          testID="raise-200"
-        />
-        <Button
-          label="Keep waiting"
-          variant="secondary"
-          onPress={() => {
-            if (!booking.enabled) {
-              dispatch({ type: 'keepWaiting' });
-              return;
-            }
-            void booking.keepWaiting().then((ok) => {
-              if (ok) {
+      <View
+        style={[
+          layout.moment,
+          {
+            paddingTop: insets.top,
+            paddingBottom: Math.max(insets.bottom, spacing.md),
+          },
+        ]}
+      >
+        <View style={layout.momentCopy}>
+          <Text accessibilityRole="header" style={layout.display}>
+            No riders yet
+          </Text>
+          <Text style={layout.secondary}>
+            Your offer is still {formatNaira(state.offerKobo)}. A higher fare reaches Kekes further
+            out. Or we can tell you when someone is free.
+          </Text>
+        </View>
+        <View style={layout.momentActions}>
+          <Button label="Raise by ₦100" onPress={() => raise(100)} testID="raise-100" />
+          <Button
+            label="Raise by ₦200"
+            variant="secondary"
+            onPress={() => raise(200)}
+            testID="raise-200"
+          />
+          <Button
+            label="Keep waiting"
+            variant="secondary"
+            onPress={() => {
+              if (!booking.enabled) {
                 dispatch({ type: 'keepWaiting' });
+                return;
               }
-            });
-          }}
-          testID="keep-waiting"
-        />
-        <Button
-          label="Notify me"
-          variant="ghost"
-          onPress={() => dispatch({ type: 'setArea', area: 'satellite' })}
-          testID="notify-from-search"
-        />
-        {booking.error ? <Notice message={booking.error} /> : null}
-        <Button
-          label="Cancel"
-          variant="danger"
-          onPress={() => {
-            if (!booking.enabled) {
-              dispatch({ type: 'cancel' });
-              return;
-            }
-            void booking.cancel().then(() => dispatch({ type: 'cancel' }));
-          }}
-        />
+              void booking.keepWaiting().then((ok) => {
+                if (ok) {
+                  dispatch({ type: 'keepWaiting' });
+                }
+              });
+            }}
+            testID="keep-waiting"
+          />
+          <Button
+            label="Notify me"
+            variant="ghost"
+            onPress={() => dispatch({ type: 'setArea', area: 'satellite' })}
+            testID="notify-from-search"
+          />
+          {booking.error ? <Notice message={booking.error} /> : null}
+          <Button
+            label="Cancel"
+            variant="danger"
+            onPress={() => {
+              if (!booking.enabled) {
+                dispatch({ type: 'cancel' });
+                return;
+              }
+              void booking.cancel().then(() => dispatch({ type: 'cancel' }));
+            }}
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -406,11 +419,7 @@ function OfferSelected() {
           <Text accessibilityRole="header" style={styles.headerTitle}>
             Rider details
           </Text>
-          <IconCircleButton
-            label="Back to offers"
-            icon="sliders"
-            onPress={() => dispatch({ type: 'back' })}
-          />
+          <View style={styles.headerSpacer} />
         </View>
         <View style={styles.riderBlock}>
           <View style={styles.riderRow}>
@@ -427,11 +436,13 @@ function OfferSelected() {
             </View>
           </View>
           <View style={styles.kekeBleed} pointerEvents="none">
-            <KekeArt width={168} />
+            <KekeArt width={132} />
           </View>
         </View>
       </HeaderSheet>
-      <ScrollView contentContainerStyle={{ paddingBottom: 150, gap: 14 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: 150, gap: spacing.sm }}
+      >
         <View style={styles.list}>
           <RouteTimeline
             pickupTime={`${offer.etaMin} min`}
@@ -460,8 +471,7 @@ function OfferSelected() {
               </View>
               <Text style={styles.fareValue}>{formatNaira(offer.amountKobo)}</Text>
             </View>
-          </GlowCard>
-          <GlowCard>
+            <View style={styles.rule} />
             <View style={styles.fareRow}>
               <View style={styles.grow}>
                 <Text style={styles.fareLabel}>Payment</Text>
@@ -471,7 +481,7 @@ function OfferSelected() {
             </View>
           </GlowCard>
           {booking.error ? <Notice message={booking.error} /> : null}
-          <MetalButton
+          <Button
             label="Confirm rider"
             disabled={booking.busy}
             onPress={confirm}
@@ -489,49 +499,57 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: spacing.xs,
+  },
+  headerSpacer: {
+    width: vanta.icon,
+    height: vanta.icon,
   },
   headerTitle: {
-    color: vanta.text,
+    color: colors.textPrimary,
     ...typeStyle('headline'),
     flex: 1,
     textAlign: 'center',
   },
   headerMeta: {
-    color: vanta.text,
-    ...typeStyle('body'),
-    marginTop: 16,
+    color: colors.textPrimary,
+    ...typeStyle('title'),
+    fontVariant: ['tabular-nums'],
+    marginTop: spacing.md,
   },
   headerSub: {
-    color: vanta.muted,
-    ...typeStyle('caption'),
-    marginTop: 4,
+    color: colors.textSecondary,
+    ...typeStyle('label'),
+    marginTop: spacing.xxs,
+  },
+  progress: {
+    marginTop: spacing.md,
   },
   list: {
-    paddingHorizontal: 16,
-    gap: 12,
+    paddingHorizontal: spacing.gutter,
+    gap: spacing.sm,
   },
   riderBlock: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginTop: 10,
+    marginTop: spacing.sm,
   },
   riderRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.sm,
   },
-  riderCopy: { flex: 1, gap: 4 },
-  riderMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  riderCopy: { flex: 1, gap: spacing.xxs },
+  riderMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   kekeBleed: {
-    marginRight: -40,
-    marginBottom: -8,
+    marginRight: -spacing.md,
+    marginBottom: -spacing.xs,
   },
-  grow: { flex: 1, gap: 4 },
+  grow: { flex: 1, gap: 2 },
   riderName: {
-    color: vanta.text,
-    ...typeStyle('headline'),
+    color: colors.textPrimary,
+    ...typeStyle('title'),
   },
   chips: {
     flexDirection: 'row',
@@ -541,24 +559,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: spacing.sm,
+  },
+  rule: {
+    height: 1,
+    backgroundColor: colors.separator,
+    marginVertical: spacing.sm,
   },
   fareLabel: {
-    color: vanta.text,
-    ...typeStyle('label'),
+    color: colors.textPrimary,
+    ...typeStyle('headline'),
   },
   fareHint: {
-    color: vanta.muted,
-    ...typeStyle('caption'),
-    marginTop: 2,
+    color: colors.textSecondary,
+    ...typeStyle('label'),
   },
   fareValue: {
-    color: vanta.text,
+    color: colors.textPrimary,
     ...typeStyle('title'),
     fontVariant: ['tabular-nums'],
   },
   cash: {
-    color: vanta.yellow,
-    ...typeStyle('label'),
+    color: colors.textPrimary,
+    ...typeStyle('headline'),
   },
 });

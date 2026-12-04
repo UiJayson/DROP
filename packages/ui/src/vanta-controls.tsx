@@ -1,4 +1,4 @@
-import { pillFill, vanta } from '@drop/ui-tokens';
+import { colors, radii, spacing, tapTarget, vanta } from '@drop/ui-tokens';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, type ReactNode } from 'react';
@@ -57,7 +57,7 @@ export function IconCircleButton({
   const { scale, to } = usePressScale();
   const glyph = (
     <View style={rotate ? { transform: [{ rotate: `${rotate}deg` }] } : undefined}>
-      <Feather name={icon} size={18} color={tone === 'ink' ? '#D0D0D0' : vanta.text} />
+      <Feather name={icon} size={18} color={vanta.text} />
     </View>
   );
   return (
@@ -74,13 +74,7 @@ export function IconCircleButton({
         }}
         style={styles.circleHit}
       >
-        {tone === 'ink' ? (
-          <View style={[styles.circle, styles.circleInk]}>{glyph}</View>
-        ) : (
-          <LinearGradient colors={[...pillFill]} style={styles.circle}>
-            {glyph}
-          </LinearGradient>
-        )}
+        <View style={[styles.circle, tone === 'ink' && styles.circleInk]}>{glyph}</View>
       </Pressable>
     </Animated.View>
   );
@@ -93,19 +87,19 @@ export function Pill({
   label: string;
   tone?: 'muted' | 'solid' | 'yellow';
 }) {
-  if (tone === 'solid' || tone === 'yellow') {
+  if (tone === 'yellow') {
     return (
-      <View
-        style={[styles.pill, { backgroundColor: tone === 'yellow' ? vanta.yellow : vanta.white }]}
-      >
+      <View style={[styles.pill, { backgroundColor: vanta.yellow }]}>
         <Text style={[styles.pillText, { color: vanta.ink }]}>{label}</Text>
       </View>
     );
   }
   return (
-    <LinearGradient colors={[...pillFill]} style={styles.pill}>
-      <Text style={[styles.pillText, { color: vanta.text }]}>{label}</Text>
-    </LinearGradient>
+    <View style={[styles.pill, tone === 'solid' ? styles.pillSolid : styles.pillMuted]}>
+      <Text style={[styles.pillText, { color: tone === 'solid' ? vanta.text : vanta.muted }]}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -136,12 +130,9 @@ export function MetalButton({
           onPress();
         }}
       >
-        <LinearGradient
-          colors={[vanta.white, vanta.metalMid, vanta.metalEdge]}
-          style={[styles.metal, disabled && styles.disabled]}
-        >
+        <View style={[styles.metal, disabled && styles.disabled]}>
           <Text style={styles.metalText}>{label}</Text>
-        </LinearGradient>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -168,7 +159,7 @@ export function FloatingTabBar({
     <View style={styles.tabWrap} pointerEvents="box-none">
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(4,4,5,0)', 'rgba(4,4,5,0.94)']}
+        colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.96)']}
         style={styles.tabFade}
       />
       <View style={styles.tabPill}>
@@ -188,16 +179,24 @@ export function FloatingTabBar({
                   <YellowFill style={StyleSheet.absoluteFill} />
                 ) : null}
                 {selected && accent !== 'yellow' ? (
-                  <View style={[StyleSheet.absoluteFill, { backgroundColor: vanta.white }]} />
+                  <View style={[StyleSheet.absoluteFill, styles.tabOnNeutral]} />
                 ) : null}
                 <Feather
                   name={tab.icon}
                   size={18}
-                  color={selected ? vanta.ink : vanta.text}
+                  color={selected ? (accent === 'yellow' ? vanta.ink : vanta.text) : vanta.muted}
                   style={styles.tabFront}
                 />
                 {selected ? (
-                  <Text style={[styles.tabLabel, styles.tabFront]}>{tab.label}</Text>
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      styles.tabFront,
+                      accent !== 'yellow' && { color: vanta.text },
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
                 ) : null}
               </Pressable>
             );
@@ -284,38 +283,43 @@ const styles = StyleSheet.create({
     borderRadius: vanta.icon / 2,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surface1,
     borderWidth: 1,
-    borderColor: vanta.rimIcon,
+    borderColor: colors.separator,
   },
   circleInk: {
-    backgroundColor: '#1A1A1A',
-    borderColor: '#1A1A1A',
+    backgroundColor: colors.bg,
+    borderColor: colors.bg,
   },
   pill: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: vanta.rim,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
     alignSelf: 'flex-start',
+  },
+  pillMuted: {
+    backgroundColor: colors.surface2,
+  },
+  pillSolid: {
+    backgroundColor: colors.surface3,
   },
   pillText: {
     ...typeStyle('label'),
   },
   metalWrap: {
-    alignSelf: 'center',
+    alignSelf: 'stretch',
   },
   metal: {
-    minHeight: 44,
-    borderRadius: 999,
+    minHeight: tapTarget.buttonDp,
+    borderRadius: radii.pill,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.textPrimary,
   },
   metalText: {
-    zIndex: 1,
-    color: vanta.ink,
+    color: colors.onPrimary,
     ...typeStyle('button'),
   },
   disabled: {
@@ -327,70 +331,70 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
-    paddingBottom: 18,
+    paddingBottom: spacing.md,
   },
   tabFade: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 108,
+    height: 96,
   },
   tabPill: {
-    borderRadius: 999,
-    backgroundColor: vanta.surface,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface1,
     borderWidth: 1,
-    borderColor: vanta.rim,
+    borderColor: colors.separator,
   },
   tabRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 8,
-    gap: 8,
+    padding: spacing.xxs,
+    gap: spacing.xxs,
   },
   tabItem: {
-    minHeight: 44,
-    borderRadius: 999,
+    minHeight: tapTarget.minPt,
+    borderRadius: radii.pill,
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.md,
   },
   tabIdle: {
-    width: 44,
+    width: 52,
     paddingHorizontal: 0,
-    backgroundColor: vanta.pill,
-    borderWidth: 1,
-    borderColor: vanta.rimIcon,
+  },
+  tabOnNeutral: {
+    backgroundColor: colors.surface3,
   },
   tabFront: {
     zIndex: 1,
   },
   tabLabel: {
-    color: vanta.ink,
+    color: colors.onPrimary,
     ...typeStyle('label'),
   },
   dates: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.xs,
   },
   datePill: {
     width: 64,
     height: 72,
-    borderRadius: 22,
+    borderRadius: radii.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dateOn: {
-    backgroundColor: vanta.white,
+    backgroundColor: colors.textPrimary,
   },
   dateOff: {
-    backgroundColor: vanta.pill,
+    backgroundColor: colors.surface1,
     borderWidth: 1,
-    borderColor: vanta.rim,
+    borderColor: colors.separator,
   },
   dateLabel: {
     ...typeStyle('caption'),

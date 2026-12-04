@@ -1,16 +1,20 @@
 import { filterPlaces, formatNaira, pickup, placeById, quoteForPlace } from '@drop/shared';
 import {
   Button,
-  ChoiceRow,
   FareStepper,
   Field,
   Header,
+  IconCircleButton,
   Notice,
+  RideOptionRow,
   Screen,
   SearchField,
+  SectionLabel,
+  Segmented,
 } from '@drop/ui';
-import { colors, spacing } from '@drop/ui-tokens';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { colors, radii, spacing } from '@drop/ui-tokens';
+import { Feather } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBooking } from '../booking';
@@ -44,6 +48,8 @@ export function SearchScreen() {
   const booking = useBooking();
   const insets = useSafeAreaInsets();
   const setPickup = useSetDemoPickup();
+  const from = useDemoPoint();
+  const pickupId = from && from.title !== pickup.title ? 'shoprite' : 'festac';
   const results = booking.enabled
     ? booking.results.map((place) => ({
         id: place.id,
@@ -62,26 +68,18 @@ export function SearchScreen() {
       <View style={layout.bodyPad}>
         {setPickup ? (
           <View style={{ gap: spacing.xs }}>
-            <Text style={layout.footnote}>Pickup</Text>
-            <View style={[layout.row, { flexWrap: 'wrap' }]}>
-              <Button
-                size="compact"
-                label="23rd Road"
-                variant="secondary"
-                onPress={() => setPickup('festac')}
-                testID="pickup-current"
-              />
-              <Button
-                size="compact"
-                label="Shoprite gate"
-                variant="secondary"
-                onPress={() => setPickup('shoprite')}
-                testID="pickup-shoprite"
-              />
-            </View>
+            <SectionLabel>Pickup</SectionLabel>
+            <Segmented
+              value={pickupId}
+              onChange={(id) => setPickup(id)}
+              options={[
+                { value: 'festac', label: '23rd Road', testID: 'pickup-current' },
+                { value: 'shoprite', label: 'Shoprite gate', testID: 'pickup-shoprite' },
+              ]}
+            />
           </View>
         ) : null}
-        <Text style={layout.footnote}>Destination</Text>
+        <SectionLabel>Destination</SectionLabel>
         <SearchField
           value={state.query}
           onChangeText={(query) => {
@@ -94,16 +92,19 @@ export function SearchScreen() {
         />
         {state.notice ? <Notice message={state.notice} /> : null}
         {booking.error ? <Notice message={booking.error} /> : null}
-        <Text style={layout.footnote}>
+        <SectionLabel>
           {booking.enabled
             ? `Pickup: ${booking.pickupLabel}. Type 3 letters to search Google Maps.`
             : state.query.trim()
               ? 'Matches'
               : 'Recent places'}
-        </Text>
+        </SectionLabel>
       </View>
       <ScrollView
-        contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
+        contentContainerStyle={[
+          layout.bodyPad,
+          { paddingTop: 0, gap: 0, paddingBottom: insets.bottom + spacing.lg },
+        ]}
       >
         {results.length === 0 ? (
           <Text style={layout.secondary}>
@@ -137,9 +138,16 @@ export function SearchScreen() {
               style={layout.place}
               testID={`place-${place.id}`}
             >
+              <View style={styles.placeIcon}>
+                <Feather
+                  name={state.query.trim() ? 'map-pin' : 'clock'}
+                  size={16}
+                  color={colors.textSecondary}
+                />
+              </View>
               <View style={layout.grow}>
                 <Text style={layout.headline}>{place.name}</Text>
-                <Text style={layout.secondary}>{place.detail}</Text>
+                <Text style={layout.label}>{place.detail}</Text>
               </View>
               <Text style={place.restricted ? layout.warning : layout.footnote}>
                 {place.restricted
@@ -199,7 +207,7 @@ export function FareScreen() {
 
   return (
     <Screen testID="screen-fare">
-      <View style={layout.mapShort}>
+      <View style={styles.map}>
         <RideMap
           pickup={pickupPoint}
           dropoff={dropoffPoint}
@@ -209,51 +217,58 @@ export function FareScreen() {
           cameraPadding={fareCameraPadding}
           controlsInset={{ bottom: 16, right: 16 }}
         />
+        <View style={[styles.mapBack, { top: Math.max(insets.top, spacing.sm) }]}>
+          <IconCircleButton
+            label="Back"
+            icon="arrow-left"
+            onPress={() => dispatch({ type: 'back' })}
+            testID="fare-back"
+          />
+        </View>
       </View>
       <ScrollView
         style={layout.fill}
-        contentContainerStyle={[layout.bodyPad, { paddingBottom: spacing.md }]}
+        contentContainerStyle={[
+          layout.bodyPad,
+          { paddingTop: spacing.lg, paddingBottom: spacing.lg },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text accessibilityRole="header" style={layout.title}>
-          Your fare
-        </Text>
-        <Text style={layout.secondary}>
-          {live ? booking.pickupLabel : (from?.title ?? pickup.title)} → {place.name}
-        </Text>
+        <View style={{ gap: spacing.xxs }}>
+          <Text accessibilityRole="header" style={layout.title}>
+            Your fare
+          </Text>
+          <Text style={layout.label} numberOfLines={2}>
+            {live ? booking.pickupLabel : (from?.title ?? pickup.title)} → {place.name}
+          </Text>
+        </View>
         {!booking.enabled ? (
-          <View style={{ gap: spacing.xs }}>
-            <Text style={layout.footnote}>Ride options</Text>
-            {options.map((option) => (
-              <ChoiceRow
-                key={option.id}
-                label={option.label}
-                detail={`${(quote.distanceM / 1000).toFixed(1)} km · about ${option.eta} min · ${formatNaira(option.fare)}`}
-                selected={state.offerKobo === option.fare}
-                onPress={() => dispatch({ type: 'setOffer', offerKobo: option.fare })}
-                testID={`option-${option.id}`}
-              />
-            ))}
+          <View style={styles.options}>
+            {options.map((option) => {
+              const [name, kind] = option.label.split(' · ');
+              return (
+                <RideOptionRow
+                  key={option.id}
+                  name={name ?? option.label}
+                  kind={kind}
+                  meta={`About ${option.eta} min · ${(quote.distanceM / 1000).toFixed(1)} km`}
+                  price={formatNaira(option.fare)}
+                  selected={state.offerKobo === option.fare}
+                  onPress={() => dispatch({ type: 'setOffer', offerKobo: option.fare })}
+                  testID={`option-${option.id}`}
+                />
+              );
+            })}
           </View>
         ) : null}
-        <View style={layout.split}>
-          <View style={layout.grow}>
-            <ChoiceRow
-              label="For me"
-              selected={!state.forOther}
-              onPress={() => dispatch({ type: 'setForMe' })}
-              testID="for-me"
-            />
-          </View>
-          <View style={layout.grow}>
-            <ChoiceRow
-              label="Someone else"
-              selected={state.forOther}
-              onPress={() => dispatch({ type: 'setForOther' })}
-              testID="for-other"
-            />
-          </View>
-        </View>
+        <Segmented
+          value={state.forOther ? 'other' : 'me'}
+          onChange={(who) => dispatch({ type: who === 'me' ? 'setForMe' : 'setForOther' })}
+          options={[
+            { value: 'me', label: 'For me', testID: 'for-me' },
+            { value: 'other', label: 'Someone else', testID: 'for-other' },
+          ]}
+        />
         {state.forOther ? (
           <Field
             label="Their first name"
@@ -270,12 +285,15 @@ export function FareScreen() {
           placeholder="Near the blue kiosk"
           testID="landmark"
         />
-        <FareStepper
-          amountKobo={state.offerKobo}
-          minKobo={quote.minKobo}
-          onStep={(direction) => dispatch({ type: 'stepFare', direction })}
-        />
-        <Text style={layout.secondary}>
+        <View style={{ gap: spacing.xs }}>
+          <SectionLabel>Your offer</SectionLabel>
+          <FareStepper
+            amountKobo={state.offerKobo}
+            minKobo={quote.minKobo}
+            onStep={(direction) => dispatch({ type: 'stepFare', direction })}
+          />
+        </View>
+        <Text style={layout.label}>
           Suggested {formatNaira(quote.suggestedLowKobo)}–{formatNaira(quote.suggestedHighKobo)}.
           Most riders accept from {formatNaira(quote.suggestedLowKobo)}.
         </Text>
@@ -290,12 +308,12 @@ export function FareScreen() {
           accessibilityLabel="Accept the first rider at this price"
           accessibilityState={{ checked: state.autoAccept }}
           onPress={() => dispatch({ type: 'toggleAutoAccept' })}
-          style={[layout.card, layout.row]}
+          style={[layout.card, layout.row, { gap: spacing.md }]}
           testID="auto-accept"
         >
-          <View style={layout.grow}>
+          <View style={[layout.grow, { gap: 2 }]}>
             <Text style={layout.headline}>Accept the first rider at this price</Text>
-            <Text style={layout.footnote}>
+            <Text style={layout.label}>
               You will not compare offers. You can still cancel before pickup. {who}.
             </Text>
           </View>
@@ -303,7 +321,7 @@ export function FareScreen() {
             style={{
               width: 52,
               height: 32,
-              borderRadius: 16,
+              borderRadius: radii.pill,
               backgroundColor: state.autoAccept ? colors.primary : colors.surface3,
               justifyContent: 'center',
               paddingHorizontal: 4,
@@ -313,7 +331,7 @@ export function FareScreen() {
               style={{
                 width: 24,
                 height: 24,
-                borderRadius: 12,
+                borderRadius: radii.pill,
                 backgroundColor: state.autoAccept ? colors.onPrimary : colors.textPrimary,
                 alignSelf: state.autoAccept ? 'flex-end' : 'flex-start',
               }}
@@ -335,7 +353,7 @@ export function FareScreen() {
         ) : null}
       </ScrollView>
       <View style={[layout.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <Text style={layout.footnote}>Cash · pay the rider at the end</Text>
+        <Text style={[layout.label, styles.payNote]}>Cash · pay the rider at the end</Text>
         <Button
           label="Request DROP"
           disabled={booking.busy}
@@ -356,8 +374,32 @@ export function FareScreen() {
           }}
           testID="request-drop"
         />
-        <Button label="Back" variant="ghost" onPress={() => dispatch({ type: 'back' })} />
       </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  map: {
+    height: 260,
+  },
+  mapBack: {
+    position: 'absolute',
+    left: spacing.md,
+  },
+  options: {
+    gap: spacing.xxs,
+    marginHorizontal: -spacing.sm,
+  },
+  placeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payNote: {
+    textAlign: 'center',
+  },
+});

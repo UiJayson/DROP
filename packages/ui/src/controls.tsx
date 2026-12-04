@@ -25,7 +25,8 @@ export function Button({
   disabled?: boolean;
   testID?: string;
   hint?: string;
-  size?: 'regular' | 'compact';
+  /** regular: 52 tall. large: 56 tall, rider primary. compact: 44 tall. All fill their parent. */
+  size?: 'regular' | 'compact' | 'large';
 }) {
   const reduce = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
@@ -69,7 +70,8 @@ export function Button({
         style={[
           styles.button,
           size === 'compact' && styles.compact,
-          variant === 'primary' && !disabled && styles.primary,
+          size === 'large' && styles.large,
+          variant === 'primary' && styles.primary,
           variant === 'secondary' && styles.secondary,
           variant === 'danger' && styles.danger,
           variant === 'ghost' && styles.ghost,
@@ -78,11 +80,15 @@ export function Button({
         ]}
       >
         {variant === 'primary' && !disabled ? <YellowFill style={StyleSheet.absoluteFill} /> : null}
+        {variant === 'primary' && disabled ? (
+          <View style={[StyleSheet.absoluteFill, styles.primaryOff]} />
+        ) : null}
         <Text
           style={[
             styles.buttonLabel,
             styles.buttonLabelFront,
             variant === 'primary' ? styles.onPrimary : styles.onSurface,
+            variant === 'ghost' && styles.ghostLabel,
             variant === 'danger' && styles.dangerLabel,
             disabled && styles.disabledLabel,
           ]}
@@ -214,41 +220,42 @@ export function DemoBridge({
 
 const styles = StyleSheet.create({
   fill: {
-    alignSelf: 'center',
+    alignSelf: 'stretch',
   },
   button: {
-    minHeight: 44,
+    minHeight: tapTarget.buttonDp,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.lg,
+    overflow: 'hidden',
   },
   compact: {
-    minHeight: tapTarget.minDp,
+    minHeight: tapTarget.minPt,
+    paddingHorizontal: spacing.md,
+  },
+  large: {
+    minHeight: tapTarget.riderPrimaryHeightDp,
   },
   primary: {
-    overflow: 'hidden',
-    shadowColor: '#E09600',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 4,
+    backgroundColor: colors.primary,
+  },
+  primaryOff: {
+    backgroundColor: colors.surface2,
   },
   secondary: {
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   danger: {
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   ghost: {
     backgroundColor: 'transparent',
   },
   pressedSurface: {
-    backgroundColor: colors.separator,
-  },
-  disabled: {
     backgroundColor: colors.surface3,
   },
+  disabled: {},
   buttonLabel: {
     ...typeStyle('button'),
     textAlign: 'center',
@@ -262,11 +269,14 @@ const styles = StyleSheet.create({
   onSurface: {
     color: colors.textPrimary,
   },
+  ghostLabel: {
+    color: colors.textSecondary,
+  },
   dangerLabel: {
     color: colors.danger,
   },
   disabledLabel: {
-    color: colors.disabled,
+    color: colors.textTertiary,
   },
   iconButton: {
     width: tapTarget.minDp,
@@ -292,7 +302,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.xxs,
     minHeight: tapTarget.riderPrimaryHeightDp,
   },
   headerTitle: {
@@ -306,13 +316,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: spacing.xs,
-    backgroundColor: colors.surface1,
-    borderColor: colors.separator,
-    borderWidth: 1,
+    backgroundColor: colors.surface2,
     borderRadius: radii.pill,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xxs,
     paddingHorizontal: spacing.sm,
-    minHeight: 36,
+    minHeight: 30,
   },
   dot: {
     width: 8,
@@ -328,23 +336,25 @@ const styles = StyleSheet.create({
     ...typeStyle('label'),
   },
   notice: {
-    backgroundColor: colors.surface3,
-    borderRadius: radii.card,
-    padding: spacing.sm,
+    backgroundColor: colors.surface1,
+    borderRadius: radii.control,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.separator,
   },
   noticeText: {
     color: colors.textPrimary,
-    ...typeStyle('body'),
+    ...typeStyle('label'),
   },
   demo: {
     minHeight: tapTarget.minDp,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.card,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.separator,
+    borderStyle: 'dashed',
+    borderColor: colors.surface3,
     paddingHorizontal: spacing.md,
   },
   demoText: {

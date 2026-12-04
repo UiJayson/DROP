@@ -12,6 +12,12 @@ import {
   FareStepper,
   Header,
   CityMap,
+  InitialAvatar,
+  ListGroup,
+  ListRow,
+  ProgressLine,
+  Segmented,
+  typeStyle,
   YellowFill,
   Notice,
   PinDigits,
@@ -20,7 +26,7 @@ import {
   Stars,
   tapHaptic,
 } from '@drop/ui';
-import { colors, spacing } from '@drop/ui-tokens';
+import { colors, radii, spacing } from '@drop/ui-tokens';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -116,41 +122,33 @@ function Home() {
     <Screen testID={state.online ? 'screen-home' : 'screen-offline'}>
       <View style={{ flex: 1 }}>
         <CityMap kekes={state.online ? 3 : 0} />
-        <View
-          style={{
-            position: 'absolute',
-            top: Math.max(insets.top, spacing.sm),
-            left: spacing.md,
-            backgroundColor: colors.surface1,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.separator,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: spacing.xs,
-          }}
-        >
-          <Text style={layout.headline}>
+        <View style={[styles.plateChip, { top: Math.max(insets.top, spacing.sm) }]}>
+          <View style={[styles.statusDot, state.online && styles.statusDotOn]} />
+          <Text style={styles.plateText}>
             {riderProfile.colour} Keke · {riderProfile.plate}
           </Text>
         </View>
       </View>
       <ScrollView
-        style={{ maxHeight: '68%' }}
+        style={[styles.sheetScroll, { maxHeight: '68%' }]}
         contentContainerStyle={[
-          layout.pad,
+          layout.sheet,
           {
-            backgroundColor: colors.surface2,
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            paddingTop: spacing.md,
+            marginTop: 0,
+            borderTopWidth: 0,
             paddingBottom: Math.max(insets.bottom, spacing.md),
           },
         ]}
       >
-        <Text style={layout.footnote}>
-          {riderProfile.name} · {riderProfile.rating.toFixed(2)} ·{' '}
-          {riderProfile.rides.toLocaleString('en-NG')} rides
-        </Text>
+        <View style={styles.identity}>
+          <InitialAvatar letter={riderProfile.name.slice(0, 1)} size={44} />
+          <View style={layout.grow}>
+            <Text style={layout.headline}>{riderProfile.name}</Text>
+            <Text style={layout.label}>
+              {riderProfile.rating.toFixed(2)} · {riderProfile.rides.toLocaleString('en-NG')} rides
+            </Text>
+          </View>
+        </View>
         <Pressable
           accessibilityRole="switch"
           accessibilityLabel={state.online ? 'You are online' : 'You are offline'}
@@ -176,16 +174,14 @@ function Home() {
               <Text style={layout.onlineLabelOn}>Online</Text>
             </YellowFill>
           ) : (
-            <Text style={layout.onlineLabelOff}>Offline</Text>
+            <Text style={layout.onlineLabelOff}>Offline · tap to go online</Text>
           )}
         </Pressable>
         {state.online ? (
           <View style={{ gap: spacing.xs }}>
             <Text style={layout.headline}>Carrying passengers?</Text>
-            <Text style={layout.footnote}>
-              Passengers see this on your offer, with a longer ETA.
-            </Text>
-            <View style={layout.row}>
+            <Text style={layout.label}>Passengers see this on your offer, with a longer ETA.</Text>
+            <View style={styles.seatTrack}>
               {seats.map((count) => {
                 const on = state.seats === count;
                 return (
@@ -211,10 +207,7 @@ function Home() {
                     style={[layout.seat, on && layout.seatOn]}
                     testID={`seats-${count}`}
                   >
-                    {on ? <YellowFill style={StyleSheet.absoluteFill} /> : null}
-                    <Text style={[layout.seatText, on && layout.seatTextOn, on && { zIndex: 1 }]}>
-                      {count}
-                    </Text>
+                    <Text style={[layout.seatText, on && layout.seatTextOn]}>{count}</Text>
                   </Pressable>
                 );
               })}
@@ -236,28 +229,28 @@ function Home() {
             accessibilityRole="button"
             accessibilityLabel="New DROP request"
             onPress={() => dispatch({ type: 'openRequest' })}
-            style={layout.card}
+            style={({ pressed }) => [styles.request, pressed && styles.pressed]}
             testID="view-request"
           >
-            <Text style={layout.footnote}>New DROP · {riderRequest.pickupKm} km away</Text>
-            <Text style={layout.headline}>
-              {riderRequest.passengerName} · {formatNaira(offerKobo)}
-            </Text>
-            <Text style={layout.secondary}>
-              {riderRequest.pickupTitle} → {riderRequest.destination}
-            </Text>
+            <View style={[layout.grow, { gap: 2 }]}>
+              <Text style={layout.label}>New DROP · {riderRequest.pickupKm} km away</Text>
+              <Text style={layout.headline}>{riderRequest.passengerName}</Text>
+              <Text style={layout.label} numberOfLines={1}>
+                {riderRequest.pickupTitle} → {riderRequest.destination}
+              </Text>
+            </View>
+            <Text style={styles.money}>{formatNaira(offerKobo)}</Text>
           </Pressable>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Today's earnings"
-          onPress={() => dispatch({ type: 'openEarnings' })}
-          style={layout.card}
-          testID="open-earnings"
-        >
-          <Text style={layout.footnote}>Today</Text>
-          <Text style={layout.headline}>{formatNaira(shown)}</Text>
-        </Pressable>
+        <ListGroup>
+          <ListRow
+            label="Today"
+            value={formatNaira(shown)}
+            onPress={() => dispatch({ type: 'openEarnings' })}
+            accessibilityLabel="Today's earnings"
+            testID="open-earnings"
+          />
+        </ListGroup>
         <Button label="Sign out" variant="ghost" onPress={access.signOut} testID="sign-out" />
       </ScrollView>
     </Screen>
@@ -310,37 +303,52 @@ function Request() {
           },
         ]}
       >
-        <Text style={layout.footnote}>Time to decide</Text>
-        <Text style={layout.timer} accessibilityLiveRegion="polite">
-          {clock}
-        </Text>
-        <Text accessibilityRole="header" style={layout.title}>
-          DROP request
-        </Text>
-        <Text style={layout.fare}>{formatNaira(fare)}</Text>
-        <View style={layout.card}>
-          <Text style={layout.footnote}>
-            Pickup ·{' '}
-            {card
-              ? `${(card.distanceToPickupM / 1000).toFixed(1)} km`
-              : `${riderRequest.pickupKm} km`}
+        <View style={styles.requestTop}>
+          <Text accessibilityRole="header" style={layout.headline}>
+            DROP request
           </Text>
-          <Text style={layout.headline}>
-            {card ? card.pickupNote || 'Pickup pin' : riderRequest.pickupTitle}
-          </Text>
-          <Text style={layout.body}>{card?.pickupNote ?? riderRequest.pickupNote}</Text>
+          <View style={styles.timerPill}>
+            <Text style={layout.label}>Time to decide</Text>
+            <Text style={styles.timerText} accessibilityLiveRegion="polite">
+              {clock}
+            </Text>
+          </View>
         </View>
-        <View style={layout.card}>
-          <Text style={layout.footnote}>
-            Drop-off ·{' '}
-            {card
-              ? `${(card.tripDistanceM / 1000).toFixed(1)} km trip`
-              : `${riderRequest.tripKm} km trip`}
-          </Text>
-          <Text style={layout.headline}>{card?.dropoffLabel ?? riderRequest.destination}</Text>
-          <Text style={layout.secondary}>
+        <View style={{ gap: 2 }}>
+          <Text style={layout.bigFare}>{formatNaira(fare)}</Text>
+          <Text style={layout.label}>
             Passenger {card?.passengerName ?? riderRequest.passengerName} · Cash
           </Text>
+        </View>
+        <View style={layout.card}>
+          <View style={styles.leg}>
+            <View style={[styles.legDot, styles.legDotStart]} />
+            <View style={[layout.grow, { gap: 2 }]}>
+              <Text style={layout.label}>
+                Pickup ·{' '}
+                {card
+                  ? `${(card.distanceToPickupM / 1000).toFixed(1)} km`
+                  : `${riderRequest.pickupKm} km`}
+              </Text>
+              <Text style={layout.headline}>
+                {card ? card.pickupNote || 'Pickup pin' : riderRequest.pickupTitle}
+              </Text>
+              <Text style={layout.label}>{card?.pickupNote ?? riderRequest.pickupNote}</Text>
+            </View>
+          </View>
+          <View style={styles.legStem} />
+          <View style={styles.leg}>
+            <View style={[styles.legDot, styles.legDotEnd]} />
+            <View style={[layout.grow, { gap: 2 }]}>
+              <Text style={layout.label}>
+                Drop-off ·{' '}
+                {card
+                  ? `${(card.tripDistanceM / 1000).toFixed(1)} km trip`
+                  : `${riderRequest.tripKm} km trip`}
+              </Text>
+              <Text style={layout.headline}>{card?.dropoffLabel ?? riderRequest.destination}</Text>
+            </View>
+          </View>
         </View>
         {state.seats > 0 ? (
           <Notice
@@ -348,36 +356,39 @@ function Request() {
           />
         ) : null}
         {board.error ? <Notice message={board.error} /> : null}
-        <Button
-          label={`Accept ${formatNaira(fare)}`}
-          onPress={() => {
-            if (!board.enabled) {
-              dispatch({ type: 'accept' });
-              return;
-            }
-            void board.accept().then((message) => {
-              if (!message) {
+        <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
+          <Button
+            size="large"
+            label={`Accept ${formatNaira(fare)}`}
+            onPress={() => {
+              if (!board.enabled) {
                 dispatch({ type: 'accept' });
+                return;
               }
-            });
-          }}
-          testID="accept"
-        />
-        <Button
-          label="Counter"
-          variant="secondary"
-          onPress={() => dispatch({ type: 'openCounter' })}
-          testID="open-counter"
-        />
-        <Button
-          label="Skip"
-          variant="ghost"
-          onPress={() => {
-            board.skip();
-            dispatch({ type: 'skip' });
-          }}
-          testID="skip"
-        />
+              void board.accept().then((message) => {
+                if (!message) {
+                  dispatch({ type: 'accept' });
+                }
+              });
+            }}
+            testID="accept"
+          />
+          <Button
+            label="Counter"
+            variant="secondary"
+            onPress={() => dispatch({ type: 'openCounter' })}
+            testID="open-counter"
+          />
+          <Button
+            label="Skip"
+            variant="ghost"
+            onPress={() => {
+              board.skip();
+              dispatch({ type: 'skip' });
+            }}
+            testID="skip"
+          />
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -396,7 +407,7 @@ function Counter() {
         <Header title="Counter" onBack={() => dispatch({ type: 'backToRequest' })} />
       </View>
       <ScrollView contentContainerStyle={[layout.pad, { paddingBottom: spacing.lg }]}>
-        <Text style={layout.secondary}>
+        <Text style={[layout.secondary, { paddingTop: spacing.sm }]}>
           One counter on this request. {who} offered {formatNaira(floor)}.
         </Text>
         <FareStepper
@@ -422,8 +433,9 @@ function Counter() {
           })}
         </View>
       </ScrollView>
-      <View style={[layout.pad, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+      <View style={[layout.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <Button
+          size="large"
           label={`Send ${formatNaira(state.counterKobo)}`}
           onPress={() => {
             if (!board.enabled) {
@@ -451,32 +463,44 @@ function Waiting() {
   const who = board.incoming?.passengerName ?? 'Ada';
   return (
     <Screen testID="screen-waiting">
-      <View style={[layout.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Text accessibilityRole="header" style={layout.title}>
-          Waiting for {who}
-        </Text>
-        <Text style={layout.secondary}>
-          You {state.decision === 'counter' ? 'countered' : 'accepted'} {formatNaira(amount)}. {who}{' '}
-          is choosing a rider.
-        </Text>
-        {board.enabled ? null : (
-          <DemoBridge
-            label="Prototype · Ada chose you"
-            onPress={() => dispatch({ type: 'demoChosen' })}
-            testID="demo-chosen"
+      <View
+        style={[
+          layout.moment,
+          { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md) },
+        ]}
+      >
+        <View style={layout.momentCopy}>
+          <Text accessibilityRole="header" style={layout.display}>
+            Waiting for {who}
+          </Text>
+          <Text style={layout.secondary}>
+            You {state.decision === 'counter' ? 'countered' : 'accepted'} {formatNaira(amount)}.{' '}
+            {who} is choosing a rider.
+          </Text>
+          <View style={{ marginTop: spacing.sm }}>
+            <ProgressLine />
+          </View>
+        </View>
+        <View style={layout.momentActions}>
+          {board.enabled ? null : (
+            <DemoBridge
+              label="Prototype · Ada chose you"
+              onPress={() => dispatch({ type: 'demoChosen' })}
+              testID="demo-chosen"
+            />
+          )}
+          <Button
+            label="Withdraw offer"
+            variant="danger"
+            onPress={() => {
+              if (!board.enabled) {
+                dispatch({ type: 'skip' });
+                return;
+              }
+              void board.withdraw().then(() => dispatch({ type: 'skip' }));
+            }}
           />
-        )}
-        <Button
-          label="Withdraw offer"
-          variant="danger"
-          onPress={() => {
-            if (!board.enabled) {
-              dispatch({ type: 'skip' });
-              return;
-            }
-            void board.withdraw().then(() => dispatch({ type: 'skip' }));
-          }}
-        />
+        </View>
       </View>
     </Screen>
   );
@@ -491,15 +515,15 @@ function Heading() {
       <View style={{ flex: 1 }}>
         <CityMap title="To pickup" subtitle={riderRequest.pickupTitle} />
       </View>
-      <View
-        style={[
-          layout.pad,
-          { paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.surface2 },
-        ]}
-      >
-        <Text style={layout.footnote}>Passenger</Text>
-        <Text style={layout.title}>{riderRequest.passengerName}</Text>
-        <Text style={layout.body}>{riderRequest.pickupNote}</Text>
+      <View style={[layout.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <View style={styles.identity}>
+          <InitialAvatar letter={riderRequest.passengerName.slice(0, 1)} size={44} />
+          <View style={layout.grow}>
+            <Text style={layout.label}>Passenger</Text>
+            <Text style={layout.title}>{riderRequest.passengerName}</Text>
+          </View>
+        </View>
+        <Text style={layout.secondary}>{riderRequest.pickupNote}</Text>
         {state.seats > 0 ? (
           <Text style={layout.footnote}>Drop your current passengers on the way.</Text>
         ) : null}
@@ -512,7 +536,12 @@ function Heading() {
         {nav ? (
           <Notice message="Google Maps would open for turn-by-turn. This prototype stays in DROP." />
         ) : null}
-        <Button label="Arrived" onPress={() => dispatch({ type: 'arrived' })} testID="arrived" />
+        <Button
+          size="large"
+          label="Arrived"
+          onPress={() => dispatch({ type: 'arrived' })}
+          testID="arrived"
+        />
       </View>
     </Screen>
   );
@@ -532,13 +561,17 @@ function Pin() {
           },
         ]}
       >
-        <Text accessibilityRole="header" style={layout.title}>
-          Boarding PIN
-        </Text>
-        <Text style={layout.secondary}>Ask Ada for the 4-digit PIN on her phone.</Text>
-        <PinDigits value={state.pin} />
+        <View style={{ gap: spacing.xs }}>
+          <Text accessibilityRole="header" style={layout.display}>
+            Boarding PIN
+          </Text>
+          <Text style={layout.secondary}>Ask Ada for the 4-digit PIN on her phone.</Text>
+        </View>
+        <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
+          <PinDigits value={state.pin} />
+          <Text style={[layout.footnote, { textAlign: 'center' }]}>Prototype PIN · 4821</Text>
+        </View>
         {state.pinError ? <Notice message={state.pinError} /> : null}
-        <Text style={layout.footnote}>Prototype PIN · 4821</Text>
         <PinPad
           onDigit={(digit) => dispatch({ type: 'pinDigit', digit })}
           onBackspace={() => dispatch({ type: 'pinBack' })}
@@ -560,18 +593,22 @@ function OnTrip() {
           destination={riderRequest.destination}
         />
       </View>
-      <View
-        style={[
-          layout.pad,
-          { paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: colors.surface2 },
-        ]}
-      >
-        <Text style={layout.footnote}>Agreed fare · locked</Text>
-        <Text style={layout.fare}>{formatNaira(offerKobo)}</Text>
-        <Text style={layout.body}>
-          {riderRequest.passengerName} · {riderRequest.destination}
-        </Text>
-        <Button label="End trip" onPress={() => dispatch({ type: 'endTrip' })} testID="end-trip" />
+      <View style={[layout.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <View style={layout.row}>
+          <View style={[layout.grow, { gap: 2 }]}>
+            <Text style={layout.label}>Agreed fare · locked</Text>
+            <Text style={layout.headline}>
+              {riderRequest.passengerName} · {riderRequest.destination}
+            </Text>
+          </View>
+          <Text style={styles.money}>{formatNaira(offerKobo)}</Text>
+        </View>
+        <Button
+          size="large"
+          label="End trip"
+          onPress={() => dispatch({ type: 'endTrip' })}
+          testID="end-trip"
+        />
       </View>
     </Screen>
   );
@@ -582,23 +619,33 @@ function Cash() {
   const insets = useSafeAreaInsets();
   return (
     <Screen testID="screen-cash">
-      <View style={[layout.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Text style={layout.footnote}>Confirm the cash</Text>
-        <Text accessibilityRole="header" style={layout.fare}>
-          {formatNaira(offerKobo)}
-        </Text>
-        <Text style={layout.body}>Did you receive {formatNaira(offerKobo)} from Ada?</Text>
-        <Button
-          label="Received cash"
-          onPress={() => dispatch({ type: 'cashYes' })}
-          testID="cash-yes"
-        />
-        <Button
-          label="Not paid"
-          variant="danger"
-          onPress={() => dispatch({ type: 'cashNo' })}
-          testID="cash-no"
-        />
+      <View
+        style={[
+          layout.moment,
+          { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md) },
+        ]}
+      >
+        <View style={layout.momentCopy}>
+          <Text style={layout.label}>Confirm the cash</Text>
+          <Text accessibilityRole="header" style={layout.bigFare}>
+            {formatNaira(offerKobo)}
+          </Text>
+          <Text style={layout.secondary}>Did you receive {formatNaira(offerKobo)} from Ada?</Text>
+        </View>
+        <View style={layout.momentActions}>
+          <Button
+            size="large"
+            label="Received cash"
+            onPress={() => dispatch({ type: 'cashYes' })}
+            testID="cash-yes"
+          />
+          <Button
+            label="Not paid"
+            variant="danger"
+            onPress={() => dispatch({ type: 'cashNo' })}
+            testID="cash-no"
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -609,32 +656,41 @@ function Rate() {
   const insets = useSafeAreaInsets();
   return (
     <Screen testID="screen-rate">
-      <View style={[layout.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        {state.notice ? <Notice message={state.notice} /> : null}
-        <Text
-          style={[
-            layout.headline,
-            { color: state.cash === 'received' ? colors.success : colors.warning },
-          ]}
-        >
-          {state.cash === 'received' ? 'Cash received' : 'Payment flagged'}
-        </Text>
-        <Text accessibilityRole="header" style={layout.title}>
-          Rate Ada
-        </Text>
-        <Stars value={state.stars} onChange={(stars) => dispatch({ type: 'setStars', stars })} />
-        <Button
-          label="Done"
-          disabled={state.stars === 0}
-          onPress={() => dispatch({ type: 'finishRating' })}
-          testID="done-rate"
-        />
-        <Button
-          label="Skip"
-          variant="ghost"
-          onPress={() => dispatch({ type: 'finishRating' })}
-          testID="skip-rate"
-        />
+      <View
+        style={[
+          layout.moment,
+          { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md) },
+        ]}
+      >
+        <View style={layout.momentCopy}>
+          {state.notice ? <Notice message={state.notice} /> : null}
+          <Text
+            style={[
+              layout.headline,
+              { color: state.cash === 'received' ? colors.success : colors.warning },
+            ]}
+          >
+            {state.cash === 'received' ? 'Cash received' : 'Payment flagged'}
+          </Text>
+          <Text accessibilityRole="header" style={layout.display}>
+            Rate Ada
+          </Text>
+          <Stars value={state.stars} onChange={(stars) => dispatch({ type: 'setStars', stars })} />
+        </View>
+        <View style={layout.momentActions}>
+          <Button
+            label="Done"
+            disabled={state.stars === 0}
+            onPress={() => dispatch({ type: 'finishRating' })}
+            testID="done-rate"
+          />
+          <Button
+            label="Skip"
+            variant="ghost"
+            onPress={() => dispatch({ type: 'finishRating' })}
+            testID="skip-rate"
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -657,46 +713,156 @@ function Earnings() {
       <View style={{ paddingTop: Math.max(insets.top, spacing.xs) }}>
         <Header title="Earnings" onBack={() => dispatch({ type: 'closeEarnings' })} />
       </View>
-      <View style={[layout.pad, layout.row]}>
-        <View style={layout.grow}>
-          <Button
-            size="compact"
-            label="Today"
-            variant={week ? 'secondary' : 'primary'}
-            onPress={() => setWeek(false)}
-            testID="earnings-today"
-          />
-        </View>
-        <View style={layout.grow}>
-          <Button
-            size="compact"
-            label="Week"
-            variant={week ? 'primary' : 'secondary'}
-            onPress={() => setWeek(true)}
-            testID="earnings-week"
-          />
-        </View>
+      <View style={layout.pad}>
+        <Segmented
+          value={week ? 'week' : 'today'}
+          onChange={(next) => setWeek(next === 'week')}
+          options={[
+            { value: 'today', label: 'Today', testID: 'earnings-today' },
+            { value: 'week', label: 'Week', testID: 'earnings-week' },
+          ]}
+        />
       </View>
       <ScrollView
         contentContainerStyle={[layout.pad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <Text style={layout.fare}>{formatNaira(week ? today + weekExtraKobo : today)}</Text>
-        <Text style={layout.footnote}>
-          {week ? 'Today plus earlier days this week.' : `${trips.length} trips · cash`}
-        </Text>
-        {week
-          ? null
-          : trips.map((trip) => (
-              <View key={trip.id} style={layout.card}>
-                <View style={layout.row}>
-                  <Text style={[layout.headline, layout.grow]}>{trip.route}</Text>
-                  <Text style={layout.headline}>{formatNaira(trip.fareKobo)}</Text>
-                </View>
-                <Text style={layout.footnote}>{trip.when}</Text>
-              </View>
+        <View style={{ gap: 2, paddingTop: spacing.xs }}>
+          <Text style={layout.bigFare}>{formatNaira(week ? today + weekExtraKobo : today)}</Text>
+          <Text style={layout.label}>
+            {week ? 'Today plus earlier days this week.' : `${trips.length} trips · cash`}
+          </Text>
+        </View>
+        {week ? null : (
+          <ListGroup>
+            {trips.map((trip) => (
+              <ListRow
+                key={trip.id}
+                label={trip.route}
+                detail={trip.when}
+                value={formatNaira(trip.fareKobo)}
+              />
             ))}
+          </ListGroup>
+        )}
         <Text style={layout.footnote}>Commission is not set yet. Totals are the cash fares.</Text>
       </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  plateChip: {
+    position: 'absolute',
+    left: spacing.gutter,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface1,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.separator,
+    paddingHorizontal: spacing.sm,
+    minHeight: 36,
+  },
+  plateText: {
+    color: colors.textPrimary,
+    ...typeStyle('label'),
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.textTertiary,
+  },
+  statusDotOn: {
+    backgroundColor: colors.success,
+  },
+  sheetScroll: {
+    flexGrow: 0,
+    marginTop: -radii.sheet,
+    backgroundColor: colors.surface1,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    borderTopWidth: 1,
+    borderColor: colors.separator,
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  seatTrack: {
+    flexDirection: 'row',
+    backgroundColor: colors.bg,
+    borderRadius: radii.pill,
+    padding: 4,
+    gap: 4,
+  },
+  request: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.bg,
+    borderRadius: radii.card,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    padding: spacing.md,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  money: {
+    color: colors.textPrimary,
+    ...typeStyle('title'),
+    fontVariant: ['tabular-nums'],
+  },
+  requestTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  timerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface1,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.separator,
+    paddingHorizontal: spacing.sm,
+    minHeight: 36,
+  },
+  timerText: {
+    color: colors.primary,
+    ...typeStyle('timer'),
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  leg: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  legDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginTop: 4,
+  },
+  legDotStart: {
+    backgroundColor: colors.primary,
+  },
+  legDotEnd: {
+    borderWidth: 2,
+    borderColor: colors.textPrimary,
+  },
+  legStem: {
+    width: 2,
+    height: 16,
+    marginLeft: 4,
+    marginVertical: 2,
+    borderRadius: 1,
+    backgroundColor: colors.surface3,
+  },
+});

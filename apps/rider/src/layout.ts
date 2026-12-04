@@ -1,25 +1,33 @@
 import { typeStyle } from '@drop/ui';
-import { colors, radii, spacing } from '@drop/ui-tokens';
+import { colors, radii, spacing, tapTarget } from '@drop/ui-tokens';
 import { StyleSheet } from 'react-native';
 
 export const layout = StyleSheet.create({
   fill: { flex: 1 },
   pad: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.gutter,
     gap: spacing.md,
   },
   wordmark: {
     color: colors.primary,
     ...typeStyle('title'),
   },
+  display: { color: colors.textPrimary, ...typeStyle('display') },
   title: { color: colors.textPrimary, ...typeStyle('title') },
   headline: { color: colors.textPrimary, ...typeStyle('headline') },
   body: { color: colors.textPrimary, ...typeStyle('body') },
   secondary: { color: colors.textSecondary, ...typeStyle('body') },
-  footnote: { color: colors.textSecondary, ...typeStyle('caption') },
+  label: { color: colors.textSecondary, ...typeStyle('label') },
+  footnote: { color: colors.textTertiary, ...typeStyle('caption') },
   fare: {
     color: colors.textPrimary,
     ...typeStyle('fare'),
+  },
+  bigFare: {
+    color: colors.textPrimary,
+    ...typeStyle('fare'),
+    fontSize: 48,
+    lineHeight: 52,
   },
   timer: {
     color: colors.textPrimary,
@@ -39,35 +47,71 @@ export const layout = StyleSheet.create({
     gap: spacing.xs,
   },
   grow: { flex: 1 },
+  divider: {
+    height: 1,
+    backgroundColor: colors.separator,
+  },
+  /** Bottom sheet over a map. */
+  sheet: {
+    marginTop: -radii.sheet,
+    backgroundColor: colors.surface1,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    borderTopWidth: 1,
+    borderColor: colors.separator,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+  },
+  /** Footer with the screen's actions, pinned to the bottom. */
+  footer: {
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.sm,
+    gap: spacing.xs,
+  },
   seat: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  seatOn: { backgroundColor: 'transparent' },
-  seatText: { color: colors.textPrimary, ...typeStyle('headline') },
-  seatTextOn: { color: colors.onPrimary },
-  online: {
-    alignSelf: 'center',
-    minHeight: 44,
+    minHeight: tapTarget.minPt,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
+    overflow: 'hidden',
+  },
+  seatOn: { backgroundColor: colors.surface3 },
+  seatText: { color: colors.textPrimary, ...typeStyle('headline') },
+  seatTextOn: { color: colors.textPrimary },
+  online: {
+    alignSelf: 'stretch',
+    minHeight: tapTarget.riderPrimaryHeightDp,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
     overflow: 'hidden',
   },
   onlineOn: {},
-  onlineOff: { backgroundColor: colors.surface3 },
-  onlineLabelOn: { color: colors.onPrimary, ...typeStyle('button') },
-  onlineLabelOff: { color: colors.textPrimary, ...typeStyle('button') },
+  onlineOff: { backgroundColor: colors.surface2 },
+  onlineLabelOn: { color: colors.onPrimary, ...typeStyle('headline') },
+  onlineLabelOff: { color: colors.textPrimary, ...typeStyle('headline') },
   center: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.lg,
     gap: spacing.md,
+  },
+  /** Moment screens: copy at the top, actions pinned at the bottom. */
+  moment: {
+    flex: 1,
+    paddingHorizontal: spacing.gutter,
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+  },
+  momentCopy: {
+    gap: spacing.sm,
+    paddingTop: spacing.xl,
+  },
+  momentActions: {
+    gap: spacing.xs,
   },
 });
