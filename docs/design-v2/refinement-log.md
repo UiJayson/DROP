@@ -94,3 +94,26 @@ Removed / simplified:
 - Unused `LinearGradient` / `DEMO_NOTE` imports on ride screens
 
 Not removed (product / tests): landmark field, pickup coords, route-kind caption, “See sample offers”, fare stepper, three-tab bar.
+
+## Round 4
+
+### Diffs (from artifact review)
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Route ends float off origin/destination; segments look broken | `snapRouteEnds` prepends/appends exact pickup/dropoff; single LineString with round join/cap + white casing; `fitBounds` on full line above the sheet |
+| 2 | Building outlines too busy | Fill `#ECECEA` @ 0.55 opacity, outline at 0.3 alpha; buildings from z14; lighter minor road casings |
+| 3 | Finding radar not on pickup | Radar map marker on pickup with static wash + staggered pulses; puck + remounted origin share that point |
+| 4 | Home kekes missing from visible strip | Closer northern offsets; home camera bottom padding; locate before artifact shot |
+
+### Also
+
+Unslop + final review from Round 3 remain in force (no emoji, no schedule gradient, trimmed filler). Demo e2e hooks unchanged.
+
+### Still differs from the references
+
+- Festac OpenFreeMap is quieter than ZEOVA’s dense city basemap (fewer POIs / less street texture).
+- Home sheet still covers most of the phone; the map strip is short, so nearby kekes read smaller than ZEOVA’s scattered fleet.
+- Finding radar is a soft peach wash + pulse, not the reference’s large hard orange disc.
+- Route is a flat black stroke (no red→black gradient).
+- DROP keeps three tabs, cash honesty copy, and demo e2e hooks the references don’t have.

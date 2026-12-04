@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { v2MapStyle } from './map-style';
-import { drivingRoute, parseOsrm, straightLine } from './route';
+import { drivingRoute, parseOsrm, snapRouteEnds, straightLine } from './route';
 import { v2Color, v2Font } from './tokens';
 
 describe('v2 map and route', () => {
@@ -39,5 +39,17 @@ describe('v2 map and route', () => {
       Promise.reject(new Error('offline'))) as typeof fetch);
     expect(failed.kind).toBe('straight');
     expect(failed.line).toEqual(straightLine({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 }));
+    const snapped = snapRouteEnds(
+      [
+        [3.281, 6.461],
+        [3.29, 6.465],
+        [3.299, 6.469],
+      ],
+      { lng: 3.28, lat: 6.46 },
+      { lng: 3.3, lat: 6.47 },
+    );
+    expect(snapped[0]).toEqual([3.28, 6.46]);
+    expect(snapped[snapped.length - 1]).toEqual([3.3, 6.47]);
+    expect(snapped).toHaveLength(3);
   });
 });

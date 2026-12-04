@@ -6,8 +6,8 @@ import {
   ratingTags,
   riderProfile,
 } from '@drop/shared';
-import { useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from './api';
 import {
@@ -492,14 +492,13 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function FindingScreen({ state, dispatch, onSheet, bottom }: V2Api) {
+export function FindingScreen({ dispatch, onSheet, bottom }: V2Api) {
   useEffect(() => {
     const timer = setTimeout(() => dispatch({ type: 'showOffers' }), 2800);
     return () => clearTimeout(timer);
   }, [dispatch]);
   return (
     <View pointerEvents="none" style={styles.end}>
-      <Radar />
       <Sheet testID="v2-screen-finding" onLayout={onSheet}>
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Finding riders</Text>
         <Text style={[styles.sub, styles.center]}>Nobody is being called.</Text>
@@ -511,25 +510,6 @@ export function FindingScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           />
         </View>
       </Sheet>
-    </View>
-  );
-}
-
-function Radar() {
-  const [pulse] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(pulse, { toValue: 1, duration: 1600, useNativeDriver: false }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1.85] });
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] });
-  return (
-    <View pointerEvents="none" style={styles.radarWrap}>
-      <Animated.View style={[styles.radarRing, { opacity, transform: [{ scale }] }]} />
-      <View style={styles.radarCore} />
     </View>
   );
 }
@@ -977,30 +957,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 2,
     backgroundColor: v2Color.bannerStart,
-  },
-  radarWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 72,
-    height: 280,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radarRing: {
-    position: 'absolute',
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(222, 126, 43, 0.35)',
-  },
-  radarCore: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: v2Color.ink,
-    borderWidth: 3,
-    borderColor: v2Color.bg,
   },
   offer: {
     flexDirection: 'row',

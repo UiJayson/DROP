@@ -35,11 +35,11 @@ const LAND = '#F2F2F0';
 const ROAD = '#FFFFFF';
 const ROAD_CASING = '#C6C6C1';
 const MINOR = '#FAFAF8';
-const MINOR_CASING = '#D4D4CF';
+const MINOR_CASING = '#E6E6E2';
 const WATER = '#B9C8D8';
 const PARK = '#E0E8D8';
-const BUILDING = '#E2E2DD';
-const BUILDING_EDGE = '#C8C8C2';
+const BUILDING = '#ECECEA';
+const BUILDING_EDGE = 'rgba(200, 200, 194, 0.3)';
 const LABEL = '#4F4F4A';
 const LABEL_HALO = '#F2F2F0';
 
@@ -239,10 +239,10 @@ export function v2MapStyle(): V2MapStyle {
         type: 'fill',
         source: SOURCE,
         'source-layer': 'building',
-        minzoom: 13,
+        minzoom: 14,
         paint: {
           'fill-color': BUILDING,
-          'fill-opacity': 0.92,
+          'fill-opacity': 0.55,
           'fill-outline-color': BUILDING_EDGE,
         },
       },

@@ -71,10 +71,14 @@ async function book(page: Page, shots: boolean) {
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await expect(page.getByTestId('v2-map-ready')).toBeVisible();
   await waitMap(page);
-  await page.getByTestId('v2-zoom-in').click();
-  await page.getByTestId('v2-zoom-out').click();
   await page.getByTestId('v2-locate').click();
   await expect(page.getByText('did not share a Lagos location')).toHaveCount(0);
+  await waitMap(page);
+  // Capture the fitted home strip (kekes above the sheet) before pan/zoom probes.
+  await shot(page, 'home', shots);
+  await noOverflow(page);
+  await page.getByTestId('v2-zoom-in').click();
+  await page.getByTestId('v2-zoom-out').click();
   const map = page.getByTestId('v2-map-ready');
   const box = await map.boundingBox();
   if (box) {
@@ -86,8 +90,6 @@ async function book(page: Page, shots: boolean) {
     await page.mouse.up();
   }
   await waitMap(page);
-  await shot(page, 'home', shots);
-  await noOverflow(page);
 
   await page.getByTestId('v2-schedule').click();
   await expect(page.getByTestId('v2-screen-schedule')).toBeVisible();

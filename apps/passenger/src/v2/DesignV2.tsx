@@ -93,6 +93,7 @@ function V2Shell() {
       state.route === 'offers' ||
       state.route === 'trip');
   const showKekes = state.route === 'home' || state.route === 'pickup' || state.route === 'finding';
+  const showRadar = state.route === 'finding';
   /** Match the reference: zoom only on browse/home. Booking screens keep locate + back. */
   const showZoom = state.route === 'home' || state.route === 'search';
 
@@ -118,6 +119,7 @@ function V2Shell() {
             showWalk={state.route === 'pickup'}
             showRoute={showRoute}
             showKekes={showKekes}
+            showRadar={showRadar}
             onCenter={(point) => dispatch({ type: 'setPickup', lat: point.lat, lng: point.lng })}
             onRoute={setRouteKind}
             mapRef={mapRef}

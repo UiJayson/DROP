@@ -10,19 +10,35 @@ import { drivingRoute, straightLine, type LngLat } from './route';
 let workerReady = false;
 
 /**
- * Sample nearby kekes. Bias north/east so they sit in the visible map strip
- * above the bottom sheet on home. Demo markers only.
+ * Sample nearby kekes. Kept close and mostly north of the rider so they sit
+ * in the visible strip above the home sheet. Demo markers only.
  */
 const kekes = [
-  { id: 'keke-a', dLat: 0.0016, dLng: -0.0011, rot: 18 },
-  { id: 'keke-b', dLat: 0.0022, dLng: 0.0009, rot: 140 },
-  { id: 'keke-c', dLat: 0.0007, dLng: -0.002, rot: -30 },
-  { id: 'keke-d', dLat: 0.0028, dLng: -0.0002, rot: 75 },
-  { id: 'keke-e', dLat: 0.0011, dLng: 0.0018, rot: -110 },
-  { id: 'keke-f', dLat: 0.0032, dLng: 0.0014, rot: 200 },
-  { id: 'keke-g', dLat: 0.0004, dLng: 0.0026, rot: 45 },
-  { id: 'keke-h', dLat: 0.002, dLng: -0.0024, rot: -160 },
+  { id: 'keke-a', dLat: 0.00055, dLng: -0.00055, rot: 18 },
+  { id: 'keke-b', dLat: 0.0009, dLng: 0.00045, rot: 140 },
+  { id: 'keke-c', dLat: 0.00035, dLng: -0.00095, rot: -30 },
+  { id: 'keke-d', dLat: 0.00115, dLng: 0.00005, rot: 75 },
+  { id: 'keke-e', dLat: 0.0007, dLng: 0.00085, rot: -110 },
+  { id: 'keke-f', dLat: 0.00135, dLng: 0.0006, rot: 200 },
+  { id: 'keke-g', dLat: 0.00025, dLng: 0.0011, rot: 45 },
+  { id: 'keke-h', dLat: 0.00095, dLng: -0.00105, rot: -160 },
 ];
+
+let radarCssReady = false;
+
+function ensureRadarCss() {
+  if (radarCssReady || typeof document === 'undefined') {
+    return;
+  }
+  const style = document.createElement('style');
+  style.textContent = `@keyframes v2RadarPulse {
+    0% { transform: scale(0.4); opacity: 0.55; }
+    55% { transform: scale(1.55); opacity: 0.12; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }`;
+  document.head.appendChild(style);
+  radarCssReady = true;
+}
 
 function fillHost(node: HTMLElement) {
   node.style.position = 'absolute';
@@ -80,15 +96,29 @@ function puckNode(): HTMLDivElement {
 function kekeNode(rot: number): HTMLDivElement {
   const root = element(kekeMarkerSvg(), 'Demo keke nearby');
   root.style.transform = `rotate(${rot}deg)`;
-  root.style.width = '22px';
-  root.style.height = '28px';
-  root.style.opacity = '0.95';
+  root.style.width = '26px';
+  root.style.height = '34px';
+  root.style.opacity = '1';
+  root.style.filter = 'drop-shadow(0 1px 2px rgba(17,17,17,.28))';
   const svg = root.querySelector('svg');
   if (svg) {
-    svg.setAttribute('width', '22');
-    svg.setAttribute('height', '28');
+    svg.setAttribute('width', '26');
+    svg.setAttribute('height', '34');
   }
   return root;
+}
+
+/** Soft wash + staggered pulses; puck/origin sit on the same pickup point. */
+function radarNode(): HTMLDivElement {
+  ensureRadarCss();
+  return element(
+    `<div style="position:relative;width:180px;height:180px;pointer-events:none">
+      <div style="position:absolute;inset:28px;border-radius:62px;background:rgba(222,126,43,.28)"></div>
+      <div style="position:absolute;inset:0;border-radius:90px;background:rgba(222,126,43,.4);animation:v2RadarPulse 1.8s ease-out infinite"></div>
+      <div style="position:absolute;inset:0;border-radius:90px;background:rgba(222,126,43,.35);animation:v2RadarPulse 1.8s ease-out 0.9s infinite"></div>
+    </div>`,
+    'Finding riders nearby',
+  );
 }
 
 function escapeHtml(value: string): string {
@@ -162,6 +192,7 @@ export function MapStage({
   showWalk,
   showRoute,
   showKekes,
+  showRadar,
   onCenter,
   onRoute,
   mapRef,
@@ -179,6 +210,7 @@ export function MapStage({
   const showWalkRef = useRef(showWalk);
   const showRouteRef = useRef(showRoute);
   const showKekesRef = useRef(showKekes);
+  const showRadarRef = useRef(showRadar);
   const onCenterRef = useRef(onCenter);
   const onRouteRef = useRef(onRoute);
   const fitted = useRef('');
@@ -197,6 +229,7 @@ export function MapStage({
     showWalkRef.current = showWalk;
     showRouteRef.current = showRoute;
     showKekesRef.current = showKekes;
+    showRadarRef.current = showRadar;
     onCenterRef.current = onCenter;
     onRouteRef.current = onRoute;
   });
@@ -264,6 +297,20 @@ export function MapStage({
         created.easeTo({ zoom, duration: 240 });
       },
       locate: (point) => {
+        if (modeRef.current === 'browse') {
+          created.easeTo({
+            center: [point.lng, point.lat - 0.00028],
+            zoom: Math.max(created.getZoom(), 16.05),
+            padding: {
+              top: 24,
+              bottom: Math.max(240, sheetRef.current + 8),
+              left: 24,
+              right: 56,
+            },
+            duration: 500,
+          });
+          return;
+        }
         created.easeTo({
           center: [point.lng, point.lat],
           zoom: Math.max(created.getZoom(), 15.6),
@@ -323,14 +370,20 @@ export function MapStage({
     const from = pickupRef.current;
     const to = dropoffRef.current;
     const label = dropoffLabelRef.current;
-    // Blue puck belongs on browse/pickup/finding. On a routed trip it fights the markers.
-    if (modeRef.current === 'trip' && showRouteRef.current) {
-      drop('user');
+    // Finding: puck + radar on pickup. Origin is remounted last so it stays on top.
+    if (showRadarRef.current) {
+      upsert(target, 'user', from, puckNode, 'center');
+      upsert(target, 'radar', from, radarNode, 'center');
     } else {
-      upsert(target, 'user', here, puckNode, 'center');
+      drop('radar');
+      if (modeRef.current === 'trip' && showRouteRef.current) {
+        drop('user');
+      } else {
+        upsert(target, 'user', here, puckNode, 'center');
+      }
     }
 
-    const anchor = modeRef.current === 'pickup' ? from : here;
+    const anchor = modeRef.current === 'pickup' || showRadarRef.current ? from : here;
     if (showKekesRef.current) {
       for (const keke of kekes) {
         upsert(
@@ -350,6 +403,10 @@ export function MapStage({
     if (modeRef.current === 'pickup') {
       drop('origin');
     } else if (modeRef.current === 'trip' || showRouteRef.current) {
+      // Remount when finding so the red origin sits above the puck added above.
+      if (showRadarRef.current) {
+        drop('origin');
+      }
       upsert(target, 'origin', from, originNode, 'center');
     } else {
       drop('origin');
@@ -368,68 +425,83 @@ export function MapStage({
     }
 
     const walk = showWalkRef.current ? straightLine(here, from) : [];
-    drawLine(target, 'v2-walk', walk, {
-      'line-color': '#111111',
-      'line-width': 2.2,
-      'line-dasharray': [1.2, 1.5],
-      'line-opacity': 0.9,
-    });
+    if (walk.length < 2) {
+      clearLine(target, 'v2-walk');
+    } else {
+      drawLine(target, 'v2-walk', walk, {
+        'line-color': '#111111',
+        'line-width': 2.2,
+        'line-dasharray': [1.2, 1.5],
+        'line-opacity': 0.9,
+      });
+    }
   }
 
   /** Sheet + the right-hand locate column + dest chip must stay clear of the route. */
   function padding() {
     return {
-      top: 96,
-      bottom: Math.max(56, sheetRef.current + 36),
-      left: 64,
-      right: 78,
+      top: 88,
+      bottom: Math.max(64, sheetRef.current + 40),
+      left: 56,
+      right: 72,
     };
+  }
+
+  function fitLine(target: MapLibreMap, line: [number, number][], immediate = false) {
+    const lngs = line.map((pair) => pair[0]);
+    const lats = line.map((pair) => pair[1]);
+    target.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      {
+        padding: padding(),
+        maxZoom: 16,
+        duration: immediate ? 0 : 500,
+      },
+    );
   }
 
   function fit(target: MapLibreMap, immediate = false) {
     const from = pickupRef.current;
     const to = dropoffRef.current;
-    const pad = padding();
     const duration = immediate ? 0 : 480;
     if (modeRef.current === 'trip' && to) {
-      const bounds: [[number, number], [number, number]] = [
-        [Math.min(from.lng, to.lng), Math.min(from.lat, to.lat)],
-        [Math.max(from.lng, to.lng), Math.max(from.lat, to.lat)],
-      ];
-      const cam = target.cameraForBounds(bounds, { padding: pad, maxZoom: 16 });
-      // Long Festac→Alaba spans wash the map out. Keep street-readable zoom.
-      if (!cam || cam.zoom == null || cam.zoom < 14.5) {
-        target.easeTo({
-          center: [from.lng + (to.lng - from.lng) * 0.28, from.lat + (to.lat - from.lat) * 0.28],
-          zoom: 15.1,
-          duration,
-        });
-      } else {
-        target.easeTo({
-          center: cam.center,
-          zoom: Math.min(15.9, Math.max(14.6, cam.zoom)),
-          bearing: cam.bearing ?? 0,
-          duration,
-        });
-      }
+      fitLine(
+        target,
+        [
+          [from.lng, from.lat],
+          [to.lng, to.lat],
+        ],
+        immediate,
+      );
       return;
     }
     if (modeRef.current === 'pickup') {
       target.easeTo({
         center: [from.lng, from.lat],
         zoom: 16.2,
+        padding: { top: 80, bottom: Math.max(48, sheetRef.current + 24), left: 24, right: 56 },
         duration,
       });
       return;
     }
+    // Bias slightly south so the rider puck and northern kekes sit in the strip above the sheet.
     target.easeTo({
-      center: [userRef.current.lng, userRef.current.lat],
-      zoom: 15.7,
+      center: [userRef.current.lng, userRef.current.lat - 0.00028],
+      zoom: 16.05,
+      padding: {
+        top: 24,
+        bottom: Math.max(240, sheetRef.current + 8),
+        left: 24,
+        right: 56,
+      },
       duration,
     });
   }
 
-  const anchor = `${mode}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user.lat.toFixed(4)}|${user.lng.toFixed(4)}|${showWalk}|${showRoute}|${showKekes}|${Math.round(sheetHeight / 24)}`;
+  const anchor = `${mode}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user.lat.toFixed(4)}|${user.lng.toFixed(4)}|${showWalk}|${showRoute}|${showKekes}|${showRadar}|${Math.round(sheetHeight / 24)}`;
 
   useEffect(() => {
     const target = map.current;
@@ -459,10 +531,11 @@ export function MapStage({
       if (!live || !map.current) {
         return;
       }
+      const line = result.line;
       drawLine(
         map.current,
         'v2-route-casing',
-        result.line,
+        line,
         {
           'line-color': '#FFFFFF',
           'line-width': 8,
@@ -470,12 +543,13 @@ export function MapStage({
         },
         'v2-route',
       );
-      drawLine(map.current, 'v2-route', result.line, {
+      drawLine(map.current, 'v2-route', line, {
         'line-color': '#111111',
         'line-width': 4.2,
         'line-opacity': 1,
       });
       ensureRouteOrder(map.current);
+      fitLine(map.current, line);
       onRoute(result.kind);
     });
     return () => {

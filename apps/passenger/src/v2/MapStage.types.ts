@@ -20,6 +20,7 @@ export type V2MapProps = {
   showWalk: boolean;
   showRoute: boolean;
   showKekes: boolean;
+  showRadar: boolean;
   onCenter: (point: LngLat) => void;
   onRoute: (kind: 'road' | 'straight' | 'none') => void;
   mapRef: MutableRefObject<V2MapHandle | null>;

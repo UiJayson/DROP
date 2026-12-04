@@ -15,6 +15,18 @@ export function straightLine(from: LngLat, to: LngLat): [number, number][] {
   ];
 }
 
+/** Pin the polyline ends to the exact markers so the stroke meets origin/destination. */
+export function snapRouteEnds(
+  line: [number, number][],
+  from: LngLat,
+  to: LngLat,
+): [number, number][] {
+  if (line.length < 2) {
+    return straightLine(from, to);
+  }
+  return [[from.lng, from.lat], ...line.slice(1, -1), [to.lng, to.lat]];
+}
+
 export function parseOsrm(body: unknown): [number, number][] | null {
   if (!body || typeof body !== 'object') {
     return null;
@@ -58,7 +70,7 @@ export async function drivingRoute(
     if (!line) {
       throw new Error('osrm empty');
     }
-    return { line, kind: 'road' };
+    return { line: snapRouteEnds(line, from, to), kind: 'road' };
   } catch {
     return { line: straightLine(from, to), kind: 'straight' };
   }
