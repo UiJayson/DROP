@@ -271,9 +271,9 @@ const styles = StyleSheet.create({
   bubbleWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 4 },
   bubble: {
     backgroundColor: v2Color.ink,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     ...v2Shadow.float,
   },
   bubbleText: {

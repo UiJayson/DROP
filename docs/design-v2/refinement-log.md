@@ -1,0 +1,96 @@
+# Design v2 refinement log
+
+Side-by-side passes against `/cursor/stores/bot/drop/dribbble-ref/` (ZEOVA + rideshare) and the Playwright screenshots in `/opt/cursor/artifacts/`. Goal: close replication, not “inspired by”.
+
+## Round 1
+
+### Diffs (visible)
+
+| # | Screen | Diff | Reference | Prototype (before) |
+| --- | --- | --- | --- | --- |
+| 1 | Shared | Sheet top radius soft scoop | ~32–36 | 28 |
+| 2 | Shared | Grab handle contrast | ~#C8C8CC | #E1E1E4 |
+| 3 | Schedule | Active segment has lift | Soft shadow on black pill | Flat fill |
+| 4 | Schedule | Banner denser | ~12 pad, stronger peach | 14 pad, washed |
+| 5 | Schedule | Title→segment air | ~16–20 under subtitle | 12 |
+| 6 | Choose | Selected row | Soft grey wash, no coloured stroke | Orange border + peach fill |
+| 7 | Choose | Option rows | Flat list | Bordered cards |
+| 8 | Choose | Vehicle thumb | ~48 wide | 72×52 |
+| 9 | Choose | Cash | Flat row, icon + Cash + chevron | Bordered card + caption |
+| 10 | Pickup | Sheet height | Short (~address + confirm) | Landmark + long demo inflate |
+| 11 | Pickup | Address hierarchy | Bold street name | “Pinned on the map” / coords |
+| 12 | Pickup | Bubble | Near-pill, stronger pad | Radius 20, pad 8 |
+| 13 | Finding | Radar pulse | Large orange wash | Weak 180pt ring |
+| 14 | Finding | Radar core | ~24 with white ring | 18 |
+| 15 | Search | Pin connector | Vertical rule black→accent | Horizontal divider |
+| 16 | Search | Focus chrome | Soft | Heavy black outline on web |
+| 17 | Welcome | Hero ground | Orange route curve under vehicle | Peach oval blob |
+| 18 | Welcome | Headline accent | One emphasised word | Uniform bold |
+| 19 | Origin marker | Red square with white play | Solid red square | Solid red square |
+| 20 | Home | Chip style | Outline chips | One filled, one outline |
+
+### Fixes applied
+
+- `tokens.ts`: `xl` → 32; `bannerStart` → `#FFE4D0`
+- `chrome.tsx`: handle `#C8C8CC`; sheet already uses `xl`
+- `RideScreens.tsx`: schedule segment shadow + subtitle margin + banner pad 12 / radius 18; choose flat options + grey selected + smaller keke + flat cash; pickup shorter copy + street title; finding radar 260 / stronger alpha / core 24; search vertical connector + outlineWidth 0; home outline chips
+- `DesignV2.tsx`: pickup bubble pill + pad 10/16
+- `MapStage.web.tsx`: origin red square with white play triangle
+- `AccountScreens.tsx`: welcome route curve SVG + orange “Lagos”
+
+Skipped this round: fourth tab (DROP product has three), blue destination “B” (ZEOVA uses black square), circle 44 (prior polish locked 40px).
+
+## Round 2
+
+### Diffs (still visible after Round 1)
+
+| # | Screen | Diff | Fix |
+| --- | --- | --- | --- |
+| 1 | Pickup | Search not on title baseline; coords bare | Title+Search row; P-in-circle address row |
+| 2 | Pickup | Blue GPS puck | White disc + dark core + halo |
+| 3 | Choose | Selected row too flat | Black 1.5 border + float shadow on grey fill |
+| 4 | Choose | Faster badge beside name | Badge under price with bolt |
+| 5 | Choose | Bare keke thumb | Grey rounded tile |
+| 6 | Search | Missing dest label / hierarchy | “Pickup location” / “Your destination” |
+| 7 | Welcome | Route terminals swapped vs rideshare | Orange start, black disc + play at end |
+| 8 | Home | Keke overflows Ride card | Smaller inset photo |
+| 9 | Finding | Orange radar core | Black core + white ring |
+
+### Fixes applied
+
+- `MapStage.web.tsx`: ZEOVA-style white puck
+- `RideScreens.tsx`: pickup header/address row; choose option chrome; search labels; finding core; home card keke size
+- `AccountScreens.tsx`: welcome route terminal colours
+
+Skipped: red→black route gradient (OSRM single stroke), calendar icon on Schedule card (adds clutter before unslop), service chip glyphs (DROP is keke-only).
+
+## Round 3
+
+### Diffs
+
+| # | Screen | Diff | Fix |
+| --- | --- | --- | --- |
+| 1 | Schedule | Banner centered + dual gradient | Left-align; solid `bannerStart` fill |
+| 2 | Schedule | Extra demo line under banner | Removed |
+| 3 | Choose | Selected row border+shadow stack | Border only |
+| 4 | Choose | ⚡ in Faster badge | Removed |
+| 5 | Home | “· sample area”, card filler lines | Trimmed |
+| 6 | Finding | Long sample copy | Short honesty line |
+| 7 | Welcome | Demo line above Continue | Removed |
+
+Kept for e2e / honesty: `v2-landmark`, `v2-pickup-coord`, `v2-route-kind`, `v2-see-offers`, OTP/phone demo copy, account demo note.
+
+## Unslop
+
+Removed / simplified:
+
+- `⚡` emoji on Faster badge
+- Schedule `LinearGradient` (flat peach fill)
+- Schedule + Welcome `DEMO_NOTE` chrome
+- Home card subtitles (“A keke nearby”, “Book for later”)
+- “· sample area” filler
+- Finding fare sample sentence (kept “Nobody is being called.”)
+- Selected option float shadow (kept ink border)
+- Unused `LinearGradient` / `DEMO_NOTE` imports on ride screens
+
+Not removed (product / tests): landmark field, pickup coords, route-kind caption, “See sample offers”, fare stepper, three-tab bar.

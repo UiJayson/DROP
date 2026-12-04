@@ -29,7 +29,7 @@ export const v2Color = {
   accentSoft: '#FFF1E4',
   origin: '#E23A2F',
   route: '#111111',
-  bannerStart: '#FFECE1',
+  bannerStart: '#FFE4D0',
   bannerEnd: '#FDFCCF',
   success: '#1E8E4E',
   danger: '#D92D20',
@@ -54,7 +54,7 @@ export const v2Radius = {
   sm: 12,
   md: 16,
   lg: 22,
-  xl: 28,
+  xl: 32,
   pill: 999,
 } as const;
 

@@ -6,7 +6,6 @@ import {
   ratingTags,
   riderProfile,
 } from '@drop/shared';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -24,7 +23,6 @@ import {
   fontStyle,
 } from './chrome';
 import {
-  DEMO_NOTE,
   activeQuote,
   clockMinutes,
   dayChoices,
@@ -42,8 +40,8 @@ import {
 import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from './tokens';
 
 function pickupTitle(lat: number, lng: number): string {
-  const near = Math.abs(lat - pickup.lat) < 0.00045 && Math.abs(lng - pickup.lng) < 0.00045;
-  return near ? pickup.title : 'Pinned on the map';
+  const near = Math.abs(lat - pickup.lat) < 0.0008 && Math.abs(lng - pickup.lng) < 0.0008;
+  return near ? pickup.title : 'Nearby street, Festac';
 }
 
 export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
@@ -58,7 +56,7 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         }
       >
         <Text style={fontStyle('title', 'semibold')}>Where to?</Text>
-        <Text style={styles.sub}>Festac Town · sample area</Text>
+        <Text style={styles.sub}>Festac Town</Text>
         <Pressable
           accessibilityRole="button"
           testID="v2-where"
@@ -77,7 +75,6 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           >
             <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>Now</Text>
             <Text style={fontStyle('headline', 'semibold')}>Ride</Text>
-            <Text style={styles.cardNote}>A keke nearby</Text>
             <KekePhoto style={styles.cardKeke} />
           </Pressable>
           <Pressable
@@ -88,9 +85,6 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           >
             <Text style={fontStyle('caption', 'medium', 'rgba(255,255,255,0.7)')}>Later</Text>
             <Text style={fontStyle('headline', 'semibold', v2Color.onInk)}>Schedule</Text>
-            <Text style={fontStyle('caption', 'regular', 'rgba(255,255,255,0.72)')}>
-              Book for later
-            </Text>
           </Pressable>
         </View>
         <View style={styles.sectionRow}>
@@ -104,8 +98,8 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           </Pressable>
         </View>
         <View style={styles.chips}>
-          <View style={styles.chipOn}>
-            <Text style={fontStyle('label', 'semibold', v2Color.onInk)}>Keke</Text>
+          <View style={[styles.chip, styles.chipActive]}>
+            <Text style={fontStyle('label', 'semibold')}>Keke</Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -148,27 +142,38 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
   return (
     <View pointerEvents="none" style={styles.fill}>
       <View pointerEvents="auto" style={styles.floatCard}>
-        <View style={styles.locRow}>
+        <View style={styles.pinRail}>
           <View style={styles.pinBlack} />
-          <View style={styles.rowCopy}>
-            <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>Pickup</Text>
-            <Text style={fontStyle('body', 'semibold')}>
-              {pickupTitle(state.pickupLat, state.pickupLng)}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.locRule} />
-        <View style={styles.locRow}>
+          <View style={styles.pinStem} />
           <View style={styles.pinAccent} />
-          <TextInput
-            accessibilityLabel="Destination"
-            testID="v2-search-input"
-            value={state.query}
-            onChangeText={(query) => dispatch({ type: 'search', query })}
-            placeholder="Your destination"
-            placeholderTextColor={v2Color.textTertiary}
-            style={styles.input}
-          />
+        </View>
+        <View style={styles.locCopy}>
+          <View style={styles.locRow}>
+            <View style={styles.rowCopy}>
+              <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
+                Pickup location
+              </Text>
+              <Text style={fontStyle('body', 'semibold')}>
+                {pickupTitle(state.pickupLat, state.pickupLng)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.locRow}>
+            <View style={styles.rowCopy}>
+              <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
+                Your destination
+              </Text>
+              <TextInput
+                accessibilityLabel="Destination"
+                testID="v2-search-input"
+                value={state.query}
+                onChangeText={(query) => dispatch({ type: 'search', query })}
+                placeholder="Where to?"
+                placeholderTextColor={v2Color.textTertiary}
+                style={styles.input}
+              />
+            </View>
+          </View>
         </View>
       </View>
       <View pointerEvents="none" style={styles.end}>
@@ -220,9 +225,12 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           </View>
         }
       >
-        <View style={styles.sectionRow}>
-          <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
-            Select a pickup point
+        <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
+          Select a pickup point
+        </Text>
+        <View style={[styles.sectionRow, { marginTop: 6 }]}>
+          <Text style={[fontStyle('title', 'semibold'), { flex: 1, marginRight: 10 }]}>
+            {pickupTitle(state.pickupLat, state.pickupLng)}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -233,26 +241,27 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
             <Text style={fontStyle('label', 'semibold')}>Search</Text>
           </Pressable>
         </View>
-        <Text style={fontStyle('title', 'semibold')}>
-          {pickupTitle(state.pickupLat, state.pickupLng)}
-        </Text>
-        <Text testID="v2-pickup-coord" style={styles.sub}>
-          {state.pickupLat.toFixed(5)}, {state.pickupLng.toFixed(5)}
-          {place ? ` · to ${place.name}` : ''}
-        </Text>
-        <Text style={styles.blockLabel}>Landmark note</Text>
+        <View style={styles.addressRow}>
+          <View style={styles.addressPin}>
+            <Text style={styles.addressPinText}>P</Text>
+          </View>
+          <Text
+            testID="v2-pickup-coord"
+            style={fontStyle('caption', 'regular', v2Color.textSecondary)}
+          >
+            {state.pickupLat.toFixed(5)}, {state.pickupLng.toFixed(5)}
+            {place ? ` · to ${place.name}` : ''}
+          </Text>
+        </View>
         <TextInput
           accessibilityLabel="Landmark note"
           testID="v2-landmark"
           value={state.landmark}
           onChangeText={(note) => dispatch({ type: 'setLandmark', note })}
-          placeholder="Near Shoprite gate, blue kiosk"
+          placeholder="Landmark note · blue kiosk by the gate"
           placeholderTextColor={v2Color.textTertiary}
-          style={styles.field}
+          style={[styles.field, { marginTop: 10, height: 44 }]}
         />
-        <Text style={styles.demo}>
-          Drag the map. The pin stays put. This does not call a rider.
-        </Text>
       </Sheet>
     </View>
   );
@@ -310,21 +319,25 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
               onPress={() => dispatch({ type: 'setTier', tier: tier.id })}
               style={[styles.option, on && styles.optionOn]}
             >
-              <KekePhoto style={styles.optionKeke} />
+              <View style={styles.optionThumb}>
+                <KekePhoto style={styles.optionKeke} />
+              </View>
               <View style={styles.rowCopy}>
-                <View style={styles.nameRow}>
-                  <Text style={fontStyle('headline', 'semibold')}>{tier.name}</Text>
-                  {tier.badge ? (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{tier.badge}</Text>
-                    </View>
-                  ) : null}
-                </View>
+                <Text style={fontStyle('headline', 'semibold')}>{tier.name}</Text>
                 <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
                   {tier.detail}
                 </Text>
               </View>
-              <Text style={fontStyle('price', 'bold')}>{fareLabel(tierPrice(state, tier.id))}</Text>
+              <View style={styles.optionPrice}>
+                <Text style={fontStyle('price', 'bold')}>
+                  {fareLabel(tierPrice(state, tier.id))}
+                </Text>
+                {tier.badge ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{tier.badge}</Text>
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -356,7 +369,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
             ? `Riders usually take ${fareLabel(quote.suggestedLowKobo)}–${fareLabel(quote.suggestedHighKobo)}`
             : 'Set a destination to see the suggested range.'}
         </Text>
-        <Text testID="v2-route-kind" style={styles.range}>
+        <Text testID="v2-route-kind" style={[styles.range, { marginBottom: 4 }]}>
           {routeCopy}
         </Text>
         <Pressable
@@ -366,12 +379,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
           style={styles.cashRow}
         >
           <CashIcon />
-          <View style={styles.rowCopy}>
-            <Text style={fontStyle('body', 'semibold')}>Cash</Text>
-            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-              Pay the rider when you arrive
-            </Text>
-          </View>
+          <Text style={[fontStyle('body', 'semibold'), styles.rowCopy]}>Cash</Text>
           <Chevron color={v2Color.textTertiary} />
         </Pressable>
       </Sheet>
@@ -404,7 +412,9 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         }
       >
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Schedule your ride</Text>
-        <Text style={[styles.sub, styles.center]}>Book in advance, stick to your schedule</Text>
+        <Text style={[styles.sub, styles.center, styles.scheduleLead]}>
+          Book in advance, stick to your schedule
+        </Text>
         <View style={styles.segment}>
           {(['pickup', 'dropoff'] as const).map((when) => {
             const on = state.schedule.when === when;
@@ -467,22 +477,16 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
             }
           />
         </View>
-        <LinearGradient
-          colors={[v2Color.bannerStart, v2Color.bannerEnd]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={styles.banner}
-        >
+        <View style={styles.banner}>
           <Text style={fontStyle('body', 'semibold')}>
             {pickupClock} pickup · {dropClock} drop-off
           </Text>
-          <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-            {place
-              ? `About ${minutes} min ride`
-              : `About ${minutes} min. Choose a destination next.`}
-          </Text>
-        </LinearGradient>
-        <Text style={styles.demo}>{DEMO_NOTE}</Text>
+          {place ? (
+            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
+              About {minutes} min ride
+            </Text>
+          ) : null}
+        </View>
       </Sheet>
     </View>
   );
@@ -498,9 +502,7 @@ export function FindingScreen({ state, dispatch, onSheet, bottom }: V2Api) {
       <Radar />
       <Sheet testID="v2-screen-finding" onLayout={onSheet}>
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Finding riders</Text>
-        <Text style={[styles.sub, styles.center]}>
-          Sample offers for {fareLabel(state.offerKobo)}. Nobody is being called.
-        </Text>
+        <Text style={[styles.sub, styles.center]}>Nobody is being called.</Text>
         <View style={[styles.footerPad, { paddingBottom: bottom }]}>
           <PrimaryButton
             label="See sample offers"
@@ -522,8 +524,8 @@ function Radar() {
     loop.start();
     return () => loop.stop();
   }, [pulse]);
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1.7] });
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0] });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1.85] });
+  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] });
   return (
     <View pointerEvents="none" style={styles.radarWrap}>
       <Animated.View style={[styles.radarRing, { opacity, transform: [{ scale }] }]} />
@@ -770,8 +772,7 @@ const styles = StyleSheet.create({
     borderRadius: v2Radius.lg,
     padding: 12,
   },
-  cardNote: { ...fontStyle('caption', 'regular', v2Color.textSecondary), marginTop: 4 },
-  cardKeke: { position: 'absolute', width: 86, height: 64, right: -6, bottom: -4 },
+  cardKeke: { position: 'absolute', width: 72, height: 52, right: 2, bottom: 2 },
   sectionRow: {
     marginTop: 14,
     flexDirection: 'row',
@@ -783,12 +784,13 @@ const styles = StyleSheet.create({
     height: v2Size.chip,
     paddingHorizontal: 14,
     borderRadius: v2Radius.pill,
-    borderWidth: 1,
-    borderColor: v2Color.line,
+    borderWidth: 1.5,
+    borderColor: v2Color.ink,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: v2Color.bg,
   },
+  chipActive: { backgroundColor: v2Color.fillStrong },
   chipOn: {
     height: v2Size.chip,
     paddingHorizontal: 14,
@@ -813,20 +815,32 @@ const styles = StyleSheet.create({
   dotOff: { backgroundColor: v2Color.danger },
   floatCard: {
     marginTop: 72,
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     backgroundColor: v2Color.bg,
     borderRadius: v2Radius.lg,
-    padding: 14,
+    padding: 16,
+    flexDirection: 'row',
+    gap: 12,
     ...v2Shadow.card,
   },
-  locRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  locRule: { height: 1, backgroundColor: v2Color.line, marginVertical: 10, marginLeft: 22 },
+  pinRail: { width: 12, alignItems: 'center', paddingTop: 6, paddingBottom: 6 },
+  pinStem: {
+    width: 1.5,
+    flex: 1,
+    minHeight: 18,
+    backgroundColor: v2Color.line,
+    marginVertical: 4,
+  },
+  locCopy: { flex: 1, gap: 10 },
+  locRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   pinBlack: { width: 10, height: 10, borderRadius: 5, backgroundColor: v2Color.ink },
   pinAccent: { width: 10, height: 10, borderRadius: 5, backgroundColor: v2Color.accent },
   input: {
     flex: 1,
     ...fontStyle('body', 'medium'),
     paddingVertical: 4,
+    borderWidth: 0,
+    ...({ outlineWidth: 0, outlineStyle: 'none' } as object),
   },
   searchPill: {
     height: 36,
@@ -853,13 +867,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderRadius: v2Radius.md,
-    borderWidth: 1,
-    borderColor: v2Color.line,
-    padding: 10,
-    marginBottom: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    marginBottom: 4,
   },
-  optionOn: { borderColor: v2Color.accent, backgroundColor: v2Color.accentSoft, borderWidth: 1.5 },
-  optionKeke: { width: 72, height: 52 },
+  optionOn: {
+    backgroundColor: v2Color.fillStrong,
+    borderWidth: 1.5,
+    borderColor: v2Color.ink,
+  },
+  optionThumb: {
+    width: 56,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: v2Color.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  optionKeke: { width: 48, height: 36 },
+  optionPrice: { alignItems: 'flex-end', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: {
     backgroundColor: v2Color.ink,
@@ -868,6 +895,25 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   badgeText: { ...fontStyle('caption', 'semibold', v2Color.onInk), fontSize: 11, lineHeight: 14 },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 10,
+    backgroundColor: v2Color.fill,
+    borderRadius: v2Radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  addressPin: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: v2Color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addressPinText: { ...fontStyle('caption', 'bold', v2Color.onInk), fontSize: 11, lineHeight: 14 },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -889,15 +935,15 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   cashRow: {
-    marginTop: 14,
-    borderRadius: v2Radius.md,
-    borderWidth: 1,
-    borderColor: v2Color.line,
-    padding: 12,
+    marginTop: 10,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: v2Color.line,
   },
+  scheduleLead: { marginBottom: 16 },
   segment: {
     flexDirection: 'row',
     backgroundColor: v2Color.fill,
@@ -912,7 +958,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentOn: { backgroundColor: v2Color.ink },
+  segmentOn: { backgroundColor: v2Color.ink, ...v2Shadow.float },
   wheels: { flexDirection: 'row', gap: 4, marginTop: 8, position: 'relative' },
   wheelBand: {
     position: 'absolute',
@@ -923,28 +969,36 @@ const styles = StyleSheet.create({
     backgroundColor: v2Color.fill,
     borderRadius: 12,
   },
-  banner: { borderRadius: v2Radius.md, padding: 14, marginTop: 8, alignItems: 'center', gap: 2 },
+  banner: {
+    borderRadius: v2Radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 8,
+    alignItems: 'flex-start',
+    gap: 2,
+    backgroundColor: v2Color.bannerStart,
+  },
   radarWrap: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 90,
-    height: 220,
+    top: 72,
+    height: 280,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radarRing: {
     position: 'absolute',
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: 'rgba(222, 126, 43, 0.28)',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(222, 126, 43, 0.35)',
   },
   radarCore: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: v2Color.accent,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: v2Color.ink,
     borderWidth: 3,
     borderColor: v2Color.bg,
   },

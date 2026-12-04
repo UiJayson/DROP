@@ -1,5 +1,6 @@
 import { maskNigerianPhone, passengerProfile, phoneFromNational, riderRequest } from '@drop/shared';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { V2Api } from './api';
 import { KekePhoto, PrimaryButton, TabBar, fontStyle } from './chrome';
@@ -9,15 +10,27 @@ import { v2Color, v2Radius, v2Size, v2Space } from './tokens';
 export function WelcomeScreen({ dispatch, bottom }: V2Api) {
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-welcome">
-      <Text style={fontStyle('display', 'bold')}>Lagos,{'\n'}one tap away</Text>
+      <Text style={fontStyle('display', 'bold')}>
+        <Text style={styles.accentWord}>Lagos</Text>,{'\n'}one tap away
+      </Text>
       <Text style={styles.lead}>
         A keke in Festac. You set the fare. You pay the rider in cash.
       </Text>
       <View style={styles.hero}>
-        <View style={styles.routeWash} />
+        <Svg width={280} height={120} viewBox="0 0 280 120" style={styles.routeSvg}>
+          <Path
+            d="M28 88 C 70 28, 120 28, 160 58 C 200 88, 230 78, 252 42"
+            stroke={v2Color.accent}
+            strokeWidth={3.5}
+            fill="none"
+            strokeLinecap="round"
+          />
+          <Circle cx={28} cy={88} r={7} fill={v2Color.accent} />
+          <Circle cx={252} cy={42} r={8} fill={v2Color.ink} />
+          <Path d="M249 39 L256 42 L249 45 Z" fill={v2Color.onInk} />
+        </Svg>
         <KekePhoto style={styles.heroKeke} />
       </View>
-      <Text style={styles.demo}>{DEMO_NOTE}</Text>
       <View style={{ paddingBottom: bottom }}>
         <PrimaryButton
           label="Continue"
@@ -277,14 +290,8 @@ const styles = StyleSheet.create({
   kicker: { ...fontStyle('caption', 'semibold', v2Color.textSecondary), marginBottom: 4 },
   grow: { flex: 1 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  routeWash: {
-    position: 'absolute',
-    width: 220,
-    height: 90,
-    borderRadius: 80,
-    backgroundColor: v2Color.accentSoft,
-    transform: [{ rotate: '-8deg' }],
-  },
+  accentWord: { color: v2Color.accent },
+  routeSvg: { position: 'absolute', top: '38%' },
   heroKeke: { width: 260, height: 200 },
   phoneRow: { flexDirection: 'row', gap: 8 },
   prefix: {

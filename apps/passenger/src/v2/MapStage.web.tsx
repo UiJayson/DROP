@@ -47,10 +47,12 @@ function element(html: string, label: string): HTMLDivElement {
   return root;
 }
 
-/** Red square origin, matching the ZEOVA route start. */
+/** Red square origin with a white play mark, matching ZEOVA. */
 function originNode(): HTMLDivElement {
   return element(
-    '<div style="width:14px;height:14px;border-radius:3px;background:#E23A2F;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28)"></div>',
+    `<div style="width:16px;height:16px;border-radius:3px;background:#E23A2F;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);display:flex;align-items:center;justify-content:center">
+      <div style="width:0;height:0;border-left:5px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;margin-left:1px"></div>
+    </div>`,
     'Pickup',
   );
 }
@@ -65,10 +67,12 @@ function destNode(label: string | null): HTMLDivElement {
   );
 }
 
-/** Soft blue puck with a halo, as in the pickup reference. */
+/** White disc, dark core, soft halo — ZEOVA pickup puck. */
 function puckNode(): HTMLDivElement {
   return element(
-    '<div style="width:20px;height:20px;border-radius:10px;background:#4A90E2;border:3px solid #fff;box-shadow:0 0 0 10px rgba(74,144,226,.22), 0 2px 6px rgba(17,17,17,.18)"></div>',
+    `<div style="width:22px;height:22px;border-radius:11px;background:#fff;border:2px solid #fff;box-shadow:0 0 0 10px rgba(80,122,196,.18), 0 2px 6px rgba(17,17,17,.16);display:flex;align-items:center;justify-content:center">
+      <div style="width:8px;height:8px;border-radius:4px;background:#111"></div>
+    </div>`,
     'You are here',
   );
 }

@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E1E1E4',
+    backgroundColor: '#C8C8CC',
     marginTop: 8,
     marginBottom: 8,
   },
@@ -555,6 +555,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   wheelItem: { height: v2Size.wheel, alignItems: 'center', justifyContent: 'center' },
-  wheelOn: { ...fontStyle('headline', 'semibold', v2Color.ink) },
+  wheelOn: { ...fontStyle('title', 'bold', v2Color.ink), fontSize: 18, lineHeight: 22 },
   wheelOff: { ...fontStyle('body', 'regular', '#C5C5C8') },
 });
