@@ -15,6 +15,13 @@ export function straightLine(from: LngLat, to: LngLat): [number, number][] {
   ];
 }
 
+/** ~12 m in degrees at Lagos latitudes — skip verts that sit under the markers. */
+const NEAR = 0.00011;
+
+function nearPoint(point: [number, number], at: LngLat): boolean {
+  return Math.abs(point[0] - at.lng) < NEAR && Math.abs(point[1] - at.lat) < NEAR;
+}
+
 /** Pin the polyline ends to the exact markers so the stroke meets origin/destination. */
 export function snapRouteEnds(
   line: [number, number][],
@@ -24,7 +31,14 @@ export function snapRouteEnds(
   if (line.length < 2) {
     return straightLine(from, to);
   }
-  return [[from.lng, from.lat], ...line.slice(1, -1), [to.lng, to.lat]];
+  const mid: [number, number][] = [];
+  for (const point of line) {
+    if (nearPoint(point, from) || nearPoint(point, to)) {
+      continue;
+    }
+    mid.push(point);
+  }
+  return [[from.lng, from.lat], ...mid, [to.lng, to.lat]];
 }
 
 export function parseOsrm(body: unknown): [number, number][] | null {

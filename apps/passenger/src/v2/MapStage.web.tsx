@@ -9,11 +9,13 @@ import { drivingRoute, straightLine, type LngLat } from './route';
 
 let workerReady = false;
 
+type KekeSpot = { id: string; dLat: number; dLng: number; rot: number };
+
 /**
- * Sample nearby kekes. Kept close and mostly north of the rider so they sit
- * in the visible strip above the home sheet. Demo markers only.
+ * Home: tight northern cluster in the short strip above the sheet.
+ * Finding: scattered 60–200m out so they never sit on the radar/origin.
  */
-const kekes = [
+const homeKekes: KekeSpot[] = [
   { id: 'keke-a', dLat: 0.00055, dLng: -0.00055, rot: 18 },
   { id: 'keke-b', dLat: 0.0009, dLng: 0.00045, rot: 140 },
   { id: 'keke-c', dLat: 0.00035, dLng: -0.00095, rot: -30 },
@@ -24,6 +26,20 @@ const kekes = [
   { id: 'keke-h', dLat: 0.00095, dLng: -0.00105, rot: -160 },
 ];
 
+/** ~160–240m offsets so icons sit outside the radar wash and apart from each other. */
+const findingKekes: KekeSpot[] = [
+  { id: 'keke-a', dLat: 0.00195, dLng: -0.00175, rot: 18 },
+  { id: 'keke-b', dLat: 0.00225, dLng: 0.00085, rot: 140 },
+  { id: 'keke-c', dLat: 0.00115, dLng: -0.00225, rot: -30 },
+  { id: 'keke-d', dLat: 0.00165, dLng: 0.00215, rot: 75 },
+  { id: 'keke-e', dLat: -0.00105, dLng: 0.00205, rot: -110 },
+  { id: 'keke-f', dLat: 0.00055, dLng: 0.00235, rot: 200 },
+  { id: 'keke-g', dLat: -0.00095, dLng: -0.00195, rot: 45 },
+  { id: 'keke-h', dLat: 0.00215, dLng: -0.00055, rot: -160 },
+];
+
+const allKekeIds = homeKekes.map((keke) => keke.id);
+
 let radarCssReady = false;
 
 function ensureRadarCss() {
@@ -32,9 +48,9 @@ function ensureRadarCss() {
   }
   const style = document.createElement('style');
   style.textContent = `@keyframes v2RadarPulse {
-    0% { transform: scale(0.4); opacity: 0.55; }
-    55% { transform: scale(1.55); opacity: 0.12; }
-    100% { transform: scale(1.75); opacity: 0; }
+    0% { transform: scale(0.55); opacity: 0.55; }
+    55% { transform: scale(1.35); opacity: 0.14; }
+    100% { transform: scale(1.55); opacity: 0; }
   }`;
   document.head.appendChild(style);
   radarCssReady = true;
@@ -59,18 +75,28 @@ function element(html: string, label: string): HTMLDivElement {
   const root = document.createElement('div');
   root.setAttribute('role', 'img');
   root.setAttribute('aria-label', label);
+  // Shrink-wrap so MapLibre's anchor matches the visible glyph (block roots
+  // otherwise expand and the route looks offset from the marker).
+  root.style.display = 'block';
+  root.style.width = 'fit-content';
+  root.style.height = 'fit-content';
+  root.style.lineHeight = '0';
+  root.style.pointerEvents = 'none';
   root.innerHTML = html;
   return root;
 }
 
 /** Red square origin with a white play mark, matching ZEOVA. */
 function originNode(): HTMLDivElement {
-  return element(
-    `<div style="width:16px;height:16px;border-radius:3px;background:#E23A2F;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);display:flex;align-items:center;justify-content:center">
-      <div style="width:0;height:0;border-left:5px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;margin-left:1px"></div>
+  const root = element(
+    `<div style="width:16px;height:16px;border-radius:3px;background:#E23A2F;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);display:flex;align-items:center;justify-content:center;box-sizing:border-box">
+      <div style="width:0;height:0;border-left:5px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent"></div>
     </div>`,
     'Pickup',
   );
+  root.style.width = '16px';
+  root.style.height = '16px';
+  return root;
 }
 
 function destNode(label: string | null): HTMLDivElement {
@@ -78,19 +104,22 @@ function destNode(label: string | null): HTMLDivElement {
     ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 system-ui,sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
     : '';
   return element(
-    `<div style="display:flex;flex-direction:column;align-items:center">${chip}<div style="width:14px;height:14px;border-radius:3px;background:#111;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28)"></div></div>`,
+    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:14px;height:14px;border-radius:3px;background:#111;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);box-sizing:border-box"></div></div>`,
     label ? `Destination ${label}` : 'Destination',
   );
 }
 
 /** White disc, dark core, soft halo — ZEOVA pickup puck. */
 function puckNode(): HTMLDivElement {
-  return element(
-    `<div style="width:22px;height:22px;border-radius:11px;background:#fff;border:2px solid #fff;box-shadow:0 0 0 10px rgba(80,122,196,.18), 0 2px 6px rgba(17,17,17,.16);display:flex;align-items:center;justify-content:center">
+  const root = element(
+    `<div style="width:22px;height:22px;border-radius:11px;background:#fff;border:2px solid #fff;box-shadow:0 0 0 10px rgba(80,122,196,.18), 0 2px 6px rgba(17,17,17,.16);display:flex;align-items:center;justify-content:center;box-sizing:border-box">
       <div style="width:8px;height:8px;border-radius:4px;background:#111"></div>
     </div>`,
     'You are here',
   );
+  root.style.width = '22px';
+  root.style.height = '22px';
+  return root;
 }
 
 function kekeNode(rot: number): HTMLDivElement {
@@ -108,17 +137,23 @@ function kekeNode(rot: number): HTMLDivElement {
   return root;
 }
 
-/** Soft wash + staggered pulses; puck/origin sit on the same pickup point. */
+/**
+ * Hollow rings so the origin marker and the first metres of the route stay
+ * visible (a filled disc was covering them and looked like a route gap).
+ */
 function radarNode(): HTMLDivElement {
   ensureRadarCss();
-  return element(
-    `<div style="position:relative;width:180px;height:180px;pointer-events:none">
-      <div style="position:absolute;inset:28px;border-radius:62px;background:rgba(222,126,43,.28)"></div>
-      <div style="position:absolute;inset:0;border-radius:90px;background:rgba(222,126,43,.4);animation:v2RadarPulse 1.8s ease-out infinite"></div>
-      <div style="position:absolute;inset:0;border-radius:90px;background:rgba(222,126,43,.35);animation:v2RadarPulse 1.8s ease-out 0.9s infinite"></div>
+  const root = element(
+    `<div style="position:relative;width:160px;height:160px;pointer-events:none">
+      <div style="position:absolute;inset:18px;border-radius:62px;border:22px solid rgba(222,126,43,.26);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:0;border-radius:80px;border:18px solid rgba(222,126,43,.4);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
+      <div style="position:absolute;inset:0;border-radius:80px;border:14px solid rgba(222,126,43,.32);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out 0.9s infinite"></div>
     </div>`,
     'Finding riders nearby',
   );
+  root.style.width = '160px';
+  root.style.height = '160px';
+  return root;
 }
 
 function escapeHtml(value: string): string {
@@ -384,8 +419,9 @@ export function MapStage({
     }
 
     const anchor = modeRef.current === 'pickup' || showRadarRef.current ? from : here;
+    const spots = showRadarRef.current ? findingKekes : homeKekes;
     if (showKekesRef.current) {
-      for (const keke of kekes) {
+      for (const keke of spots) {
         upsert(
           target,
           keke.id,
@@ -395,8 +431,8 @@ export function MapStage({
         );
       }
     } else {
-      for (const keke of kekes) {
-        drop(keke.id);
+      for (const id of allKekeIds) {
+        drop(id);
       }
     }
 
@@ -439,6 +475,15 @@ export function MapStage({
 
   /** Sheet + the right-hand locate column + dest chip must stay clear of the route. */
   function padding() {
+    // Finding: heavy bottom pad so the route+radar sit high, cutting empty south.
+    if (showRadarRef.current) {
+      return {
+        top: 64,
+        bottom: Math.max(140, sheetRef.current + 72),
+        left: 40,
+        right: 56,
+      };
+    }
     return {
       top: 88,
       bottom: Math.max(64, sheetRef.current + 40),
@@ -450,14 +495,21 @@ export function MapStage({
   function fitLine(target: MapLibreMap, line: [number, number][], immediate = false) {
     const lngs = line.map((pair) => pair[0]);
     const lats = line.map((pair) => pair[1]);
+    let minLat = Math.min(...lats);
+    let maxLat = Math.max(...lats);
+    // Finding: trim empty southern extent so the frame hugs the route + radar.
+    if (showRadarRef.current && maxLat > minLat) {
+      const span = maxLat - minLat;
+      minLat = minLat + span * 0.28;
+    }
     target.fitBounds(
       [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
+        [Math.min(...lngs), minLat],
+        [Math.max(...lngs), maxLat],
       ],
       {
         padding: padding(),
-        maxZoom: 16,
+        maxZoom: showRadarRef.current ? 16.9 : 16.2,
         duration: immediate ? 0 : 500,
       },
     );

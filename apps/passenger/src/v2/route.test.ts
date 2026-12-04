@@ -50,6 +50,7 @@ describe('v2 map and route', () => {
     );
     expect(snapped[0]).toEqual([3.28, 6.46]);
     expect(snapped[snapped.length - 1]).toEqual([3.3, 6.47]);
-    expect(snapped).toHaveLength(3);
+    expect(snapped[0]).not.toEqual([3.281, 6.461]);
+    expect(snapped.some((point) => point[0] === 3.29 && point[1] === 6.465)).toBe(true);
   });
 });

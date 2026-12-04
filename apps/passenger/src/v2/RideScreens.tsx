@@ -307,7 +307,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
         }
       >
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Choose a keke</Text>
-        <Text style={styles.kicker}>Recommended</Text>
+        <Text style={styles.chooseKicker}>Recommended</Text>
         {tiers.map((tier) => {
           const on = state.tier === tier.id;
           return (
@@ -841,6 +841,13 @@ const styles = StyleSheet.create({
   kicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
     marginBottom: 8,
+  },
+  chooseKicker: {
+    ...fontStyle('caption', 'semibold', v2Color.textSecondary),
+    marginTop: 16,
+    marginBottom: 10,
+    textAlign: 'left',
+    alignSelf: 'stretch',
   },
   option: {
     flexDirection: 'row',

@@ -117,3 +117,17 @@ Unslop + final review from Round 3 remain in force (no emoji, no schedule gradie
 - Finding radar is a soft peach wash + pulse, not the reference’s large hard orange disc.
 - Route is a flat black stroke (no red→black gradient).
 - DROP keeps three tabs, cash honesty copy, and demo e2e hooks the references don’t have.
+
+## Round 5
+
+### Diffs (from Round 4 artifact review)
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Gap between red origin and route start (~50px) | Shrink-wrap marker roots + fixed origin/puck size so MapLibre anchor === glyph; snap ends skip verts under markers |
+| 2 | Finding kekes piled on radar/origin; empty south | Separate finding offsets 70–200m out; fitBounds trims southern span + tighter pad/zoom |
+| 3 | “Recommended” tight under centred title | `chooseKicker`: 16px top gap, left-aligned under title block |
+
+### Scan
+
+Checked choose / finding / home / pickup / trip / offers for marker–line alignment and overlaps after the above.
