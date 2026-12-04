@@ -184,11 +184,45 @@ function parentRoute(state: PassengerState): PassengerRoute {
     case 'offer':
       return 'offers';
     case 'noOffers':
-      return 'offers';
+      // Empty offer list — back out of the request entirely.
+      return state.area === 'satellite' ? 'quiet' : 'home';
+    case 'searching':
+    case 'offers':
+    case 'arriving':
+    case 'trip':
+    case 'cash':
+    case 'rate':
+      return state.area === 'satellite' ? 'quiet' : 'home';
     case 'quiet':
       return 'home';
     default:
       return state.area === 'satellite' ? 'quiet' : 'home';
+  }
+}
+
+/** Stack depth for browser / Android back. Home and quiet are roots. */
+export function passengerStackDepth(route: PassengerRoute): number {
+  switch (route) {
+    case 'home':
+    case 'quiet':
+      return 0;
+    case 'search':
+      return 1;
+    case 'fare':
+      return 2;
+    case 'searching':
+    case 'offers':
+    case 'noOffers':
+      return 3;
+    case 'offer':
+      return 4;
+    case 'arriving':
+    case 'trip':
+    case 'cash':
+    case 'rate':
+      return 5;
+    default:
+      return 0;
   }
 }
 
@@ -340,8 +374,22 @@ export function passengerReducer(state: PassengerState, action: PassengerAction)
         return state;
       }
       return { ...state, route: 'arriving' };
-    case 'back':
-      return { ...state, route: parentRoute(state), notice: null };
+    case 'back': {
+      const next = parentRoute(state);
+      // Leaving an in-flight match clears the trip the same way Cancel does.
+      if (
+        state.route === 'searching' ||
+        state.route === 'offers' ||
+        state.route === 'noOffers' ||
+        state.route === 'arriving' ||
+        state.route === 'trip' ||
+        state.route === 'cash' ||
+        state.route === 'rate'
+      ) {
+        return blankTrip({ ...state, route: next });
+      }
+      return { ...state, route: next, notice: null };
+    }
     case 'cancel':
       return blankTrip({ ...state, route: state.area === 'satellite' ? 'quiet' : 'home' });
     case 'demoBoarded':

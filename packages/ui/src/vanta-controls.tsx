@@ -174,6 +174,7 @@ export function FloatingTabBar({
                 accessibilityState={{ selected }}
                 onPress={() => onChange(tab.id)}
                 style={[styles.tabItem, !selected && styles.tabIdle]}
+                testID={`tab-${tab.id}`}
               >
                 {selected && accent === 'yellow' ? (
                   <YellowFill style={StyleSheet.absoluteFill} />

@@ -5,6 +5,7 @@ import {
   GlowCard,
   IconCircleButton,
   KekeArt,
+  Notice,
   Screen,
   typeStyle,
   type VantaTab,
@@ -28,6 +29,7 @@ export function HomeScreen() {
   const { state, dispatch } = usePassenger();
   const insets = useSafeAreaInsets();
   const [safety, setSafety] = useState(false);
+  const [leaveNote, setLeaveNote] = useState(false);
   const [pickingArea, setPickingArea] = useState(false);
   const area = areas[state.area];
   const demo = useDemoShell();
@@ -43,7 +45,9 @@ export function HomeScreen() {
           <Text style={layout.body}>
             Share trip, call, and report sit on the trip itself. Nothing here interrupts booking.
           </Text>
-          <Text style={layout.secondary}>A trusted contact can be added after the prototype.</Text>
+          <Text style={layout.secondary}>
+            Trusted contacts and emergency calling need a live DROP account.
+          </Text>
           <SignedInLine />
           <Button label="Back to booking" onPress={() => setSafety(false)} testID="close-safety" />
         </View>
@@ -101,12 +105,13 @@ export function HomeScreen() {
               label="Search"
               icon="search"
               onPress={() => dispatch({ type: 'openSearch' })}
+              testID="home-search"
             />
             <IconCircleButton
-              label="Safety"
+              label="Notifications"
               icon="bell"
-              onPress={() => (demo ? demo.open('safety') : setSafety(true))}
-              testID="safety"
+              onPress={() => (demo ? demo.open('notifications') : setSafety(true))}
+              testID="home-notifications"
             />
           </View>
         </View>
@@ -121,13 +126,19 @@ export function HomeScreen() {
           <View style={styles.searchCard}>
             <View style={styles.fromTo}>
               <View style={styles.grow}>
-                <View style={styles.stop}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose pickup"
+                  onPress={() => dispatch({ type: 'openSearch' })}
+                  style={styles.stop}
+                  testID="from-stop"
+                >
                   <View style={styles.dotYellow} />
                   <View>
                     <Text style={styles.fieldLabel}>From</Text>
                     <Text style={styles.fieldValue}>{from?.title ?? pickup.title}</Text>
                   </View>
-                </View>
+                </Pressable>
                 <View style={styles.rule} />
                 <Pressable
                   accessibilityRole="button"
@@ -149,13 +160,20 @@ export function HomeScreen() {
                 rotate={90}
                 tone="ink"
                 onPress={() => dispatch({ type: 'openSearch' })}
+                testID="swap-stops"
               />
             </View>
             <View style={styles.metaRow}>
-              <View style={styles.metaCell}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Leave now"
+                onPress={() => setLeaveNote(true)}
+                style={styles.metaCell}
+                testID="leave-now"
+              >
                 <Text style={styles.fieldLabel}>Now</Text>
                 <Text style={styles.fieldValue}>Leave now</Text>
-              </View>
+              </Pressable>
               <View style={styles.metaDivider} />
               <View style={styles.metaCell}>
                 <Text style={styles.fieldLabel}>Your offer</Text>
@@ -185,9 +203,13 @@ export function HomeScreen() {
               accessibilityLabel="Find Keke"
               onPress={() => dispatch({ type: 'openSearch' })}
               style={styles.find}
+              testID="find-keke"
             >
               <Text style={styles.findText}>Find Keke</Text>
             </Pressable>
+            {leaveNote ? (
+              <Notice message="Scheduled rides are not available yet. Trips leave now." />
+            ) : null}
           </View>
 
           <Pressable

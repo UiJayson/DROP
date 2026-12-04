@@ -87,7 +87,9 @@ export function RiderSession() {
   const supabase = useMemo(() => clientForEnv(), []);
   const preview = readPreview(previewScreens);
   const [local, setLocal] = useState<PreviewScreen | null>(null);
-  const shown = supabase ? null : (local ?? preview);
+  /** After preview sign-out, ignore `?preview=` so the phone screen is reachable. */
+  const [signedOut, setSignedOut] = useState(false);
+  const shown = supabase ? null : signedOut ? null : (local ?? preview);
   const [signIn, dispatch] = useReducer(signInReducer, undefined, initialSignInState);
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -144,6 +146,7 @@ export function RiderSession() {
   async function signOut() {
     setEditing(false);
     setLocal(null);
+    setSignedOut(true);
     if (supabase) {
       await signOutDrop(supabase);
     }
@@ -155,9 +158,15 @@ export function RiderSession() {
         screen={shown}
         signIn={signIn}
         dispatch={dispatch}
-        onPreview={() => setLocal('name')}
+        onPreview={() => {
+          setSignedOut(false);
+          setLocal('name');
+        }}
         onSignOut={() => void signOut()}
-        onPending={() => setLocal('pending')}
+        onPending={() => {
+          setSignedOut(false);
+          setLocal('pending');
+        }}
       />
     );
   }
@@ -372,12 +381,29 @@ function PreviewRider({
       <CodeSignIn
         phoneE164="+2348012345678"
         code={signIn.code}
-        error={null}
+        error={signIn.error}
         busy={false}
-        resendSeconds={42}
-        onChange={(value) => dispatch({ type: 'editCode', value })}
-        onSubmit={() => undefined}
-        onResend={() => undefined}
+        resendSeconds={0}
+        demo
+        onChange={(value) => {
+          dispatch({ type: 'editCode', value });
+        }}
+        onSubmit={() => {
+          if (signIn.code.trim().length < 6) {
+            dispatch({
+              type: 'fail',
+              message: 'Enter any 6 digits. This preview does not send a text.',
+            });
+            return;
+          }
+          onPreview();
+        }}
+        onResend={() =>
+          dispatch({
+            type: 'fail',
+            message: 'Preview only. No text is sent. Enter any 6 digits.',
+          })
+        }
         onBack={() => dispatch({ type: 'back' })}
       />
     );
@@ -388,6 +414,7 @@ function PreviewRider({
       national={signIn.national}
       error={signIn.error}
       busy={false}
+      demo
       onChange={(value) => dispatch({ type: 'editPhone', value })}
       onSubmit={() => {
         if (!phoneFromNational(signIn.national)) {
@@ -397,7 +424,7 @@ function PreviewRider({
         dispatch({
           type: 'fail',
           message:
-            'Text messages are not connected yet. Add the Supabase URL and anon key, then restart.',
+            'Text messages are not connected yet. Add the Supabase URL and anon key, then restart. Or tap Preview the screens.',
         });
       }}
       onPreview={onPreview}

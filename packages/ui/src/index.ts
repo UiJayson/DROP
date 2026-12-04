@@ -19,6 +19,7 @@ export { framePoints, rideFrame, rideMapColors, rideMapStyle } from './ride-map-
 export type { RideFrame, RideMapStyle, RidePin, RidePinKind } from './ride-map-style';
 export { enterSpring, pressInSpring, pressOutSpring } from './motion';
 export { prefersStaticMotion, readInitialScreen, readPreview } from './routing';
+export { popAppBack, useStackBack } from './stack-back';
 export { AppShell, Screen, Sheet, useReduceMotion } from './shell';
 export { CodeSignIn, NameSignIn, PhoneSignIn, StatusMessage, useNow } from './sign-in';
 export { typeStyle } from './theme';

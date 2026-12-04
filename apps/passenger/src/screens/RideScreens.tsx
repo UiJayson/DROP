@@ -181,7 +181,14 @@ function Arriving() {
           <Button
             label="Cancel trip"
             variant="ghost"
-            onPress={() => dispatch({ type: 'cancel' })}
+            onPress={() => {
+              if (!booking.enabled) {
+                dispatch({ type: 'cancel' });
+                return;
+              }
+              void booking.cancel().then(() => dispatch({ type: 'cancel' }));
+            }}
+            testID="cancel-arriving"
           />
         </ScrollView>
       </Sheet>

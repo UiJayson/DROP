@@ -60,6 +60,7 @@ export type RiderAction =
   | { type: 'openEarnings' }
   | { type: 'closeEarnings' }
   | { type: 'backToRequest' }
+  | { type: 'goHome' }
   | { type: 'dismissNotice' };
 
 const passengerOffer = () => defaultQuote().midpointKobo;
@@ -88,6 +89,31 @@ function fresh(route: RiderRoute, extras: Partial<RiderState> = {}): RiderState 
 
 export function seedRider(route: RiderRoute, seats?: Seats): RiderState {
   return seats === undefined ? fresh(route) : fresh(route, { seats });
+}
+
+/** Stack depth for browser / Android back. Offline and home are roots. */
+export function riderStackDepth(route: RiderRoute): number {
+  switch (route) {
+    case 'home':
+    case 'offline':
+      return 0;
+    case 'earnings':
+      return 1;
+    case 'request':
+      return 1;
+    case 'counter':
+      return 2;
+    case 'waiting':
+      return 2;
+    case 'heading':
+    case 'pin':
+    case 'trip':
+    case 'cash':
+    case 'rate':
+      return 3;
+    default:
+      return 0;
+  }
 }
 
 export function riderReducer(state: RiderState, action: RiderAction): RiderState {
@@ -238,6 +264,12 @@ export function riderReducer(state: RiderState, action: RiderAction): RiderState
       return { ...state, route: state.online ? 'home' : 'offline' };
     case 'backToRequest':
       return { ...state, route: 'request', live: false };
+    case 'goHome':
+      return fresh(state.online ? 'home' : 'offline', {
+        online: state.online,
+        seats: state.seats,
+        passengerOfferKobo: state.passengerOfferKobo,
+      });
     default:
       return state;
   }

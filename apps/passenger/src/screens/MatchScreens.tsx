@@ -136,12 +136,22 @@ function Searching() {
   const place = state.placeId ? placeById(state.placeId) : undefined;
 
   const demo = useDemoShell();
+
+  function leaveMatch() {
+    demo?.close();
+    if (!booking.enabled) {
+      dispatch({ type: 'cancel' });
+      return;
+    }
+    void booking.cancel().then(() => dispatch({ type: 'cancel' }));
+  }
+
   function onTab(tab: VantaTab) {
     if (tab === 'home') {
-      demo?.close();
-      if (!booking.enabled) {
-        dispatch({ type: 'cancel' });
-      }
+      leaveMatch();
+      return;
+    }
+    if (tab === 'ride') {
       return;
     }
     if (demo && tab === 'safety') {
@@ -153,7 +163,7 @@ function Searching() {
       return;
     }
     if (tab === 'safety' || tab === 'account') {
-      dispatch({ type: 'back' });
+      leaveMatch();
     }
   }
 
@@ -168,7 +178,8 @@ function Searching() {
             <IconCircleButton
               label="Back"
               icon="arrow-left"
-              onPress={() => dispatch({ type: 'back' })}
+              onPress={leaveMatch}
+              testID="match-back"
             />
             <Text accessibilityRole="header" style={styles.headerTitle}>
               {state.route === 'searching' ? 'Finding riders' : 'Rider offers'}
@@ -266,6 +277,7 @@ function NoOffers() {
   const { state, dispatch } = usePassenger();
   const booking = useBooking();
   const insets = useSafeAreaInsets();
+  const [notifyNote, setNotifyNote] = useState(false);
   function raise(naira: 100 | 200) {
     if (!booking.enabled) {
       dispatch({ type: 'raise', naira });
@@ -276,6 +288,13 @@ function NoOffers() {
         dispatch({ type: 'raise', naira });
       }
     });
+  }
+  function leave() {
+    if (!booking.enabled) {
+      dispatch({ type: 'cancel' });
+      return;
+    }
+    void booking.cancel().then(() => dispatch({ type: 'cancel' }));
   }
   return (
     <Screen testID="screen-no-offers">
@@ -324,21 +343,27 @@ function NoOffers() {
           <Button
             label="Notify me"
             variant="ghost"
-            onPress={() => dispatch({ type: 'setArea', area: 'satellite' })}
-            testID="notify-from-search"
-          />
-          {booking.error ? <Notice message={booking.error} /> : null}
-          <Button
-            label="Cancel"
-            variant="danger"
             onPress={() => {
-              if (!booking.enabled) {
-                dispatch({ type: 'cancel' });
+              if (booking.enabled) {
+                dispatch({ type: 'notify' });
+                setNotifyNote(true);
                 return;
               }
-              void booking.cancel().then(() => dispatch({ type: 'cancel' }));
+              setNotifyNote(true);
             }}
+            testID="notify-from-search"
           />
+          {notifyNote ? (
+            <Notice
+              message={
+                booking.enabled
+                  ? 'We will notify you when a rider is nearby.'
+                  : 'Demo only. No push notification is sent. Raise your fare or keep waiting.'
+              }
+            />
+          ) : null}
+          {booking.error ? <Notice message={booking.error} /> : null}
+          <Button label="Cancel" variant="danger" onPress={leave} testID="cancel-no-offers" />
         </View>
       </View>
     </Screen>
@@ -390,9 +415,14 @@ function OfferSelected() {
   }
 
   function onTab(tab: VantaTab) {
-    if (tab === 'home' && !booking.enabled) {
+    if (tab === 'home') {
       demo?.close();
-      dispatch({ type: 'cancel' });
+      if (!booking.enabled) {
+        dispatch({ type: 'cancel' });
+        return;
+      }
+      void booking.cancel().then(() => dispatch({ type: 'cancel' }));
+      return;
     }
     if (demo && tab === 'safety') {
       demo.open('safety');
@@ -415,6 +445,7 @@ function OfferSelected() {
             label="Back"
             icon="arrow-left"
             onPress={() => dispatch({ type: 'back' })}
+            testID="offer-back"
           />
           <Text accessibilityRole="header" style={styles.headerTitle}>
             Rider details

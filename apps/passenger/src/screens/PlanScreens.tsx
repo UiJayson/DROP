@@ -182,7 +182,25 @@ export function FareScreen() {
       : undefined;
   const quote = live ? booking.quote : state.placeId ? quoteForPlace(state.placeId) : undefined;
   if (!place || !quote) {
-    return null;
+    return (
+      <Screen testID="screen-fare-missing">
+        <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
+          <Header title="Your fare" onBack={() => dispatch({ type: 'back' })} />
+        </View>
+        <View style={[layout.bodyPad, { gap: spacing.md }]}>
+          <Text style={layout.title}>Destination needed</Text>
+          <Text style={layout.secondary}>
+            Choose a place first. Your fare sheet opens once the trip has a destination.
+          </Text>
+          {booking.error ? <Notice message={booking.error} /> : null}
+          <Button
+            label="Choose destination"
+            onPress={() => dispatch({ type: 'openSearch' })}
+            testID="fare-choose-destination"
+          />
+        </View>
+      </Screen>
+    );
   }
   const lowball = state.offerKobo < quote.suggestedLowKobo;
   const who = state.forOther ? state.riderFor.trim() || 'Someone else' : 'For me';
