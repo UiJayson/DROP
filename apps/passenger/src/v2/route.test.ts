@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+
+import { v2MapStyle } from './map-style';
+import { drivingRoute, parseOsrm, straightLine } from './route';
+import { v2Color, v2Font } from './tokens';
+
+describe('v2 map and route', () => {
+  it('keeps the light style on OpenFreeMap and off the live yellow', () => {
+    const style = v2MapStyle();
+    expect(style.sources.openmaptiles?.url).toBe('https://tiles.openfreemap.org/planet');
+    expect(style.layers.some((layer) => layer.id === 'poi-label')).toBe(true);
+    expect(style.layers.some((layer) => layer.id === 'primary')).toBe(true);
+    expect(v2Font.family).toBe('Plus Jakarta Sans');
+    expect(v2Color.ink).toBe('#111111');
+    expect(v2Color.accent).not.toBe('#FFE14A');
+  });
+
+  it('parses an OSRM line and falls back when the router fails', async () => {
+    const line = parseOsrm({
+      routes: [
+        {
+          geometry: {
+            coordinates: [
+              [3.28, 6.46],
+              [3.29, 6.47],
+              [3.3, 6.47],
+            ],
+          },
+        },
+      ],
+    });
+    expect(line).toHaveLength(3);
+    expect(parseOsrm({ routes: [] })).toBeNull();
+    const failed = await drivingRoute({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 }, (() =>
+      Promise.reject(new Error('offline'))) as typeof fetch);
+    expect(failed.kind).toBe('straight');
+    expect(failed.line).toEqual(straightLine({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 }));
+  });
+});
