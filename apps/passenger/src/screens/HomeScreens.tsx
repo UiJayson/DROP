@@ -9,7 +9,7 @@ import {
   typeStyle,
   type VantaTab,
 } from '@drop/ui';
-import { spacing, vanta } from '@drop/ui-tokens';
+import { colors, radii, spacing, tapTarget, vanta } from '@drop/ui-tokens';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -288,7 +288,7 @@ function QuietCopy() {
         and raise the fare.
       </Text>
       {state.notified ? (
-        <Text style={[layout.body, { color: '#70DDA0' }]}>
+        <Text style={[layout.body, { color: colors.success }]}>
           We will notify you when a Keke is nearby.
         </Text>
       ) : (
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   },
   heroCopy: {
     ...StyleSheet.absoluteFill,
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.gutter,
     zIndex: 3,
   },
   tabBar: {
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   },
   topActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.xs,
     alignSelf: 'flex-end',
   },
   tag: {
@@ -350,8 +350,8 @@ const styles = StyleSheet.create({
     maxWidth: 230,
   },
   sheet: {
-    paddingHorizontal: 16,
-    gap: 16,
+    paddingHorizontal: spacing.gutter,
+    gap: spacing.md,
   },
   emptyRecent: {
     color: vanta.muted,
@@ -359,9 +359,9 @@ const styles = StyleSheet.create({
   },
   searchCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 16,
-    gap: 14,
+    borderRadius: radii.sheet,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
   fromTo: {
     flexDirection: 'row',
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     backgroundColor: vanta.ink,
   },
   fieldLabel: {
-    color: '#6E6E73',
+    color: '#6B6B72',
     ...typeStyle('caption'),
   },
   fieldValue: {
@@ -432,15 +432,15 @@ const styles = StyleSheet.create({
   },
   find: {
     alignSelf: 'center',
-    backgroundColor: '#111111',
-    borderRadius: 999,
-    minHeight: 42,
-    paddingHorizontal: 22,
+    backgroundColor: colors.bg,
+    borderRadius: radii.pill,
+    minHeight: tapTarget.minPt,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   findText: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     ...typeStyle('button'),
   },
   area: {
@@ -459,8 +459,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   section: {
-    color: vanta.text,
-    ...typeStyle('headline'),
+    color: colors.textSecondary,
+    ...typeStyle('label'),
   },
   recent: {
     gap: 4,

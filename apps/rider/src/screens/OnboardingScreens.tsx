@@ -7,7 +7,7 @@ import {
   type OnboardingDraft,
   type OnboardingStep,
 } from '@drop/shared';
-import { Button, Field, Header, Notice, Screen, typeStyle } from '@drop/ui';
+import { Button, Feather, Field, Header, Notice, Screen, typeStyle } from '@drop/ui';
 import { colors, radii, spacing, tapTarget } from '@drop/ui-tokens';
 import * as ImagePicker from 'expo-image-picker';
 import { useReducer, useState } from 'react';
@@ -134,6 +134,11 @@ export function OnboardingFlow({
                 }
           }
         />
+        <View style={styles.steps} accessibilityElementsHidden>
+          {onboardingSteps.map((step, index) => (
+            <View key={step} style={[styles.stepBar, index < stepIndex && styles.stepBarOn]} />
+          ))}
+        </View>
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -259,7 +264,7 @@ export function OnboardingFlow({
               testID="nin-consent"
             >
               <View style={[styles.box, draft.consent && styles.boxOn]}>
-                <Text style={styles.boxMark}>{draft.consent ? '✓' : ''}</Text>
+                {draft.consent ? <Feather name="check" size={18} color={colors.onPrimary} /> : null}
               </View>
               <Text style={layout.body}>I agree DROP can check this NIN.</Text>
             </Pressable>
@@ -271,14 +276,17 @@ export function OnboardingFlow({
             Preview only. Photos are marked as added, and nothing is uploaded.
           </Text>
         ) : null}
+      </ScrollView>
+      <View style={[layout.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <Button
+          size="large"
           label={busy ? 'Submitting…' : draft.step === 'nin' ? 'Submit for review' : 'Continue'}
           onPress={continueStep}
           disabled={busy || blocker !== null}
           testID="onboarding-next"
         />
         <Button label="Sign out" variant="ghost" onPress={onSignOut} testID="sign-out" />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
@@ -293,26 +301,88 @@ function PhotoActions({
   onLibrary: () => void;
 }) {
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={layout.body}>{ready ? 'Photo added' : 'No photo yet'}</Text>
-      <Button label="Take photo" onPress={onCamera} testID="take-photo" />
-      <Button label="Choose photo" variant="secondary" onPress={onLibrary} testID="choose-photo" />
+    <View style={{ gap: spacing.sm }}>
+      <View style={[styles.photo, ready && styles.photoReady]}>
+        <Feather
+          name={ready ? 'check' : 'camera'}
+          size={24}
+          color={ready ? colors.success : colors.textSecondary}
+        />
+        <Text style={ready ? layout.headline : layout.label}>
+          {ready ? 'Photo added' : 'No photo yet'}
+        </Text>
+      </View>
+      <View style={styles.photoActions}>
+        <View style={layout.grow}>
+          <Button
+            size="compact"
+            variant="secondary"
+            label="Take photo"
+            onPress={onCamera}
+            testID="take-photo"
+          />
+        </View>
+        <View style={layout.grow}>
+          <Button
+            size="compact"
+            variant="secondary"
+            label="Choose photo"
+            onPress={onLibrary}
+            testID="choose-photo"
+          />
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   body: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
     gap: spacing.md,
+  },
+  steps: {
+    flexDirection: 'row',
+    gap: spacing.xxs,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.xxs,
+  },
+  stepBar: {
+    flex: 1,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.surface2,
+  },
+  stepBarOn: {
+    backgroundColor: colors.primary,
+  },
+  photo: {
+    height: 132,
+    borderRadius: radii.card,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.surface3,
+    backgroundColor: colors.surface1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  photoReady: {
+    borderStyle: 'solid',
+    borderColor: colors.separator,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   label: { color: colors.textSecondary, ...typeStyle('label') },
   ninRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
   ninInput: {
     flex: 1,
     minHeight: tapTarget.riderPrimaryHeightDp,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface2,
     color: colors.textPrimary,
     paddingHorizontal: spacing.md,
     ...typeStyle('body'),
@@ -334,12 +404,11 @@ const styles = StyleSheet.create({
   box: {
     width: 28,
     height: 28,
-    borderRadius: 8,
+    borderRadius: radii.chip,
     borderWidth: 2,
     borderColor: colors.textSecondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  boxMark: { color: colors.onPrimary, ...typeStyle('headline') },
 });

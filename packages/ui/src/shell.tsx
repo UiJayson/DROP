@@ -1,5 +1,4 @@
-import { colors, radii, spacing, vanta } from '@drop/ui-tokens';
-import { LinearGradient } from 'expo-linear-gradient';
+import { colors, radii, spacing } from '@drop/ui-tokens';
 import { StatusBar } from 'expo-status-bar';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -60,22 +59,12 @@ export function Screen({
   padded?: boolean;
   tone?: 'app' | 'vanta';
 }) {
-  if (tone === 'vanta') {
-    return (
-      <View style={[styles.screen, styles.vanta, padded && styles.padded]} testID={testID}>
-        {children}
-      </View>
-    );
-  }
+  // Both tones share the one flat canvas. `tone` stays for older call sites.
+  void tone;
   return (
-    <LinearGradient
-      colors={[colors.gradTop, colors.gradMid, colors.gradBottom]}
-      locations={[0, 0.42, 1]}
-      style={[styles.screen, padded && styles.padded]}
-      testID={testID}
-    >
+    <View style={[styles.screen, padded && styles.padded]} testID={testID}>
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -93,31 +82,25 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-  },
-  vanta: {
-    backgroundColor: vanta.page,
+    backgroundColor: colors.bg,
   },
   padded: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.gutter,
   },
   sheet: {
+    backgroundColor: colors.surface1,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderColor: colors.separator,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.xs,
     gap: spacing.sm,
   },
 });
 
 export function Sheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return (
-    <LinearGradient
-      colors={[colors.gradSheetTop, colors.gradSheetBottom]}
-      style={[styles.sheet, style]}
-    >
-      {children}
-    </LinearGradient>
-  );
+  return <View style={[styles.sheet, style]}>{children}</View>;
 }
 
 export const sheetRadius = radii.sheet;

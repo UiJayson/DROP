@@ -13,14 +13,21 @@ describe('design tokens', () => {
     expect(colors.onPrimary).toBe('#101012');
     expect(colors.gradAccentTop).toBe('#FFE07A');
     expect(colors.gradAccentBottom).toBe('#E09600');
-    expect(colors.gradTop).toBe('#202024');
-    expect(colors.gradMid).toBe('#111113');
-    expect(colors.gradBottom).toBe('#09090B');
     expect(colors.textPrimary).toBe('#F5F5F7');
-    expect(colors.textSecondary).toBe('#B7B7BF');
+    expect(colors.textSecondary).toBe('#A9A9B2');
     expect(colors.success).toBe('#70DDA0');
     expect(colors.danger).toBe('#FF756B');
     expect(colors.warning).toBe('#FF9F0A');
+  });
+
+  it('keeps one flat canvas and three distinct surface levels', () => {
+    expect([colors.gradTop, colors.gradMid, colors.gradBottom]).toEqual([
+      colors.bg,
+      colors.bg,
+      colors.bg,
+    ]);
+    const levels = [colors.bg, colors.surface1, colors.surface2, colors.surface3];
+    expect(new Set(levels).size).toBe(4);
   });
 
   it('keeps the light fallback for a later setting', () => {
@@ -42,12 +49,12 @@ describe('design tokens', () => {
       letterSpacing: -0.5,
       family: 'text',
     });
-    expect(typeScale.title).toMatchObject({ fontSize: 22, lineHeight: 28, fontWeight: '600' });
+    expect(typeScale.title).toMatchObject({ fontSize: 24, lineHeight: 30, fontWeight: '600' });
     expect(typeScale.headline).toMatchObject({ fontSize: 17, lineHeight: 22, fontWeight: '600' });
-    expect(typeScale.body).toMatchObject({ fontSize: 15, lineHeight: 21, fontWeight: '400' });
-    expect(typeScale.label).toMatchObject({ fontSize: 13, lineHeight: 18, fontWeight: '500' });
-    expect(typeScale.caption).toMatchObject({ fontSize: 12, lineHeight: 16, fontWeight: '400' });
-    expect(typeScale.button).toMatchObject({ fontSize: 15, lineHeight: 20, fontWeight: '600' });
+    expect(typeScale.body).toMatchObject({ fontSize: 16, lineHeight: 22, fontWeight: '400' });
+    expect(typeScale.label).toMatchObject({ fontSize: 14, lineHeight: 18, fontWeight: '500' });
+    expect(typeScale.caption).toMatchObject({ fontSize: 13, lineHeight: 18, fontWeight: '400' });
+    expect(typeScale.button).toMatchObject({ fontSize: 16, lineHeight: 20, fontWeight: '600' });
     expect(typeScale.fare.family).toBe('text');
     expect(typeScale.fare.tabular).toBe(true);
     expect(typeScale.digits.family).toBe('mono');
@@ -56,24 +63,23 @@ describe('design tokens', () => {
     expect(fontFace.bold).toBe('BricolageGrotesque_700Bold');
     expect(fontFace.mono).toBe('GeistMono_500Medium');
     expect(fontFallback).toContain('sans-serif');
-    expect(Object.values(spacing)).toEqual([4, 8, 12, 16, 24, 32, 48]);
-    expect(radii.card).toBe(12);
-    expect(radii.control).toBe(14);
-    expect(radii.sheet).toBe(24);
+    expect(Object.values(spacing)).toEqual([4, 8, 12, 16, 20, 24, 32, 48]);
+    expect(Object.values(radii)).toEqual([10, 12, 16, 24, 999]);
+    expect(tapTarget.buttonDp).toBe(52);
     expect(tapTarget.minDp).toBe(48);
     expect(tapTarget.minPt).toBe(44);
     expect(tapTarget.riderPrimaryHeightDp).toBe(56);
   });
 
-  it('keeps the Vanta metallic surfaces separate from the app tokens', () => {
-    expect(vanta.page).toBe('#040405');
-    expect(vanta.surface).toBe('#1D1C21');
-    expect(vanta.yellow).toBe('#FFE14A');
-    expect(surfaceGlow.card.cy).toBe('100%');
-    expect(surfaceGlow.header.cy).toBe('0%');
-    expect(metalCta[0]).toBe('#FFFFFF');
-    expect(metalCta[2]).toBe('#9B9B9B');
-    expect(colors.bg).not.toBe(vanta.page);
+  it('points the legacy Vanta names at the one token set', () => {
+    expect(vanta.page).toBe(colors.bg);
+    expect(vanta.surface).toBe(colors.surface1);
+    expect(vanta.pill).toBe(colors.surface2);
+    expect(vanta.yellow).toBe(colors.primary);
+    expect(vanta.cardRadius).toBe(radii.card);
+    expect(vanta.sheetRadius).toBe(radii.sheet);
+    expect(surfaceGlow.card.inner).toBe(surfaceGlow.card.outer);
+    expect(new Set(metalCta).size).toBe(1);
   });
 
   it('exposes the dark colours as CSS variables', () => {

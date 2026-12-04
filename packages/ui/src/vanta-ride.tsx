@@ -1,10 +1,9 @@
-import { vanta } from '@drop/ui-tokens';
+import { colors, spacing, vanta } from '@drop/ui-tokens';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from './controls';
 import { GlowCard } from './glow';
 import { KekeGlyph, YellowStar } from './keke';
 import { typeStyle } from './theme';
@@ -39,69 +38,55 @@ export function RideOfferCard({
 }) {
   const initial = name.slice(0, 1).toUpperCase();
   return (
-    <GlowCard>
+    <GlowCard contentStyle={styles.offerPad}>
       <View style={styles.top}>
-        <View style={styles.person}>
-          <InitialAvatar letter={initial} />
-          <View style={styles.grow}>
-            <Text style={styles.name}>{name}</Text>
-            <View style={styles.meta}>
-              <YellowStar />
-              <Text style={styles.metaText}>{rating.toFixed(1)}</Text>
-              <KekeGlyph size={13} color={vanta.muted} />
-              <Text style={styles.metaText}>{rides.toLocaleString('en-NG')} trips</Text>
-            </View>
+        <InitialAvatar letter={initial} size={44} />
+        <View style={styles.grow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          <View style={styles.meta}>
+            <YellowStar />
+            <Text style={styles.metaText}>{rating.toFixed(1)}</Text>
+            <Text style={styles.metaDot}>·</Text>
+            <Text style={styles.metaText}>{rides.toLocaleString('en-NG')} trips</Text>
           </View>
-        </View>
-        <Pill label={tag} />
-      </View>
-      <View style={styles.route}>
-        <View>
-          <Text style={styles.time}>{etaLabel}</Text>
-          <Text style={styles.place}>Pickup</Text>
-        </View>
-        <View style={styles.mid}>
-          <KekeGlyph size={18} color={vanta.text} />
-          <Svg width="100%" height={8}>
-            <Line
-              x1="0"
-              y1="4"
-              x2="100%"
-              y2="4"
-              stroke="rgba(255,255,255,0.42)"
-              strokeWidth={1.25}
-              strokeDasharray="7 5"
-            />
-          </Svg>
-          <Text style={styles.place}>{spanLabel}</Text>
         </View>
         <View style={styles.end}>
           <Text style={styles.price}>{price}</Text>
           <Text style={styles.place}>Cash</Text>
         </View>
       </View>
-      <View style={styles.dash} />
+      <View style={styles.facts}>
+        <Pill label={tag} />
+        <View style={styles.fact}>
+          <KekeGlyph size={14} color={vanta.muted} />
+          <Text style={styles.factText}>{etaLabel} to pickup</Text>
+        </View>
+        <Text style={styles.factText}>{spanLabel}</Text>
+      </View>
       <View style={styles.actions}>
         {onDecline ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Decline ${name}`}
-            onPress={onDecline}
-            testID={declineTestID}
-            style={styles.decline}
-          >
-            <Text style={styles.declineText}>Decline</Text>
-          </Pressable>
+          <View style={styles.grow}>
+            <Button
+              size="compact"
+              variant="secondary"
+              label="Decline"
+              onPress={onDecline}
+              testID={declineTestID}
+              hint={`Decline ${name}`}
+            />
+          </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${acceptLabel} ${name}`}
-          onPress={onAccept}
-          testID={acceptTestID}
-          style={styles.accept}
-        >
-          <Text style={styles.acceptText}>{acceptLabel}</Text>
-        </Pressable>
+        <View style={styles.grow}>
+          <Button
+            size="compact"
+            label={acceptLabel}
+            onPress={onAccept}
+            testID={acceptTestID}
+            hint={`${acceptLabel} ${name}`}
+          />
+        </View>
       </View>
     </GlowCard>
   );
@@ -139,17 +124,7 @@ export function RouteTimeline({
         icon="home"
       />
       <View style={styles.lineCol}>
-        <Svg width={2} height={28}>
-          <Line
-            x1="1"
-            y1="0"
-            x2="1"
-            y2="28"
-            stroke="rgba(255,255,255,0.35)"
-            strokeWidth={1.5}
-            strokeDasharray="3 4"
-          />
-        </Svg>
+        <View style={styles.stem} />
       </View>
       <Stop
         time={dropoffTime}
@@ -170,14 +145,14 @@ function Stop({
   station,
   address,
   marker,
-  icon,
 }: {
   time: string;
   name: string;
   station: string;
   address: string;
   marker: 'start' | 'end';
-  icon: keyof typeof Feather.glyphMap;
+  /** Kept for call sites. Stops no longer draw a decorative icon. */
+  icon?: keyof typeof Feather.glyphMap;
 }) {
   return (
     <View style={styles.stop}>
@@ -188,25 +163,15 @@ function Stop({
         <Text style={styles.station}>{station}</Text>
         <Text style={styles.place}>{address}</Text>
       </View>
-      <View style={styles.stopIcon}>
-        <Feather name={icon} size={16} color={vanta.text} />
-      </View>
     </View>
   );
 }
 
 export function InitialAvatar({ letter, size = 48 }: { letter: string; size?: number }) {
   return (
-    <LinearGradient
-      colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0.06)']}
-      style={{ width: size, height: size, borderRadius: size / 2, padding: 1.5 }}
-    >
-      <View
-        style={[styles.avatarInner, { borderRadius: size / 2, width: size - 3, height: size - 3 }]}
-      >
-        <Text style={styles.initial}>{letter}</Text>
-      </View>
-    </LinearGradient>
+    <View style={[styles.avatarInner, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={styles.initial}>{letter}</Text>
+    </View>
   );
 }
 
@@ -219,9 +184,7 @@ export function FeatureChip({
 }) {
   return (
     <View style={styles.chip}>
-      <View style={styles.chipIcon}>
-        <Feather name={icon} size={16} color={vanta.text} />
-      </View>
+      <Feather name={icon} size={18} color={vanta.muted} />
       <Text style={styles.chipLabel} numberOfLines={1}>
         {label}
       </Text>
@@ -230,25 +193,22 @@ export function FeatureChip({
 }
 
 const styles = StyleSheet.create({
+  offerPad: {
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
   top: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  person: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    flex: 1,
+    gap: spacing.sm,
   },
   initial: {
-    color: vanta.text,
+    color: colors.textPrimary,
     ...typeStyle('headline'),
   },
   grow: { flex: 1 },
   name: {
-    color: vanta.text,
+    color: colors.textPrimary,
     ...typeStyle('headline'),
   },
   meta: {
@@ -258,142 +218,105 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   metaText: {
-    color: vanta.muted,
+    color: colors.textSecondary,
     ...typeStyle('label'),
   },
-  route: {
+  metaDot: {
+    color: colors.textTertiary,
+    ...typeStyle('label'),
+  },
+  facts: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
-  mid: {
-    flex: 1,
+  fact: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: 4,
+    gap: 6,
+  },
+  factText: {
+    color: colors.textSecondary,
+    ...typeStyle('label'),
   },
   end: { alignItems: 'flex-end' },
   time: {
-    color: vanta.white,
-    ...typeStyle('timer'),
+    color: colors.textPrimary,
+    ...typeStyle('label'),
+    fontFamily: typeStyle('timer').fontFamily,
   },
   price: {
-    color: vanta.text,
+    color: colors.textPrimary,
     ...typeStyle('title'),
     fontVariant: ['tabular-nums'],
   },
   place: {
-    color: vanta.muted,
+    color: colors.textSecondary,
     ...typeStyle('caption'),
   },
-  dash: {
-    marginTop: 14,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255,255,255,0.16)',
-  },
   actions: {
-    marginTop: 12,
     flexDirection: 'row',
-    justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 8,
-  },
-  decline: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
-  },
-  declineText: {
-    color: vanta.muted,
-    ...typeStyle('label'),
-  },
-  accept: {
-    backgroundColor: vanta.white,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    minHeight: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  acceptText: {
-    color: vanta.ink,
-    ...typeStyle('button'),
+    gap: spacing.xs,
+    marginTop: spacing.xxs,
   },
   stop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: spacing.sm,
   },
   dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     marginTop: 6,
   },
-  dotStart: { backgroundColor: vanta.yellow },
+  dotStart: { backgroundColor: colors.primary },
   dotEnd: {
     backgroundColor: 'transparent',
     borderWidth: 2,
-    borderColor: vanta.muted,
+    borderColor: colors.textPrimary,
   },
   lineCol: {
-    marginLeft: 87,
-    height: 22,
+    marginLeft: 56 + spacing.sm + 4,
+    height: 20,
     justifyContent: 'center',
+  },
+  stem: {
+    width: 2,
+    height: 20,
+    borderRadius: 1,
+    backgroundColor: colors.surface3,
   },
   chip: {
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     flex: 1,
   },
-  chipIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: vanta.pill,
-    borderWidth: 1,
-    borderColor: vanta.rimIcon,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   chipLabel: {
-    color: vanta.white,
+    color: colors.textPrimary,
     ...typeStyle('caption'),
     textAlign: 'center',
   },
   chipRow: {
-    marginTop: 16,
-    paddingTop: 14,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: colors.separator,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   station: {
-    color: vanta.muted,
+    color: colors.textSecondary,
     ...typeStyle('label'),
     marginTop: 2,
   },
   timeCol: {
-    width: 72,
-  },
-  stopIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: vanta.pill,
-    borderWidth: 1,
-    borderColor: vanta.rimIcon,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 56,
   },
   avatarInner: {
-    flex: 1,
-    backgroundColor: '#242328',
+    backgroundColor: colors.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },

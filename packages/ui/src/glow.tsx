@@ -1,14 +1,17 @@
-import { surfaceGlow, vanta } from '@drop/ui-tokens';
-import { useId, useState, type ReactNode } from 'react';
+import { colors, radii } from '@drop/ui-tokens';
+import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 type GlowKind = 'card' | 'header';
 
+/**
+ * The raised surface. Flat surface1 with a 1px hairline.
+ * The name stays from the Vanta study; the glow is gone on purpose.
+ */
 export function GlowSurface({
   children,
   kind = 'card',
-  radius = vanta.cardRadius,
+  radius = radii.card,
   style,
   clip = true,
 }: {
@@ -18,67 +21,23 @@ export function GlowSurface({
   style?: StyleProp<ViewStyle>;
   clip?: boolean;
 }) {
-  const rawId = useId().replace(/:/g, '');
-  const glowId = `glow-${rawId}`;
-  const rimId = `rim-${rawId}`;
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  const recipe = surfaceGlow[kind];
-  const topRadius = kind === 'header' ? 0 : radius;
-  const bottomRadius = radius;
-
+  const header = kind === 'header';
   return (
     <View
-      onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        if (width !== box.width || height !== box.height) {
-          setBox({ width, height });
-        }
-      }}
       style={[
         styles.surface,
+        header ? styles.header : styles.card,
         {
-          backgroundColor: clip ? vanta.surface : 'transparent',
           overflow: clip ? 'hidden' : 'visible',
-          borderTopLeftRadius: topRadius,
-          borderTopRightRadius: topRadius,
-          borderBottomLeftRadius: bottomRadius,
-          borderBottomRightRadius: bottomRadius,
+          borderTopLeftRadius: header ? 0 : radius,
+          borderTopRightRadius: header ? 0 : radius,
+          borderBottomLeftRadius: radius,
+          borderBottomRightRadius: radius,
         },
         style,
       ]}
     >
-      {box.width > 0 && box.height > 0 ? (
-        <Svg
-          width={box.width}
-          height={box.height}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        >
-          <Defs>
-            <RadialGradient id={glowId} cx={recipe.cx} cy={recipe.cy} rx="78%" ry="72%">
-              <Stop offset="0%" stopColor={recipe.inner} />
-              <Stop offset="46%" stopColor={recipe.mid} />
-              <Stop offset="100%" stopColor={recipe.outer} />
-            </RadialGradient>
-            <LinearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={vanta.rimTop} />
-              <Stop offset="100%" stopColor={vanta.rimBottom} />
-            </LinearGradient>
-          </Defs>
-          <Rect
-            x={0.5}
-            y={0.5}
-            width={Math.max(box.width - 1, 0)}
-            height={Math.max(box.height - 1, 0)}
-            rx={bottomRadius}
-            ry={bottomRadius}
-            fill={`url(#${glowId})`}
-            stroke={`url(#${rimId})`}
-            strokeWidth={1}
-          />
-        </Svg>
-      ) : null}
-      <View style={styles.content}>{children}</View>
+      {children}
     </View>
   );
 }
@@ -109,7 +68,7 @@ export function HeaderSheet({
   clip?: boolean;
 }) {
   return (
-    <GlowSurface kind="header" radius={vanta.sheetRadius} style={style} clip={clip}>
+    <GlowSurface kind="header" radius={radii.sheet} style={style} clip={clip}>
       <View style={styles.headerPad}>{children}</View>
     </GlowSurface>
   );
@@ -118,15 +77,20 @@ export function HeaderSheet({
 const styles = StyleSheet.create({
   surface: {
     position: 'relative',
+    backgroundColor: colors.surface1,
+    borderColor: colors.separator,
   },
-  content: {
-    zIndex: 1,
+  card: {
+    borderWidth: 1,
+  },
+  header: {
+    borderBottomWidth: 1,
   },
   cardPad: {
     padding: 16,
   },
   headerPad: {
     paddingHorizontal: 20,
-    paddingBottom: 22,
+    paddingBottom: 20,
   },
 });

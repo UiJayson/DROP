@@ -1,5 +1,6 @@
 import { colors, radii, spacing, tapTarget } from '@drop/ui-tokens';
 import { formatNaira } from '@drop/shared';
+import { Feather } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,7 +8,7 @@ import { tapHaptic } from './haptics';
 import { enterSpring } from './motion';
 import { useReduceMotion } from './shell';
 import { typeStyle } from './theme';
-import { YellowFill } from './yellow';
+import { YellowStar } from './keke';
 
 export function FareStepper({
   amountKobo,
@@ -179,21 +180,10 @@ export function ChoiceRow({
         onPress();
       }}
       testID={testID}
-      style={selected ? undefined : styles.choice}
+      style={[styles.choice, selected && styles.choiceOn]}
     >
-      {selected ? (
-        <YellowFill style={styles.choice}>
-          <Text style={[styles.choiceLabel, styles.choiceLabelOn]}>{label}</Text>
-          {detail ? (
-            <Text style={[styles.choiceDetail, styles.choiceLabelOn]}>{detail}</Text>
-          ) : null}
-        </YellowFill>
-      ) : (
-        <>
-          <Text style={styles.choiceLabel}>{label}</Text>
-          {detail ? <Text style={styles.choiceDetail}>{detail}</Text> : null}
-        </>
-      )}
+      <Text style={styles.choiceLabel}>{label}</Text>
+      {detail ? <Text style={styles.choiceDetail}>{detail}</Text> : null}
     </Pressable>
   );
 }
@@ -247,9 +237,11 @@ export function PinPad({
             }}
             style={styles.padKey}
           >
-            <Text style={[styles.padGlyph, isDelete && styles.padDelete]}>
-              {isDelete ? 'Del' : key}
-            </Text>
+            {isDelete ? (
+              <Feather name="delete" size={22} color={colors.textSecondary} />
+            ) : (
+              <Text style={styles.padGlyph}>{key}</Text>
+            )}
           </Pressable>
         );
       })}
@@ -275,9 +267,7 @@ export function Stars({ value, onChange }: { value: number; onChange: (value: nu
             }}
             style={styles.star}
           >
-            <Text style={[styles.starGlyph, filled ? styles.starOn : styles.starOff]}>
-              {filled ? '★' : '☆'}
-            </Text>
+            <YellowStar size={36} filled={filled} outline={colors.textTertiary} />
           </Pressable>
         );
       })}
@@ -327,17 +317,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    backgroundColor: colors.surface1,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.separator,
+    padding: spacing.xxs,
   },
   step: {
-    width: tapTarget.riderPrimaryHeightDp,
-    height: tapTarget.riderPrimaryHeightDp,
+    width: tapTarget.buttonDp,
+    height: tapTarget.buttonDp,
     borderRadius: radii.pill,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepDisabled: {
-    backgroundColor: colors.surface1,
+    backgroundColor: 'transparent',
   },
   stepGlyph: {
     color: colors.textPrimary,
@@ -366,17 +361,17 @@ const styles = StyleSheet.create({
     ...typeStyle('caption'),
   },
   input: {
-    minHeight: tapTarget.minDp,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    minHeight: tapTarget.buttonDp,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface2,
     color: colors.textPrimary,
     paddingHorizontal: spacing.md,
     ...typeStyle('body'),
   },
   search: {
-    minHeight: 64,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    minHeight: 56,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface2,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
@@ -391,13 +386,13 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.textSecondary,
   },
   searchHandle: {
     position: 'absolute',
     width: 6,
     height: 2,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.textSecondary,
     right: 0,
     bottom: 3,
     transform: [{ rotate: '45deg' }],
@@ -420,27 +415,24 @@ const styles = StyleSheet.create({
   choice: {
     minHeight: tapTarget.minDp,
     borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: colors.separator,
+    gap: 2,
   },
   choiceOn: {
-    backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   choiceLabel: {
     color: colors.textPrimary,
     ...typeStyle('headline'),
   },
-  choiceLabelOn: {
-    color: colors.onPrimary,
-  },
   choiceDetail: {
     color: colors.textSecondary,
-    ...typeStyle('caption'),
+    ...typeStyle('label'),
   },
   pinRow: {
     flexDirection: 'row',
@@ -448,10 +440,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   pinCell: {
-    width: 64,
-    height: 72,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    width: 60,
+    height: 68,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -463,45 +455,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: spacing.sm,
+    rowGap: spacing.xs,
   },
   padGap: {
-    width: '30%',
-    minHeight: 64,
+    width: '32%',
+    minHeight: 60,
   },
   padKey: {
-    width: '30%',
-    minHeight: 64,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    width: '32%',
+    minHeight: 60,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   padGlyph: {
     color: colors.textPrimary,
-    ...typeStyle('digits'),
-  },
-  padDelete: {
-    ...typeStyle('headline'),
+    ...typeStyle('timer'),
   },
   stars: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.xs,
+    justifyContent: 'flex-start',
+    gap: spacing.xxs,
   },
   star: {
     width: tapTarget.riderPrimaryHeightDp,
     height: tapTarget.riderPrimaryHeightDp,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  starGlyph: {
-    ...typeStyle('display'),
-  },
-  starOn: {
-    color: colors.primary,
-  },
-  starOff: {
-    color: colors.textSecondary,
   },
 });

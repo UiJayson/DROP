@@ -1,5 +1,5 @@
 import { typeStyle } from '@drop/ui';
-import { colors, radii, spacing } from '@drop/ui-tokens';
+import { colors, radii, spacing, tapTarget } from '@drop/ui-tokens';
 import { StyleSheet } from 'react-native';
 
 export const layout = StyleSheet.create({
@@ -12,15 +12,15 @@ export const layout = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.gutter,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   overlayBottom: {
     position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
+    left: spacing.gutter,
+    right: spacing.gutter,
     bottom: spacing.md,
   },
   wordmark: {
@@ -28,7 +28,7 @@ export const layout = StyleSheet.create({
     ...typeStyle('title'),
   },
   safety: {
-    minHeight: 44,
+    minHeight: tapTarget.minPt,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     backgroundColor: colors.surface1,
@@ -42,24 +42,27 @@ export const layout = StyleSheet.create({
     ...typeStyle('button'),
   },
   sheet: {
-    backgroundColor: colors.surface2,
+    backgroundColor: colors.surface1,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderColor: colors.separator,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.xs,
     gap: spacing.sm,
   },
   grabber: {
     alignSelf: 'center',
     width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.separator,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.surface3,
+    marginBottom: spacing.xxs,
   },
   where: {
-    minHeight: 64,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface3,
+    minHeight: 56,
+    borderRadius: radii.control,
+    backgroundColor: colors.surface2,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -84,6 +87,32 @@ export const layout = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.xxs,
   },
+  label: {
+    color: colors.textSecondary,
+    ...typeStyle('label'),
+  },
+  display: {
+    color: colors.textPrimary,
+    ...typeStyle('display'),
+  },
+  /** Moment screens: copy at the top, actions pinned at the bottom. */
+  moment: {
+    flex: 1,
+    paddingHorizontal: spacing.gutter,
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+  },
+  momentCopy: {
+    gap: spacing.sm,
+    paddingTop: spacing.xl,
+  },
+  momentActions: {
+    gap: spacing.xs,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.separator,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -107,7 +136,7 @@ export const layout = StyleSheet.create({
     ...typeStyle('body'),
   },
   footnote: {
-    color: colors.textSecondary,
+    color: colors.textTertiary,
     ...typeStyle('caption'),
   },
   warning: {
@@ -121,7 +150,7 @@ export const layout = StyleSheet.create({
   rebookPill: {
     backgroundColor: colors.primary,
     borderRadius: radii.pill,
-    minHeight: 44,
+    minHeight: tapTarget.minPt,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -131,22 +160,22 @@ export const layout = StyleSheet.create({
     ...typeStyle('headline'),
   },
   bodyPad: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.sm,
     gap: spacing.md,
   },
   footer: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.gutter,
     paddingTop: spacing.sm,
-    gap: spacing.sm,
+    gap: spacing.xs,
+    borderTopWidth: 1,
+    borderColor: colors.separator,
+    backgroundColor: colors.bg,
   },
   place: {
     minHeight: 64,
-    borderRadius: radii.card,
-    backgroundColor: colors.surface1,
-    borderWidth: 1,
+    borderBottomWidth: 1,
     borderColor: colors.separator,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
@@ -192,22 +221,23 @@ export const layout = StyleSheet.create({
     gap: spacing.xs,
   },
   tag: {
-    minHeight: 48,
+    minHeight: tapTarget.minPt,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface3,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    backgroundColor: colors.surface1,
+    borderWidth: 1.5,
+    borderColor: colors.separator,
   },
   tagOn: {
-    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.lg,
     gap: spacing.md,
   },
 });

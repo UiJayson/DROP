@@ -1,16 +1,22 @@
 /** Dark theme from docs/03-user-flows-ui.md. The apps stay dark at MVP. */
 export const colors = {
+  /** The one canvas. Every screen sits on this, flat. */
   bg: '#09090B',
-  surface1: '#171719',
-  surface2: '#171719',
-  surface3: '#242427',
-  elevated: '#2C2C30',
-  separator: '#39393F',
-  gradTop: '#202024',
-  gradMid: '#111113',
+  /** Raised level: sheets, cards, list groups, the tab bar. */
+  surface1: '#141416',
+  /** Controls on a surface: inputs, secondary buttons, chips, keypad keys. */
+  surface2: '#1E1E21',
+  /** Pressed or selected neutral. */
+  surface3: '#2A2A2E',
+  elevated: '#2A2A2E',
+  /** 1px hairlines between rows and around raised surfaces. */
+  separator: '#26262A',
+  /** Legacy gradient stops. Kept flat so no screen can drift to another dark. */
+  gradTop: '#09090B',
+  gradMid: '#09090B',
   gradBottom: '#09090B',
-  gradSheetTop: '#242427',
-  gradSheetBottom: '#171719',
+  gradSheetTop: '#141416',
+  gradSheetBottom: '#141416',
   gradAccentTop: '#FFE07A',
   gradAccentBottom: '#E09600',
   /** Brighter solid for small dots and text. Large fills use yellowMetallic. */
@@ -18,9 +24,9 @@ export const colors = {
   primaryPressed: '#E0B000',
   onPrimary: '#101012',
   textPrimary: '#F5F5F7',
-  textSecondary: '#B7B7BF',
-  textTertiary: '#9C9CA4',
-  disabled: '#6E6E73',
+  textSecondary: '#A9A9B2',
+  textTertiary: '#80808A',
+  disabled: '#5E5E66',
   success: '#70DDA0',
   danger: '#FF756B',
   warning: '#FF9F0A',

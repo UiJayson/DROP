@@ -1,5 +1,6 @@
 export { Button, Chevron, DemoBridge, Header, IconButton, Notice, StatusPill } from './controls';
 export { YellowFill } from './yellow';
+export { ListGroup, ListRow, ProgressLine, RideOptionRow, SectionLabel, Segmented } from './list';
 export { tapHaptic } from './haptics';
 export type { HapticKind } from './haptics';
 export {
@@ -37,3 +38,6 @@ export { DropFonts } from './fonts';
 export { VantaFontProvider, useVantaFont } from './vanta-font';
 export type { VantaFaces } from './vanta-font';
 export { FeatureChip, InitialAvatar, RideOfferCard, RouteTimeline } from './vanta-ride';
+
+/** Feather icons, re-exported so every app draws from the same icon set. */
+export { Feather } from '@expo/vector-icons';

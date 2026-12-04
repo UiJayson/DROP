@@ -2,28 +2,19 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="./images.d.ts" />
 import { vanta } from '@drop/ui-tokens';
-import { Image, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Image, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import kekeSource from '../assets/keke/keke.png';
 const kekeAspect = 279 / 260;
 
 /** Cut-out Bajaj RE photograph. See docs/reference/CREDITS.md. */
 export function KekeArt({ width = 220, glow = false }: { width?: number; glow?: boolean }) {
+  // `glow` is accepted for older call sites. The headlight glow was decoration and is gone.
+  void glow;
   const height = Math.round(width * kekeAspect);
   return (
     <View style={{ width, height }}>
-      {glow ? (
-        <Svg width={width * 0.55} height={height * 0.28} style={styles.glow} pointerEvents="none">
-          <Defs>
-            <RadialGradient id="headlight" cx="70%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0%" stopColor="rgba(255,214,120,0.55)" />
-              <Stop offset="100%" stopColor="rgba(255,198,41,0)" />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#headlight)" />
-        </Svg>
-      ) : null}
       <Image
         source={kekeSource}
         style={{ width, height }}
@@ -34,15 +25,7 @@ export function KekeArt({ width = 220, glow = false }: { width?: number; glow?: 
   );
 }
 
-const styles = StyleSheet.create({
-  glow: {
-    position: 'absolute',
-    left: 0,
-    top: '42%',
-  },
-});
-
-export function KekeGlyph({ size = 16, color = '#E9E9E9' }: { size?: number; color?: string }) {
+export function KekeGlyph({ size = 16, color = vanta.text }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M3 16.5h4.2l1.2-3.2h7.2l1.6 3.2H20" stroke={color} strokeWidth="1.6" fill="none" />
@@ -55,12 +38,23 @@ export function KekeGlyph({ size = 16, color = '#E9E9E9' }: { size?: number; col
   );
 }
 
-export function YellowStar({ size = 12 }: { size?: number }) {
+export function YellowStar({
+  size = 12,
+  filled = true,
+  outline = vanta.muted,
+}: {
+  size?: number;
+  filled?: boolean;
+  outline?: string;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         d="M12 2.6l2.7 6.3 6.8.6-5.2 4.4 1.6 6.6L12 16.8 6.1 20.5l1.6-6.6L2.5 9.5l6.8-.6L12 2.6z"
-        fill={vanta.yellow}
+        fill={filled ? vanta.yellow : 'none'}
+        stroke={filled ? vanta.yellow : outline}
+        strokeWidth={1.5}
+        strokeLinejoin="round"
       />
     </Svg>
   );
