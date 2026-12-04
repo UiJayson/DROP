@@ -125,9 +125,9 @@ Unslop + final review from Round 3 remain in force (no emoji, no schedule gradie
 | # | Issue | Fix |
 | --- | --- | --- |
 | 1 | Gap between red origin and route start (~50px) | Shrink-wrap marker roots + fixed origin/puck size so MapLibre anchor === glyph; snap ends skip verts under markers |
-| 2 | Finding kekes piled on radar/origin; empty south | Separate finding offsets 70–200m out; fitBounds trims southern span + tighter pad/zoom |
+| 2 | Finding kekes piled on radar/origin; empty south | Finding offsets ~160–240m; hollow radar rings; fitBounds trims ~42% southern span + maxZoom 17.1 |
 | 3 | “Recommended” tight under centred title | `chooseKicker`: 16px top gap, left-aligned under title block |
 
 ### Scan
 
-Checked choose / finding / home / pickup / trip / offers for marker–line alignment and overlaps after the above.
+Checked choose / finding / home / pickup / trip / offers for marker–line alignment and overlaps after the above. Choose/trip/offers origin–route flush. Finding radar no longer covers the stub; kekes sit outside the rings. South of the expressway is reduced but Festac tiles can still show quieter land below the route.
