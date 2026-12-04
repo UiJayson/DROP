@@ -79,7 +79,9 @@ function Arriving() {
           </Text>
           <Text style={layout.secondary}>
             {offer
-              ? `${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
+              ? booking.enabled
+                ? `${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
+                : `Demo rider · ${offer.rating.toFixed(2)} · ${offer.rides.toLocaleString('en-NG')} rides`
               : ''}
           </Text>
           {offer && offer.seats > 0 ? (
@@ -88,7 +90,9 @@ function Arriving() {
           <Text style={layout.footnote}>Agreed fare · cash</Text>
           <Text style={layout.fare}>{offer ? formatNaira(offer.amountKobo) : ''}</Text>
           <View style={layout.pinHero}>
-            <Text style={layout.footnote}>Boarding PIN · tell {offer?.name ?? 'the rider'}</Text>
+            <Text style={layout.footnote}>
+              {booking.enabled ? 'Boarding PIN' : 'Demo PIN'} · tell {offer?.name ?? 'the rider'}
+            </Text>
             <PinDigits value={pin ?? ''} />
             <Text style={layout.footnote}>Check the plate, then tell them this PIN.</Text>
           </View>
@@ -221,6 +225,7 @@ function Cash() {
 
 function Rate() {
   const { state, dispatch } = usePassenger();
+  const booking = useBooking();
   const insets = useSafeAreaInsets();
   const offer = selectedOffer(state);
   return (
@@ -237,7 +242,11 @@ function Rate() {
       >
         {state.notice ? <Notice message={state.notice} /> : null}
         <Text style={[layout.headline, { color: state.dispute ? colors.warning : colors.success }]}>
-          {state.dispute ? 'Payment flagged' : 'Paid'}
+          {state.dispute
+            ? 'Demo: payment flagged'
+            : booking.enabled
+              ? 'Paid'
+              : 'Demo: marked paid'}
         </Text>
         <Text accessibilityRole="header" style={layout.title}>
           Rate {offer?.name ?? 'your rider'}

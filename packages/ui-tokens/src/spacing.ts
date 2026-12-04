@@ -15,7 +15,7 @@ export const screenMargin = {
 } as const;
 
 export const radii = {
-  card: 12,
+  card: 18,
   control: 14,
   sheet: 24,
   pill: 999,

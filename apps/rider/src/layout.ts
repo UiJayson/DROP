@@ -1,4 +1,4 @@
-import { typeStyle } from '@drop/ui';
+import { displayText, typeStyle } from '@drop/ui';
 import { colors, radii, spacing, tapTarget } from '@drop/ui-tokens';
 import { StyleSheet } from 'react-native';
 
@@ -10,9 +10,8 @@ export const layout = StyleSheet.create({
   },
   wordmark: {
     color: colors.primary,
-    fontSize: 22,
+    ...displayText(22),
     lineHeight: 28,
-    fontWeight: '700',
     letterSpacing: 1.4,
   },
   title: { color: colors.textPrimary, ...typeStyle('title') },

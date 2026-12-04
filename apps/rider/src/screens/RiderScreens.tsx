@@ -148,8 +148,9 @@ function Home() {
         ]}
       >
         <Text style={layout.footnote}>
-          {riderProfile.name} · {riderProfile.rating.toFixed(2)} ·{' '}
-          {riderProfile.rides.toLocaleString('en-NG')} rides
+          {board.enabled
+            ? `${riderProfile.name} · ${riderProfile.rating.toFixed(2)} · ${riderProfile.rides.toLocaleString('en-NG')} rides`
+            : 'Demo profile. This is not a rider on the road.'}
         </Text>
         <Pressable
           accessibilityRole="switch"
@@ -232,7 +233,9 @@ function Home() {
             style={layout.card}
             testID="view-request"
           >
-            <Text style={layout.footnote}>New DROP · {riderRequest.pickupKm} km away</Text>
+            <Text style={layout.footnote}>
+              Demo request · {riderRequest.pickupKm} km away
+            </Text>
             <Text style={layout.headline}>
               {riderRequest.passengerName} · {formatNaira(offerKobo)}
             </Text>
@@ -248,8 +251,10 @@ function Home() {
           style={layout.card}
           testID="open-earnings"
         >
-          <Text style={layout.footnote}>Today</Text>
-          <Text style={layout.headline}>{formatNaira(shown)}</Text>
+          <Text style={layout.footnote}>{board.enabled ? 'Today' : 'Demo · today'}</Text>
+          <Text style={layout.headline}>
+            {board.enabled ? 'No trips yet' : formatNaira(shown)}
+          </Text>
         </Pressable>
         <Button label="Sign out" variant="ghost" onPress={access.signOut} testID="sign-out" />
       </ScrollView>
@@ -599,6 +604,7 @@ function Cash() {
 
 function Rate() {
   const { state, dispatch } = useRider();
+  const board = useBoard();
   const insets = useSafeAreaInsets();
   return (
     <Screen testID="screen-rate">
@@ -610,7 +616,13 @@ function Rate() {
             { color: state.cash === 'received' ? colors.success : colors.warning },
           ]}
         >
-          {state.cash === 'received' ? 'Cash received' : 'Payment flagged'}
+          {board.enabled
+            ? state.cash === 'received'
+              ? 'Cash received'
+              : 'Payment flagged'
+            : state.cash === 'received'
+              ? 'Demo: cash received'
+              : 'Demo: payment flagged'}
         </Text>
         <Text accessibilityRole="header" style={layout.title}>
           Rate Ada
@@ -635,6 +647,7 @@ function Rate() {
 
 function Earnings() {
   const { state, dispatch } = useRider();
+  const board = useBoard();
   const insets = useSafeAreaInsets();
   const [week, setWeek] = useState(false);
   const trips = state.completed
@@ -673,11 +686,17 @@ function Earnings() {
       <ScrollView
         contentContainerStyle={[layout.pad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
-        <Text style={layout.fare}>{formatNaira(week ? today + weekExtraKobo : today)}</Text>
-        <Text style={layout.footnote}>
-          {week ? 'Today plus earlier days this week.' : `${trips.length} trips · cash`}
+        <Text style={board.enabled ? layout.title : layout.fare}>
+          {board.enabled ? 'No trips yet' : formatNaira(week ? today + weekExtraKobo : today)}
         </Text>
-        {week
+        <Text style={layout.footnote}>
+          {board.enabled
+            ? 'Completed trips will show here.'
+            : week
+              ? 'Demo. Today plus earlier sample days.'
+              : `Demo · ${trips.length} sample trips · cash`}
+        </Text>
+        {board.enabled || week
           ? null
           : trips.map((trip) => (
               <View key={trip.id} style={layout.card}>
@@ -685,10 +704,14 @@ function Earnings() {
                   <Text style={[layout.headline, layout.grow]}>{trip.route}</Text>
                   <Text style={layout.headline}>{formatNaira(trip.fareKobo)}</Text>
                 </View>
-                <Text style={layout.footnote}>{trip.when}</Text>
+                <Text style={layout.footnote}>Demo · {trip.when}</Text>
               </View>
             ))}
-        <Text style={layout.footnote}>Commission is not set yet. Totals are the cash fares.</Text>
+        {board.enabled ? null : (
+          <Text style={layout.footnote}>
+            Demo totals. Commission is not set, and nothing here was paid.
+          </Text>
+        )}
       </ScrollView>
     </Screen>
   );

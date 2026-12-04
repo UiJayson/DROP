@@ -5,7 +5,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { tapHaptic, type HapticKind } from './haptics';
 import { pressInSpring, pressOutSpring } from './motion';
 import { useReduceMotion } from './shell';
-import { typeStyle } from './theme';
+import { bodyText, displayText, typeStyle } from './theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -232,7 +232,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryPressed,
   },
   secondary: {
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
+    borderWidth: 1,
+    borderColor: colors.separator,
   },
   danger: {
     backgroundColor: colors.surface3,
@@ -247,9 +249,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface3,
   },
   buttonLabel: {
+    ...bodyText('600'),
     fontSize: typeScale.headline.fontSize,
     lineHeight: typeScale.headline.lineHeight,
-    fontWeight: '600',
     textAlign: 'center',
   },
   onPrimary: {
@@ -295,7 +297,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     color: colors.textPrimary,
-    ...typeStyle('headline'),
+    ...displayText(17),
   },
   pill: {
     flexDirection: 'row',
@@ -320,10 +322,10 @@ const styles = StyleSheet.create({
   dotOrange: { backgroundColor: colors.warning },
   dotNeutral: { backgroundColor: colors.textSecondary },
   pillText: {
+    ...bodyText('600'),
     color: colors.textPrimary,
     fontSize: typeScale.footnote.fontSize,
     lineHeight: typeScale.footnote.lineHeight,
-    fontWeight: '600',
   },
   notice: {
     backgroundColor: colors.surface3,

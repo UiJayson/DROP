@@ -375,6 +375,7 @@ function PreviewRider({
         error={null}
         busy={false}
         resendSeconds={42}
+        demo
         onChange={(value) => dispatch({ type: 'editCode', value })}
         onSubmit={() => undefined}
         onResend={() => undefined}
@@ -388,6 +389,7 @@ function PreviewRider({
       national={signIn.national}
       error={signIn.error}
       busy={false}
+      demo
       onChange={(value) => dispatch({ type: 'editPhone', value })}
       onSubmit={() => {
         if (!phoneFromNational(signIn.national)) {

@@ -115,9 +115,7 @@ function Searching() {
     ? booking.recipientCount === 0
       ? 'Looking for Kekes near your pickup.'
       : `${booking.recipientCount} ${booking.recipientCount === 1 ? 'rider has' : 'riders have'} your request.`
-    : state.autoAccept
-      ? `Looking for the first rider at ${formatNaira(state.offerKobo)}`
-      : '5 riders are viewing your request';
+    : 'Demo: sample offers. Nobody was contacted.';
 
   return (
     <Screen testID={state.route === 'offers' ? 'screen-offers' : 'screen-searching'}>
@@ -138,25 +136,32 @@ function Searching() {
         >
           {state.route === 'searching' ? (
             <>
-              <Text accessibilityRole="header" style={layout.headline}>
-                Finding riders
+              <Text accessibilityRole="header" style={layout.section}>
+                {booking.enabled ? 'Finding riders' : 'Demo search'}
               </Text>
-              <Text style={layout.title} accessibilityLiveRegion="polite">
-                {left == null ? '1:00' : clock(left)}
-              </Text>
+              {booking.enabled ? (
+                <Text style={layout.title} accessibilityLiveRegion="polite">
+                  {left == null ? '1:00' : clock(left)}
+                </Text>
+              ) : null}
               <Text style={layout.footnote}>
-                {radiusSearchLabel(booking.enabled ? booking.radiusM : null)}
+                {booking.enabled
+                  ? radiusSearchLabel(booking.radiusM)
+                  : 'Demo search. No riders are being asked.'}
               </Text>
               <Text style={layout.body}>{viewing}</Text>
               <Text style={layout.headline}>{formatNaira(state.offerKobo)} · Cash</Text>
             </>
           ) : (
             <>
-              <Text accessibilityRole="header" style={layout.headline}>
+              <Text accessibilityRole="header" style={layout.section}>
                 {offers.length} {offers.length === 1 ? 'offer' : 'offers'} · sorted by arrival
               </Text>
+              {booking.enabled ? null : (
+                <Text style={layout.footnote}>Demo riders. Not people on the road.</Text>
+              )}
               {offers.map((offer, index) => (
-                <OfferCard key={offer.id} offer={offer} index={index} />
+                <OfferCard key={offer.id} offer={offer} index={index} demo={!booking.enabled} />
               ))}
             </>
           )}
@@ -187,7 +192,15 @@ function Searching() {
   );
 }
 
-function OfferCard({ offer, index }: { offer: PrototypeOffer; index: number }) {
+function OfferCard({
+  offer,
+  index,
+  demo,
+}: {
+  offer: PrototypeOffer;
+  index: number;
+  demo: boolean;
+}) {
   const { dispatch } = usePassenger();
   return (
     <Enter delay={index * 40}>
@@ -209,6 +222,7 @@ function OfferCard({ offer, index }: { offer: PrototypeOffer; index: number }) {
           <View style={layout.grow}>
             <Text style={layout.headline}>{offer.name}</Text>
             <Text style={layout.secondary}>
+              {demo ? 'Demo rider · ' : ''}
               {offer.rating.toFixed(2)} · {offer.rides.toLocaleString('en-NG')} rides
             </Text>
           </View>
@@ -356,6 +370,7 @@ function OfferSelected() {
         <View style={layout.card}>
           <Text style={layout.title}>{offer.name}</Text>
           <Text style={layout.secondary}>
+            {booking.enabled ? '' : 'Demo rider · '}
             {offer.rating.toFixed(2)} · {offer.rides.toLocaleString('en-NG')} rides · {offer.etaMin}{' '}
             min
           </Text>

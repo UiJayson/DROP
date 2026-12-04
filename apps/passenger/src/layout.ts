@@ -1,4 +1,4 @@
-import { typeStyle } from '@drop/ui';
+import { bodyText, displayText, typeStyle } from '@drop/ui';
 import { colors, radii, spacing } from '@drop/ui-tokens';
 import { StyleSheet } from 'react-native';
 
@@ -25,9 +25,8 @@ export const layout = StyleSheet.create({
   },
   wordmark: {
     color: colors.primary,
-    fontSize: 22,
+    ...displayText(22),
     lineHeight: 28,
-    fontWeight: '700',
     letterSpacing: 1.4,
   },
   safety: {
@@ -43,7 +42,7 @@ export const layout = StyleSheet.create({
   safetyText: {
     color: colors.textPrimary,
     ...typeStyle('callout'),
-    fontWeight: '600',
+    ...bodyText('600'),
   },
   sheet: {
     backgroundColor: colors.surface2,
@@ -77,10 +76,10 @@ export const layout = StyleSheet.create({
     borderColor: colors.primary,
   },
   whereText: {
+    ...bodyText('600'),
     color: colors.textPrimary,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '600',
   },
   card: {
     backgroundColor: colors.surface1,
@@ -99,6 +98,10 @@ export const layout = StyleSheet.create({
   title: {
     color: colors.textPrimary,
     ...typeStyle('title'),
+  },
+  section: {
+    color: colors.textPrimary,
+    ...displayText(17),
   },
   headline: {
     color: colors.textPrimary,
@@ -119,7 +122,7 @@ export const layout = StyleSheet.create({
   warning: {
     color: colors.warning,
     ...typeStyle('footnote'),
-    fontWeight: '600',
+    ...bodyText('600'),
   },
   fare: {
     color: colors.textPrimary,
@@ -193,9 +196,8 @@ export const layout = StyleSheet.create({
   },
   bigPin: {
     color: colors.textPrimary,
-    fontSize: 48,
+    ...displayText(48),
     lineHeight: 56,
-    fontWeight: '700',
     letterSpacing: 8,
     fontVariant: ['tabular-nums'],
   },

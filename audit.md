@@ -93,3 +93,20 @@ Preserve cash-only, fare lock, one counter, PIN 3-attempt lock, and cancel-does-
 Inspect and add tests. Do not merge or deploy.
 Leave phone-auth, admin user, zone confirmation, and a physical phone to Jeremiah.
 ```
+
+## 4 Dec 2026, working tree
+
+Checked the 1 Dec audit (`Downloads/audit.md for Drop .md`, written against `e0bb8f8`) against this tree. The Pages PWA (`sw.js`, `offline.html`, `DemoApp.tsx`, history store) is not in this checkout, so those items were not patched here.
+
+Done in this tree:
+
+- [x] Demo sign-in no longer says a text was sent. Connected sign-in still does. `demo` on both sign-in components.
+- [x] Prototype rate screen says "Demo: marked paid" or "Demo: payment flagged". A connected completion still says paid.
+- [x] Prototype offers, the confirm screen, and arriving say "Demo rider". The search no longer claims five riders are viewing, and it no longer shows a fake 1:00 timer.
+- [x] Home sample cards are places and fares, not invented riders with star ratings. Copy says they are not your trips.
+- [x] Rider demo earnings, the demo request, and demo cash are labelled Demo. A connected board does not show the sample cash total.
+- [x] README says what demo mode does when Supabase keys are absent.
+
+Not in this tree, so left open: service-worker cache bug, offline font, maskable icon, Vercel `drop-j5ro`, Pages bundle size, replacing this file with the 1 Dec PWA audit.
+
+Needs a decision: the 1 Dec audit asks for Bricolage Grotesque, Geist Mono, and `#09090B`. This tree uses the Vanta palette and Syne / Plus Jakarta Sans. Those were left as they are.

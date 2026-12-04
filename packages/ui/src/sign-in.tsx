@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Notice } from './controls';
 import { Screen } from './shell';
-import { typeStyle } from './theme';
+import { bodyText, displayText, typeStyle } from './theme';
 
 function SignInFrame({ testID, children }: { testID: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -49,6 +49,7 @@ export function PhoneSignIn({
   onChange,
   onSubmit,
   onPreview,
+  demo = false,
 }: {
   audience: 'Passenger' | 'Rider';
   national: string;
@@ -57,6 +58,8 @@ export function PhoneSignIn({
   onChange: (value: string) => void;
   onSubmit: () => void;
   onPreview?: () => void;
+  /** No SMS provider. Copy must not claim a text was sent. */
+  demo?: boolean;
 }) {
   return (
     <SignInFrame testID="screen-phone">
@@ -67,7 +70,9 @@ export function PhoneSignIn({
         </Text>
         <Text style={styles.body}>
           {audience === 'Rider'
-            ? 'Sign in with your Nigerian mobile number. We will text you a code.'
+            ? demo
+              ? 'Preview the rider screens. No text is sent.'
+              : 'Sign in with your Nigerian mobile number. We will text you a code.'
             : 'Book a Keke to yourself. Sign in with your Nigerian mobile number.'}
         </Text>
       </View>
@@ -94,7 +99,9 @@ export function PhoneSignIn({
           />
         </View>
         <Text style={styles.hint}>
-          We text a code. Your number stays off other people's screens.
+          {demo
+            ? 'Demo: no text is sent. Your number stays on this screen.'
+            : "We text a code. Your number stays off other people's screens."}
         </Text>
         {error ? <Notice message={error} /> : null}
         <Button
@@ -126,6 +133,7 @@ export function CodeSignIn({
   onSubmit,
   onResend,
   onBack,
+  demo = false,
 }: {
   phoneE164: string;
   code: string;
@@ -136,6 +144,8 @@ export function CodeSignIn({
   onSubmit: () => void;
   onResend: () => void;
   onBack: () => void;
+  /** No SMS provider. Copy must not claim a text was sent. */
+  demo?: boolean;
 }) {
   const cells = Array.from({ length: OTP_LENGTH }, (_, index) => code[index] ?? '');
   return (
@@ -145,7 +155,9 @@ export function CodeSignIn({
           Enter the code
         </Text>
         <Text style={styles.body}>
-          Sent by text to {maskNigerianPhone(phoneE164)}. It expires soon.
+          {demo
+            ? 'Demo: no text is sent.'
+            : `Sent by text to ${maskNigerianPhone(phoneE164)}. It expires soon.`}
         </Text>
       </View>
       <View style={styles.form}>
@@ -158,7 +170,7 @@ export function CodeSignIn({
             ))}
           </View>
           <TextInput
-            accessibilityLabel="6 digit text message code"
+            accessibilityLabel={demo ? '6 digit code' : '6 digit text message code'}
             value={code}
             onChangeText={onChange}
             keyboardType="number-pad"
@@ -305,9 +317,8 @@ const styles = StyleSheet.create({
   form: { gap: spacing.sm },
   wordmark: {
     color: colors.primary,
-    fontSize: 22,
+    ...displayText(22),
     lineHeight: 28,
-    fontWeight: '700',
     letterSpacing: 1.4,
   },
   title: { color: colors.textPrimary, ...typeStyle('title') },
@@ -345,10 +356,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   codeDigit: {
+    ...bodyText('700'),
     color: colors.primary,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   codeInput: {

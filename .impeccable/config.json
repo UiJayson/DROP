@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-01T00:42:32.343Z",
+        "reason": "User requested Plus Jakarta Sans as the body font, paired with Syne, to match the Toile.studio display system."
+      }
+    ]
+  }
+}

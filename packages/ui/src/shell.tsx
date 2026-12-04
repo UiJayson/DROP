@@ -1,10 +1,26 @@
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import { Syne_700Bold, Syne_800ExtraBold } from '@expo-google-fonts/syne';
 import { colors, radii, spacing } from '@drop/ui-tokens';
+import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { installWebFonts } from './fonts';
 import { prefersStaticMotion } from './routing';
 
 const MotionContext = createContext(false);
@@ -13,8 +29,31 @@ export function useReduceMotion(): boolean {
   return useContext(MotionContext);
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  background,
+  statusBarStyle = 'light',
+}: {
+  children: ReactNode;
+  /** Solid shell fill. Omit it to use the shared page gradient. */
+  background?: string;
+  /** Status bar icon style matching the background. Defaults to 'light'. */
+  statusBarStyle?: 'light' | 'dark';
+}) {
+  const [fontsLoaded, fontError] = useFonts({
+    Syne_700Bold,
+    Syne_800ExtraBold,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  });
+  const fontsReady = Platform.OS === 'web' || fontsLoaded || fontError != null;
   const [reduce, setReduce] = useState(prefersStaticMotion);
+
+  if (Platform.OS === 'web') {
+    installWebFonts();
+  }
 
   useEffect(() => {
     if (prefersStaticMotion()) {
@@ -37,13 +76,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const column = (
+    <>
+      <StatusBar style={statusBarStyle} />
+      <View style={[styles.column, background ? { backgroundColor: background } : null]}>
+        {fontsReady ? children : null}
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaProvider>
       <MotionContext.Provider value={reduce}>
-        <View style={styles.root}>
-          <StatusBar style="light" />
-          <View style={styles.column}>{children}</View>
-        </View>
+        {background ? (
+          <View style={[styles.root, { backgroundColor: background }]}>{column}</View>
+        ) : (
+          <LinearGradient
+            colors={[colors.gradTop, colors.gradMid, colors.gradBottom]}
+            locations={[0, 0.52, 1]}
+            style={styles.root}
+          >
+            {column}
+          </LinearGradient>
+        )}
       </MotionContext.Provider>
     </SafeAreaProvider>
   );
@@ -61,7 +116,7 @@ export function Screen({
   return (
     <LinearGradient
       colors={[colors.gradTop, colors.gradMid, colors.gradBottom]}
-      locations={[0, 0.42, 1]}
+      locations={[0, 0.52, 1]}
       style={[styles.screen, padded && styles.padded]}
       testID={testID}
     >
@@ -80,7 +135,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: colors.bg,
+    backgroundColor: 'transparent',
   },
   screen: {
     flex: 1,

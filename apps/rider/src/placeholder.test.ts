@@ -6,8 +6,8 @@ describe('rider placeholder', () => {
   it('uses the DROP name on the dark yellow theme', () => {
     expect(product.name).toBe('DROP');
     expect(product.tagline).toContain('Lagos');
-    expect(colors.bg).toBe('#09090B');
-    expect(colors.primary).toBe('#FFC629');
-    expect(colors.textPrimary).toBe('#F5F5F7');
+    expect(colors.bg).toBe('#040405');
+    expect(colors.primary).toBe('#D3782F');
+    expect(colors.textPrimary).toBe('#E9E9E9');
   });
 });

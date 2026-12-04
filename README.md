@@ -64,7 +64,7 @@ pnpm dev
 
 Press Ctrl+C in the terminal to stop.
 
-You do not need to fill in any passwords to see these screens. Without a Supabase project, the phone apps explain that text messages are not connected yet, and they offer a preview of the screens.
+You do not need to fill in any passwords to see these screens. Without a Supabase project, the phone apps stay in demo mode: no text is sent, sample riders and fares are labelled Demo, and Preview the screens opens the ride without a code. With the Supabase URL and anon key set, sign-in says a text will be sent and the demo labels stay off.
 
 ## The database
 

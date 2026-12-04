@@ -6,7 +6,7 @@ import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { tapHaptic } from './haptics';
 import { enterSpring } from './motion';
 import { useReduceMotion } from './shell';
-import { typeStyle } from './theme';
+import { bodyText, typeStyle } from './theme';
 
 export function FareStepper({
   amountKobo,
@@ -330,10 +330,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface1,
   },
   stepGlyph: {
+    ...bodyText('500'),
     color: colors.textPrimary,
     fontSize: 32,
     lineHeight: 36,
-    fontWeight: '500',
   },
   stepGlyphDisabled: {
     color: colors.disabled,
@@ -343,10 +343,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fare: {
+    ...bodyText('700'),
     color: colors.textPrimary,
     fontSize: typeScale.fare.fontSize,
     lineHeight: typeScale.fare.lineHeight,
-    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   field: {
@@ -451,10 +451,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pinDigit: {
+    ...bodyText('700'),
     color: colors.textPrimary,
     fontSize: typeScale.fare.fontSize,
     lineHeight: typeScale.fare.lineHeight,
-    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   pad: {
@@ -476,10 +476,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   padGlyph: {
+    ...bodyText('600'),
     color: colors.textPrimary,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '600',
   },
   padDelete: {
     fontSize: 18,

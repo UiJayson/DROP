@@ -20,12 +20,13 @@ import {
   resendWaitSeconds,
   signInReducer,
 } from '@drop/shared';
-import { CodeSignIn, NameSignIn, PhoneSignIn, StatusMessage, readPreview, useNow } from '@drop/ui';
+import { readPreview, useNow } from '@drop/ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 
 import { AccountProvider } from './account';
 import { BookingProvider } from './booking';
+import { CodeSignIn, NameSignIn, PhoneSignIn, StatusMessage } from './screens/SignInScreens';
 
 const previewScreens = ['phone', 'code', 'name', 'app'] as const;
 
@@ -145,6 +146,7 @@ export function PassengerSession({ children }: { children: ReactNode }) {
           error={signIn.error}
           busy={false}
           resendSeconds={42}
+          demo
           onChange={(value) => dispatch({ type: 'editCode', value })}
           onSubmit={() => undefined}
           onResend={() => undefined}
@@ -158,6 +160,7 @@ export function PassengerSession({ children }: { children: ReactNode }) {
         national={signIn.national}
         error={signIn.error}
         busy={false}
+        demo
         onChange={(value) => dispatch({ type: 'editPhone', value })}
         onSubmit={() => {
           const phone = phoneFromNational(signIn.national);

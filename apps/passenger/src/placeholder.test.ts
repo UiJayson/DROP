@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('passenger placeholder', () => {
   it('uses the DROP name on the dark yellow theme', () => {
     expect(product.name).toBe('DROP');
-    expect(colors.bg).toBe('#09090B');
-    expect(colors.primary).toBe('#FFC629');
+    expect(colors.bg).toBe('#040405');
+    expect(colors.primary).toBe('#D3782F');
   });
 });

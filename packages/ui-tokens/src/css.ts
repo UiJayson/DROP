@@ -1,8 +1,10 @@
 import { colors } from './colors';
+import { fontCssVariables } from './typography';
 
 /** CSS variables for the admin site. Mobile apps read the JS tokens directly. */
 export function darkCssVariables(): Record<string, string> {
   return {
+    ...fontCssVariables,
     '--drop-bg': colors.bg,
     '--drop-surface-1': colors.surface1,
     '--drop-surface-2': colors.surface2,

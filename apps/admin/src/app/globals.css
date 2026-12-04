@@ -1,3 +1,8 @@
+:root {
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+
 html,
 body {
   margin: 0;
@@ -5,7 +10,22 @@ body {
 }
 
 body {
-  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-family: var(--font-body);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
 }
 
 button:focus-visible,

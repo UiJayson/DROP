@@ -346,7 +346,7 @@ export function passengerReducer(state: PassengerState, action: PassengerAction)
         dispute: true,
         paid: false,
         route: 'rate',
-        notice: 'Marked as not paid. DROP will review it with the rider.',
+        notice: 'Demo: marked as not paid. Nothing was sent to a rider.',
       };
     case 'setStars':
       return { ...state, stars: Math.min(5, Math.max(1, action.stars)) };
