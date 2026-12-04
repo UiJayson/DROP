@@ -1,12 +1,27 @@
 import { phoneFromNational, pickup, placeById } from '@drop/shared';
-import { CodeSignIn, NameSignIn, PhoneSignIn } from '@drop/ui';
-import { useEffect, useState } from 'react';
+import { CodeSignIn, NameSignIn, PhoneSignIn, useStackBack } from '@drop/ui';
+import { useCallback, useEffect, useState } from 'react';
 
 import { AccountProvider } from '../account';
+import { passengerStackDepth } from '../flow';
 import { PassengerProvider, usePassenger } from '../passenger-context';
 import { PassengerSwitch } from '../PassengerRoot';
-import { HistoryScreen, ProfileScreen, SafetyScreen, SettingsScreen } from './DemoScreens';
-import { DemoPlaceProvider, DemoShellProvider, type DemoPanel } from './shell';
+import {
+  EditProfileScreen,
+  HistoryScreen,
+  NotificationsScreen,
+  ProfileScreen,
+  SafetyScreen,
+  SettingsScreen,
+  TripDetailScreen,
+} from './DemoScreens';
+import {
+  DemoPlaceProvider,
+  DemoShellProvider,
+  demoPanelDepth,
+  parentDemoPanel,
+  type DemoPanel,
+} from './shell';
 import {
   demoUser,
   historyTripFromState,
@@ -29,6 +44,7 @@ export function DemoApp() {
   const [name, setName] = useState(() => data.user?.name ?? '');
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<DemoPanel>('app');
+  const [tripDetailId, setTripDetailId] = useState<string | null>(null);
 
   function commit(next: DemoData) {
     saveDemo(next);
@@ -36,6 +52,34 @@ export function DemoApp() {
   }
 
   const phone = phoneFromNational(national);
+
+  const openPanel = useCallback((next: DemoPanel, tripId?: string) => {
+    setPanel(next);
+    if (next === 'tripDetail' && tripId) {
+      setTripDetailId(tripId);
+    }
+    if (next !== 'tripDetail') {
+      setTripDetailId(null);
+    }
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setPanel('app');
+    setTripDetailId(null);
+  }, []);
+
+  const backPanel = useCallback(() => {
+    setPanel((current) => {
+      const parent = parentDemoPanel(current);
+      if (parent === 'app') {
+        setTripDetailId(null);
+      }
+      if (current === 'tripDetail') {
+        setTripDetailId(null);
+      }
+      return parent;
+    });
+  }, []);
 
   if (step === 'phone') {
     return (
@@ -115,7 +159,14 @@ export function DemoApp() {
 
   return (
     <DemoShellProvider
-      value={{ panel, history: data.history, open: setPanel, close: () => setPanel('app') }}
+      value={{
+        panel,
+        history: data.history,
+        tripDetailId,
+        open: openPanel,
+        close: closePanel,
+        backPanel,
+      }}
     >
       <DemoPlaceProvider
         pickupId={data.pickupId}
@@ -129,11 +180,33 @@ export function DemoApp() {
               setCode('');
               setStep('phone');
               setPanel('app');
+              setTripDetailId(null);
             },
           }}
         >
-          <PassengerProvider seedState={data.trip ?? undefined}>
-            <DemoPersist data={data} onData={commit} panel={panel} />
+          <PassengerProvider seedState={data.trip ?? undefined} manageBack={false}>
+            <DemoPersist
+              data={data}
+              onData={commit}
+              panel={panel}
+              tripDetailId={tripDetailId}
+              onBackPanel={backPanel}
+              onSignOut={() => {
+                commit({ ...data, user: null, trip: null });
+                setCode('');
+                setStep('phone');
+                setPanel('app');
+                setTripDetailId(null);
+              }}
+              onReset={() => {
+                resetDemo();
+                commit({ ...loadDemo(), user: null, history: [], trip: null });
+                setCode('');
+                setStep('phone');
+                setPanel('app');
+                setTripDetailId(null);
+              }}
+            />
           </PassengerProvider>
         </AccountProvider>
       </DemoPlaceProvider>
@@ -145,12 +218,34 @@ function DemoPersist({
   data,
   onData,
   panel,
+  tripDetailId,
+  onBackPanel,
+  onSignOut,
+  onReset,
 }: {
   data: DemoData;
   onData: (next: DemoData) => void;
   panel: DemoPanel;
+  tripDetailId: string | null;
+  onBackPanel: () => void;
+  onSignOut: () => void;
+  onReset: () => void;
 }) {
-  const { state } = usePassenger();
+  const { state, dispatch } = usePassenger();
+  const bookingDepth = passengerStackDepth(state.route);
+  const depth = panel === 'app' ? bookingDepth : bookingDepth + demoPanelDepth(panel);
+
+  const handleBack = useCallback(() => {
+    if (panel !== 'app') {
+      onBackPanel();
+      return;
+    }
+    if (bookingDepth > 0) {
+      dispatch({ type: 'back' });
+    }
+  }, [bookingDepth, dispatch, onBackPanel, panel]);
+
+  useStackBack(depth, handleBack);
 
   useEffect(() => {
     const previous = data.trip;
@@ -169,24 +264,31 @@ function DemoPersist({
   if (panel === 'account') {
     return <ProfileScreen data={data} />;
   }
-  if (panel === 'settings') {
+  if (panel === 'editProfile' && data.user) {
     return (
-      <SettingsScreen
-        data={data}
-        onReset={() => {
-          resetDemo();
-          onData({ ...loadDemo(), user: null, history: [], trip: null });
-          globalThis.location?.reload();
-        }}
-        onSignOut={() => {
-          onData({ ...data, user: null, trip: null });
-          globalThis.location?.reload();
-        }}
+      <EditProfileScreen
+        user={data.user}
+        onSave={(name) =>
+          onData({
+            ...data,
+            user: data.user ? { ...data.user, name } : data.user,
+          })
+        }
       />
     );
   }
+  if (panel === 'settings') {
+    return <SettingsScreen data={data} onReset={onReset} onSignOut={onSignOut} />;
+  }
   if (panel === 'history') {
     return <HistoryScreen trips={data.history} />;
+  }
+  if (panel === 'tripDetail') {
+    const trip = data.history.find((item) => item.id === tripDetailId) ?? data.history[0];
+    if (!trip) {
+      return <HistoryScreen trips={data.history} />;
+    }
+    return <TripDetailScreen trip={trip} />;
   }
   if (panel === 'safety') {
     return (
@@ -198,6 +300,9 @@ function DemoPersist({
         }
       />
     );
+  }
+  if (panel === 'notifications') {
+    return <NotificationsScreen />;
   }
   return <PassengerSwitch />;
 }

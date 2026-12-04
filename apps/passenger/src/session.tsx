@@ -145,11 +145,25 @@ export function PassengerSession({ children }: { children: ReactNode }) {
           code={signIn.code}
           error={signIn.error}
           busy={false}
-          resendSeconds={42}
+          resendSeconds={0}
           demo
           onChange={(value) => dispatch({ type: 'editCode', value })}
-          onSubmit={() => undefined}
-          onResend={() => undefined}
+          onSubmit={() => {
+            if (signIn.code.trim().length < 6) {
+              dispatch({
+                type: 'fail',
+                message: 'Enter any 6 digits. This preview does not send a text.',
+              });
+              return;
+            }
+            setLocalPreview('name');
+          }}
+          onResend={() =>
+            dispatch({
+              type: 'fail',
+              message: 'Preview only. No text is sent. Enter any 6 digits.',
+            })
+          }
           onBack={() => dispatch({ type: 'back' })}
         />
       );

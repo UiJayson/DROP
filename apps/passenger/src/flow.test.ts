@@ -1,9 +1,16 @@
-import { defaultQuote, festacFareRule, quoteForPlace, rebookPlaceId } from '@drop/shared';
+import {
+  defaultPlaceId,
+  defaultQuote,
+  festacFareRule,
+  quoteForPlace,
+  rebookPlaceId,
+} from '@drop/shared';
 import { describe, expect, it } from 'vitest';
 
 import {
   passengerReducer,
   passengerRoutes,
+  passengerStackDepth,
   seedPassenger,
   selectedOffer,
   stepOffer,
@@ -113,5 +120,30 @@ describe('passenger prototype flow', () => {
     }
     expect(state.route).toBe('noOffers');
     expect(visibleOffers(state)).toHaveLength(0);
+  });
+
+  it('backs out of searching and clears the trip like cancel', () => {
+    let state = passengerReducer(seedPassenger('fare'), { type: 'request' });
+    expect(state.route).toBe('searching');
+    expect(state.placeId).not.toBeNull();
+    state = passengerReducer(state, { type: 'back' });
+    expect(state.route).toBe('home');
+    expect(state.placeId).toBeNull();
+    expect(passengerStackDepth(state.route)).toBe(0);
+  });
+
+  it('backs from rider details to the offers list without clearing the trip', () => {
+    let state = seedPassenger('offer');
+    state = passengerReducer(state, { type: 'back' });
+    expect(state.route).toBe('offers');
+    expect(state.placeId).toBe(defaultPlaceId);
+    expect(passengerStackDepth('offer')).toBe(4);
+  });
+
+  it('cancels from no-offers back to home', () => {
+    let state = seedPassenger('noOffers');
+    state = passengerReducer(state, { type: 'back' });
+    expect(state.route).toBe('home');
+    expect(state.placeId).toBeNull();
   });
 });

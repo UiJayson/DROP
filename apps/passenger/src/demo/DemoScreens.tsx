@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { layout } from '../layout';
 import { usePassenger } from '../passenger-context';
 import { useDemoShell } from './shell';
-import type { DemoData, DemoTrip } from './store';
+import type { DemoData, DemoTrip, DemoUser } from './store';
 
 export function ProfileScreen({ data }: { data: DemoData }) {
   const shell = useDemoShell();
@@ -29,7 +29,7 @@ export function ProfileScreen({ data }: { data: DemoData }) {
   return (
     <Screen testID="screen-profile">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
-        <Header title="Profile" onBack={() => shell?.close()} />
+        <Header title="Profile" onBack={() => shell?.backPanel()} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
@@ -42,6 +42,12 @@ export function ProfileScreen({ data }: { data: DemoData }) {
           </View>
         </View>
         <ListGroup>
+          <ListRow
+            label="Edit name"
+            value={user?.name}
+            onPress={() => shell?.open('editProfile')}
+            testID="open-edit-profile"
+          />
           <ListRow
             label="Ride history"
             value={String(data.history.length)}
@@ -63,14 +69,87 @@ export function ProfileScreen({ data }: { data: DemoData }) {
   );
 }
 
+export function EditProfileScreen({
+  user,
+  onSave,
+}: {
+  user: DemoUser;
+  onSave: (name: string) => void;
+}) {
+  const shell = useDemoShell();
+  const insets = useSafeAreaInsets();
+  const [name, setName] = useState(user.name);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Screen testID="screen-edit-profile">
+      <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
+        <Header title="Edit name" onBack={() => shell?.backPanel()} />
+      </View>
+      <ScrollView
+        contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
+      >
+        <Text style={layout.secondary}>
+          This is the name riders see in the demo. It is saved only on this phone.
+        </Text>
+        <Field
+          label="Your name"
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            setError(null);
+          }}
+          placeholder="Ada Okonkwo"
+          testID="edit-name-input"
+        />
+        {error ? <Notice message={error} /> : null}
+        <Button
+          label="Save name"
+          onPress={() => {
+            if (name.trim().length < 2) {
+              setError('Enter the name riders should use.');
+              return;
+            }
+            onSave(name.trim());
+            shell?.open('account');
+          }}
+          testID="save-profile-name"
+        />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+export function NotificationsScreen() {
+  const shell = useDemoShell();
+  const insets = useSafeAreaInsets();
+  return (
+    <Screen testID="screen-notifications">
+      <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
+        <Header title="Notifications" onBack={() => shell?.backPanel()} />
+      </View>
+      <ScrollView
+        contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
+      >
+        <View style={styles.empty}>
+          <View style={styles.emptyMark}>
+            <KekeGlyph size={28} color={colors.textSecondary} />
+          </View>
+          <Text style={[layout.secondary, styles.emptyText]}>
+            No notifications yet. Demo mode does not send push alerts or SMS.
+          </Text>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
 export function HistoryScreen({ trips }: { trips: DemoTrip[] }) {
   const shell = useDemoShell();
-  const { dispatch } = usePassenger();
   const insets = useSafeAreaInsets();
   return (
     <Screen testID="screen-history">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
-        <Header title="Ride history" onBack={() => shell?.open('account')} />
+        <Header title="Ride history" onBack={() => shell?.backPanel()} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
@@ -90,11 +169,8 @@ export function HistoryScreen({ trips }: { trips: DemoTrip[] }) {
               <Pressable
                 key={trip.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Rebook ${trip.to}`}
-                onPress={() => {
-                  dispatch({ type: 'pickPlace', id: trip.placeId });
-                  shell?.close();
-                }}
+                accessibilityLabel={`Open ${trip.to}`}
+                onPress={() => shell?.open('tripDetail', trip.id)}
                 style={({ pressed }) => [styles.trip, pressed && styles.tripPressed]}
                 testID={`history-${trip.id}`}
               >
@@ -120,6 +196,56 @@ export function HistoryScreen({ trips }: { trips: DemoTrip[] }) {
   );
 }
 
+export function TripDetailScreen({ trip }: { trip: DemoTrip }) {
+  const shell = useDemoShell();
+  const { dispatch } = usePassenger();
+  const insets = useSafeAreaInsets();
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <Screen testID="screen-trip-detail">
+      <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
+        <Header title="Trip" onBack={() => shell?.backPanel()} />
+      </View>
+      <ScrollView
+        contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
+      >
+        <Text accessibilityRole="header" style={layout.title}>
+          {trip.to}
+        </Text>
+        <Text style={layout.secondary}>
+          From {trip.from} · {trip.when}
+        </Text>
+        <ListGroup>
+          <ListRow label="Rider" value={trip.rider} chevron={false} />
+          <ListRow label="Fare" value={formatNaira(trip.fareKobo)} chevron={false} />
+          <ListRow
+            label="Rating"
+            value={trip.stars === 0 ? 'Not rated' : `${trip.stars} stars`}
+            chevron={false}
+          />
+        </ListGroup>
+        {note ? <Notice message={note} /> : null}
+        <Button
+          label="Rebook this trip"
+          onPress={() => {
+            dispatch({ type: 'pickPlace', id: trip.placeId });
+            shell?.close();
+          }}
+          testID="rebook-trip"
+        />
+        <Button
+          label="Report issue"
+          variant="secondary"
+          onPress={() =>
+            setNote('Reporting needs a live DROP account. Nothing was sent from this demo.')
+          }
+          testID="report-trip"
+        />
+      </ScrollView>
+    </Screen>
+  );
+}
+
 export function SettingsScreen({
   data,
   onReset,
@@ -135,7 +261,7 @@ export function SettingsScreen({
   return (
     <Screen testID="screen-settings">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
-        <Header title="Settings" onBack={() => shell?.open('account')} />
+        <Header title="Settings" onBack={() => shell?.backPanel()} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}
@@ -194,7 +320,7 @@ export function SafetyScreen({
   return (
     <Screen testID="screen-safety">
       <View style={{ paddingTop: Math.max(insets.top, spacing.sm) }}>
-        <Header title="Safety" onBack={() => shell?.close()} />
+        <Header title="Safety" onBack={() => shell?.backPanel()} />
       </View>
       <ScrollView
         contentContainerStyle={[layout.bodyPad, { paddingBottom: insets.bottom + spacing.lg }]}

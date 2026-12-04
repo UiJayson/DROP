@@ -1,6 +1,7 @@
-import { readInitialScreen } from '@drop/ui';
+import { readInitialScreen, useStackBack } from '@drop/ui';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useReducer,
@@ -13,6 +14,7 @@ import { useBooking } from './booking';
 import {
   passengerReducer,
   passengerRoutes,
+  passengerStackDepth,
   seedPassenger,
   type PassengerAction,
   type PassengerRoute,
@@ -31,6 +33,7 @@ export function PassengerProvider({
   seedRoute,
   seedState,
   suspendAutoOffers = false,
+  manageBack = true,
 }: {
   children: ReactNode;
   /** Demo page only. Production leaves this unset and reads the URL. */
@@ -39,6 +42,11 @@ export function PassengerProvider({
   seedState?: PassengerState;
   /** Demo page only. Production still reveals offers on its own timer. */
   suspendAutoOffers?: boolean;
+  /**
+   * When false, the parent (demo shell) owns browser / Android back so panels
+   * can sit above the booking stack.
+   */
+  manageBack?: boolean;
 }) {
   const booking = useBooking();
   const initial = seedRoute ?? seedState?.route ?? readInitialScreen(passengerRoutes, 'home');
@@ -49,6 +57,16 @@ export function PassengerProvider({
       boot.saved ?? seedPassenger(boot.route),
   );
   const autoTried = useRef<string | null>(null);
+
+  const onBack = useCallback(() => {
+    if (booking.enabled && (state.route === 'searching' || state.route === 'offers')) {
+      void booking.cancel().then(() => dispatch({ type: 'back' }));
+      return;
+    }
+    dispatch({ type: 'back' });
+  }, [booking, state.route]);
+
+  useStackBack(manageBack ? passengerStackDepth(state.route) : 0, onBack);
 
   useEffect(() => {
     if (suspendAutoOffers || booking.enabled) {

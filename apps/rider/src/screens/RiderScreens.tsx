@@ -549,6 +549,7 @@ function Heading() {
 
 function Pin() {
   const { state, dispatch } = useRider();
+  const access = useRiderAccess();
   const insets = useSafeAreaInsets();
   return (
     <Screen testID="screen-pin">
@@ -572,10 +573,27 @@ function Pin() {
           <Text style={[layout.footnote, { textAlign: 'center' }]}>Prototype PIN · 4821</Text>
         </View>
         {state.pinError ? <Notice message={state.pinError} /> : null}
-        <PinPad
-          onDigit={(digit) => dispatch({ type: 'pinDigit', digit })}
-          onBackspace={() => dispatch({ type: 'pinBack' })}
-        />
+        {state.pinLocked ? (
+          <View style={{ gap: spacing.xs }}>
+            <Button
+              label="Back to home"
+              variant="secondary"
+              onPress={() => dispatch({ type: 'goHome' })}
+              testID="pin-locked-home"
+            />
+            <Button
+              label="Sign out"
+              variant="ghost"
+              onPress={access.signOut}
+              testID="pin-locked-sign-out"
+            />
+          </View>
+        ) : (
+          <PinPad
+            onDigit={(digit) => dispatch({ type: 'pinDigit', digit })}
+            onBackspace={() => dispatch({ type: 'pinBack' })}
+          />
+        )}
       </ScrollView>
     </Screen>
   );
@@ -700,6 +718,7 @@ function Earnings() {
   const { state, dispatch } = useRider();
   const insets = useSafeAreaInsets();
   const [week, setWeek] = useState(false);
+  const [tripNote, setTripNote] = useState<string | null>(null);
   const trips = state.completed
     ? [
         { id: 'now', route: 'Festac → Alaba International', fareKobo: offerKobo, when: 'Now' },
@@ -732,7 +751,15 @@ function Earnings() {
             {week ? 'Today plus earlier days this week.' : `${trips.length} trips · cash`}
           </Text>
         </View>
-        {week ? null : (
+        {week ? (
+          <Text style={layout.secondary} testID="earnings-week-empty">
+            Week detail is a summary only. Open Today for each trip.
+          </Text>
+        ) : trips.length === 0 ? (
+          <Text style={layout.secondary} testID="earnings-empty">
+            No trips yet today.
+          </Text>
+        ) : (
           <ListGroup>
             {trips.map((trip) => (
               <ListRow
@@ -740,10 +767,17 @@ function Earnings() {
                 label={trip.route}
                 detail={trip.when}
                 value={formatNaira(trip.fareKobo)}
+                onPress={() =>
+                  setTripNote(
+                    `${trip.route} · ${trip.when} · ${formatNaira(trip.fareKobo)}. Full receipts need a live DROP account.`,
+                  )
+                }
+                testID={`earnings-trip-${trip.id}`}
               />
             ))}
           </ListGroup>
         )}
+        {tripNote ? <Notice message={tripNote} /> : null}
         <Text style={layout.footnote}>Commission is not set yet. Totals are the cash fares.</Text>
       </ScrollView>
     </Screen>
