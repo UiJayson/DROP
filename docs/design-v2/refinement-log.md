@@ -163,3 +163,33 @@ Choose / schedule / finding / home / pickup re-shot at 390×844. Route touches t
 - Festac minor streets are largely unnamed in OpenStreetMap, so label density is data-bound even with the earlier zooms.
 - Home sheet still covers most of the phone; the map strip is short.
 - DROP keeps three tabs, cash honesty copy, and demo e2e hooks the references don't have.
+
+## Round 7
+
+Reference boards re-inspected at full size (both Dribbble uploads; the second is a larger repeat of the Schedule frame). Differences ranked, then fixed in controlled passes.
+
+### Diffs
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Schedule map undimmed and too tall vs ZEOVA's modal frame | 45% scrim over the schedule map; taller sheet air (48pt segmented pill with selected shadow, 30pt wheel rows, 72pt banner) |
+| 2 | Wheel rows flat 24pt, selected 16pt | Perspective wheel: selected 20pt semibold on a 36pt `#F2F2F2` band (r8), neighbours 17/14/11pt grey by distance |
+| 3 | Banner two-stop, ~48pt | 72pt, peach→white→pale-yellow three-stop gradient |
+| 4 | Schedule route's southern loop clipped by the sheet | Camera fits the fetched road line (not the two endpoints), schedule bottom padding sheet+72, and stale browse camera padding is cleared before fitting |
+| 5 | Choose cards short, price heavy, payment row a hairline row | Cards 84pt r18 with 14pt gaps, 64×48 keke art, 17pt semibold name/price, selected card white with 1.5pt ink border; cash row 56pt r16 `#F7F7F7` |
+| 6 | Origin square-with-play, destination 14pt | Origin red disc 17pt + white centre dot + 28pt halo; destination 18×18 r5 with 7pt white inner; route gradient red→maroon→black |
+| 7 | Locate 40pt floating above the sheet | 48pt locate sitting on the sheet boundary (choose/pickup/finding), hidden on schedule like ZEOVA |
+| 8 | POI labels muted grey, road names large | POI dots and labels coloured by class (food orange, hotel/school purple, transit blue, park/bank green, shop gold, medical red); land warmed to `#F4EFE0`; road names 8.5–10.5pt |
+| 9 | Pickup pin/bubble proportions off | Bubble 96×34 r17, pin circle 12pt; address title 17pt semibold; P badge 28pt; Search pill 32pt |
+| 10 | Home map strip 22%, kekes behind controls | Sheet gaps trimmed (map ≈27%); eastern fleet spots pulled inward |
+| 11 | Finding disc 190px translucent | 220px disc, fill .34, rim .7 |
+
+### Scan
+
+Choose / schedule / finding / home / pickup re-shot at 390×844. Schedule reads as ZEOVA's dimmed modal with the full route and both markers clear of the sheet; choose matches the reference card metrics with coloured Festac POIs; finding disc is larger and harder on the city side. Full booking suite green at 360 / 390 / 430 plus the default-route guard; unit tests 20/20; typecheck clean.
+
+### Still differs from the references
+
+- Festac minor streets remain largely unnamed in OpenStreetMap; density is data-bound.
+- ZEOVA's schedule hides the destination under the sheet; DROP keeps the full route visible (audit requirement).
+- DROP keeps three tabs, cash honesty copy, ₦50 stepper, landmark field, and demo hooks.

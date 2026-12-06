@@ -65,7 +65,7 @@ export const v2Size = {
   chip: 36,
   circle: 40,
   tab: 58,
-  wheel: 24,
+  wheel: 30,
   sheet: 28,
 } as const;
 

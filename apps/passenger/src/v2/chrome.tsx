@@ -67,12 +67,14 @@ export function CircleButton({
   onPress,
   children,
   floating = true,
+  size,
 }: {
   label: string;
   testID: string;
   onPress: () => void;
   children: ReactNode;
   floating?: boolean;
+  size?: number;
 }) {
   return (
     <Pressable
@@ -82,6 +84,7 @@ export function CircleButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.circle,
+        size ? { width: size, height: size, borderRadius: size / 2 } : null,
         floating && v2Shadow.float,
         pressed && styles.pressedSoft,
       ]}
@@ -244,8 +247,16 @@ export function Wheel({
           }
         }}
       >
-        {items.map((item) => {
-          const on = item === value;
+        {items.map((item, itemIndex) => {
+          const distance = Math.abs(itemIndex - index);
+          const textStyle =
+            distance === 0
+              ? styles.wheelOn
+              : distance === 1
+                ? styles.wheelNear
+                : distance === 2
+                  ? styles.wheelMid
+                  : styles.wheelFar;
           return (
             <Pressable
               key={item}
@@ -253,7 +264,7 @@ export function Wheel({
               onPress={() => onChange(item)}
               style={styles.wheelItem}
             >
-              <Text numberOfLines={1} style={on ? styles.wheelOn : styles.wheelOff}>
+              <Text numberOfLines={1} style={textStyle}>
                 {item}
               </Text>
             </Pressable>
@@ -549,12 +560,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    top: v2Size.wheel * 2,
-    height: v2Size.wheel,
-    backgroundColor: v2Color.fill,
-    borderRadius: 10,
+    top: v2Size.wheel * 2 - 3,
+    height: 36,
+    backgroundColor: '#F2F2F2',
+    borderRadius: 8,
   },
   wheelItem: { height: v2Size.wheel, alignItems: 'center', justifyContent: 'center' },
-  wheelOn: { ...fontStyle('headline', 'bold', v2Color.ink), fontSize: 16, lineHeight: 20 },
-  wheelOff: { ...fontStyle('caption', 'regular', '#C4C4C8'), fontSize: 13, lineHeight: 16 },
+  wheelOn: { ...fontStyle('title', 'semibold', v2Color.ink), fontSize: 20, lineHeight: 24 },
+  wheelNear: { ...fontStyle('headline', 'regular', '#8A8A8A'), fontSize: 17, lineHeight: 21 },
+  wheelMid: { ...fontStyle('label', 'regular', '#8A8A8A'), fontSize: 14, lineHeight: 18 },
+  wheelFar: { ...fontStyle('caption', 'regular', '#8A8A8A'), fontSize: 11, lineHeight: 14 },
 });

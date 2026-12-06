@@ -230,7 +230,12 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           Select a pickup point
         </Text>
         <View style={[styles.sectionRow, { marginTop: 2 }]}>
-          <Text style={[fontStyle('title', 'semibold'), { flex: 1, marginRight: 10 }]}>
+          <Text
+            style={[
+              fontStyle('title', 'semibold'),
+              { flex: 1, marginRight: 10, fontSize: 17, lineHeight: 22 },
+            ]}
+          >
             {pickupTitle(state.pickupLat, state.pickupLng)}
           </Text>
           <Pressable
@@ -324,13 +329,20 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
                 <KekePhoto style={styles.optionKeke} />
               </View>
               <View style={styles.rowCopy}>
-                <Text style={fontStyle('headline', 'semibold')}>{tier.name}</Text>
-                <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
+                <Text style={[fontStyle('headline', 'semibold'), { fontSize: 17, lineHeight: 22 }]}>
+                  {tier.name}
+                </Text>
+                <Text
+                  style={[
+                    fontStyle('caption', 'regular', v2Color.textSecondary),
+                    { fontSize: 13, lineHeight: 17 },
+                  ]}
+                >
                   {tier.detail}
                 </Text>
               </View>
               <View style={styles.optionPrice}>
-                <Text style={fontStyle('price', 'bold')}>
+                <Text style={[fontStyle('price', 'semibold'), { fontSize: 17, lineHeight: 22 }]}>
                   {fareLabel(tierPrice(state, tier.id))}
                 </Text>
                 {tier.badge ? (
@@ -481,7 +493,8 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           />
         </View>
         <LinearGradient
-          colors={[v2Color.bannerStart, v2Color.bannerEnd] as [string, string]}
+          colors={[v2Color.bannerStart, '#FFFFFF', v2Color.bannerEnd] as [string, string, string]}
+          locations={[0, 0.5, 1]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={styles.banner}
@@ -736,12 +749,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
-    marginTop: 12,
+    marginTop: 8,
   },
-  pair: { flexDirection: 'row', gap: 12, marginTop: 14 },
+  pair: { flexDirection: 'row', gap: 12, marginTop: 10 },
   rideCard: {
     flex: 1,
-    minHeight: 96,
+    minHeight: 88,
     backgroundColor: v2Color.bg,
     borderRadius: v2Radius.lg,
     borderWidth: 1,
@@ -752,14 +765,14 @@ const styles = StyleSheet.create({
   },
   laterCard: {
     flex: 1,
-    minHeight: 96,
+    minHeight: 88,
     backgroundColor: v2Color.ink,
     borderRadius: v2Radius.lg,
     padding: 12,
   },
   cardKeke: { position: 'absolute', width: 72, height: 52, right: 2, bottom: 2 },
   sectionRow: {
-    marginTop: 14,
+    marginTop: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -785,13 +798,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   block: { marginTop: 14 },
-  tabPad: { height: 18 },
+  tabPad: { height: 10 },
   footerPad: { paddingHorizontal: v2Space.lg, paddingBottom: v2Space.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: v2Color.line,
   },
@@ -828,7 +841,7 @@ const styles = StyleSheet.create({
     ...({ outlineWidth: 0, outlineStyle: 'none' } as object),
   },
   searchPill: {
-    height: 36,
+    height: 32,
     paddingHorizontal: 14,
     borderRadius: v2Radius.pill,
     backgroundColor: v2Color.fill,
@@ -848,9 +861,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   chooseKicker: {
-    ...fontStyle('caption', 'semibold', v2Color.textSecondary),
-    marginTop: 8,
-    marginBottom: 6,
+    ...fontStyle('body', 'medium', v2Color.ink),
+    fontSize: 15,
+    lineHeight: 20,
+    marginTop: 14,
+    marginBottom: 10,
     textAlign: 'left',
     alignSelf: 'stretch',
   },
@@ -858,26 +873,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: v2Radius.md,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    marginBottom: 2,
+    borderRadius: 18,
+    minHeight: 84,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 12,
   },
   optionOn: {
-    backgroundColor: v2Color.fillStrong,
+    backgroundColor: v2Color.bg,
     borderWidth: 1.5,
     borderColor: v2Color.ink,
+    ...v2Shadow.card,
   },
   optionThumb: {
-    width: 56,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: v2Color.fill,
+    width: 64,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  optionKeke: { width: 48, height: 36 },
+  optionKeke: { width: 60, height: 44 },
   optionPrice: { alignItems: 'flex-end', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: {
@@ -898,9 +913,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   addressPin: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: v2Color.ink,
     alignItems: 'center',
     justifyContent: 'center',
@@ -927,13 +942,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   cashRow: {
-    marginTop: 6,
-    paddingVertical: 10,
+    marginTop: 14,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#F7F7F7',
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: v2Color.line,
   },
   scheduleTitle: { marginTop: 2 },
   scheduleLead: {
@@ -950,27 +966,27 @@ const styles = StyleSheet.create({
   },
   segmentItem: {
     flex: 1,
-    height: 34,
+    height: 42,
     borderRadius: v2Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentOn: { backgroundColor: v2Color.ink },
-  wheels: { flexDirection: 'row', gap: 4, marginTop: 12, position: 'relative' },
+  segmentOn: { backgroundColor: v2Color.ink, ...v2Shadow.float },
+  wheels: { flexDirection: 'row', gap: 4, marginTop: 20, position: 'relative' },
   wheelBand: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: v2Size.wheel * 2,
-    height: v2Size.wheel,
-    backgroundColor: v2Color.fill,
-    borderRadius: 12,
+    top: v2Size.wheel * 2 - 3,
+    height: 36,
+    backgroundColor: '#F2F2F2',
+    borderRadius: 8,
   },
   banner: {
     borderRadius: 16,
-    paddingVertical: 10,
+    paddingVertical: 16,
     paddingHorizontal: 14,
-    marginTop: 14,
+    marginTop: 24,
     alignItems: 'center',
     gap: 2,
   },

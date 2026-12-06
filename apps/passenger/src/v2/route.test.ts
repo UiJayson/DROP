@@ -9,7 +9,7 @@ describe('v2 map and route', () => {
     const style = v2MapStyle();
     expect(style.sources.openmaptiles?.url).toBe('https://tiles.openfreemap.org/planet');
     const land = style.layers.find((layer) => layer.id === 'land');
-    expect(land?.paint?.['background-color']).toBe('#F2F2F0');
+    expect(land?.paint?.['background-color']).toBe('#F4EFE0');
     expect(style.layers.some((layer) => layer.id === 'poi-label')).toBe(true);
     expect(style.layers.some((layer) => layer.id === 'primary')).toBe(true);
     expect(style.layers.some((layer) => layer.id === 'label-minor')).toBe(true);

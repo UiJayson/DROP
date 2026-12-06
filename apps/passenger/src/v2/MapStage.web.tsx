@@ -22,9 +22,9 @@ const homeKekes: KekeSpot[] = [
   { id: 'keke-b', dLat: 0.001, dLng: 0.0011, rot: 140 },
   { id: 'keke-c', dLat: 0.0002, dLng: -0.0019, rot: -30 },
   { id: 'keke-d', dLat: 0.001, dLng: -0.0002, rot: 75 },
-  { id: 'keke-e', dLat: 0.0005, dLng: 0.0018, rot: -110 },
+  { id: 'keke-e', dLat: 0.0005, dLng: 0.0011, rot: -110 },
   { id: 'keke-f', dLat: -0.0006, dLng: -0.0009, rot: 200 },
-  { id: 'keke-g', dLat: -0.0004, dLng: 0.0013, rot: 45 },
+  { id: 'keke-g', dLat: -0.0004, dLng: 0.0008, rot: 45 },
   { id: 'keke-h', dLat: 0.0007, dLng: -0.0022, rot: -160 },
 ];
 
@@ -88,16 +88,18 @@ function element(html: string, label: string): HTMLDivElement {
   return root;
 }
 
-/** Red square origin with a white play mark, matching ZEOVA. */
+/** Red origin disc with a white centre dot and soft halo, matching ZEOVA. */
 function originNode(): HTMLDivElement {
   const root = element(
-    `<div style="width:16px;height:16px;border-radius:3px;background:#E23A2F;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);display:flex;align-items:center;justify-content:center;box-sizing:border-box">
-      <div style="width:0;height:0;border-left:5px solid #fff;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent"></div>
+    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(226,58,47,.25);display:flex;align-items:center;justify-content:center">
+      <div style="width:17px;height:17px;border-radius:50%;background:#E23A2F;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center">
+        <div style="width:6px;height:6px;border-radius:50%;background:#fff"></div>
+      </div>
     </div>`,
     'Pickup',
   );
-  root.style.width = '16px';
-  root.style.height = '16px';
+  root.style.width = '28px';
+  root.style.height = '28px';
   return root;
 }
 
@@ -106,7 +108,7 @@ function destNode(label: string | null): HTMLDivElement {
     ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 system-ui,sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
     : '';
   return element(
-    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:14px;height:14px;border-radius:3px;background:#111;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(17,17,17,.28);box-sizing:border-box"></div></div>`,
+    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:18px;height:18px;border-radius:5px;background:#111;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center"><div style="width:7px;height:7px;border-radius:2px;background:#fff"></div></div></div>`,
     label ? `Destination ${label}` : 'Destination',
   );
 }
@@ -147,15 +149,15 @@ function kekeNode(rot: number): HTMLDivElement {
 function radarNode(): HTMLDivElement {
   ensureRadarCss();
   const root = element(
-    `<div style="position:relative;width:190px;height:190px;pointer-events:none">
-      <div style="position:absolute;inset:0;border-radius:95px;background:rgba(222,126,43,.28);border:2px solid rgba(222,126,43,.6);box-sizing:border-box"></div>
-      <div style="position:absolute;inset:42px;border-radius:53px;background:rgba(222,126,43,.2);border:1.5px solid rgba(222,126,43,.45);box-sizing:border-box"></div>
-      <div style="position:absolute;inset:0;border-radius:95px;border:10px solid rgba(222,126,43,.35);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
+    `<div style="position:relative;width:220px;height:220px;pointer-events:none">
+      <div style="position:absolute;inset:0;border-radius:110px;background:rgba(222,126,43,.34);border:2px solid rgba(222,126,43,.7);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:48px;border-radius:62px;background:rgba(222,126,43,.24);border:1.5px solid rgba(222,126,43,.5);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:0;border-radius:110px;border:10px solid rgba(222,126,43,.35);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
     </div>`,
     'Finding riders nearby',
   );
-  root.style.width = '190px';
-  root.style.height = '190px';
+  root.style.width = '220px';
+  root.style.height = '220px';
   return root;
 }
 
@@ -232,6 +234,7 @@ export function MapStage({
   showRoute,
   showKekes,
   showRadar,
+  dimmed,
   onCenter,
   onRoute,
   mapRef,
@@ -250,9 +253,11 @@ export function MapStage({
   const showRouteRef = useRef(showRoute);
   const showKekesRef = useRef(showKekes);
   const showRadarRef = useRef(showRadar);
+  const dimmedRef = useRef(dimmed);
   const onCenterRef = useRef(onCenter);
   const onRouteRef = useRef(onRoute);
   const fitted = useRef('');
+  const routeLineRef = useRef<[number, number][] | null>(null);
   const destKey = useRef('');
   const [failed, setFailed] = useState(false);
   const [booted, setBooted] = useState(false);
@@ -269,6 +274,7 @@ export function MapStage({
     showRouteRef.current = showRoute;
     showKekesRef.current = showKekes;
     showRadarRef.current = showRadar;
+    dimmedRef.current = dimmed;
     onCenterRef.current = onCenter;
     onRouteRef.current = onRoute;
   });
@@ -488,6 +494,15 @@ export function MapStage({
         right: 56,
       };
     }
+    if (dimmedRef.current) {
+      // Schedule: keep the full route and both markers clear of the sheet.
+      return {
+        top: 72,
+        bottom: Math.max(96, sheetRef.current + 72),
+        left: 56,
+        right: 72,
+      };
+    }
     return {
       top: 88,
       bottom: Math.max(64, sheetRef.current + 40),
@@ -512,17 +527,21 @@ export function MapStage({
       // fill the padded box and no southern spill shows below the route.
       maxLat = maxLat + span * 1.15;
     }
+    const pad = padding();
+    // Browse easeTo leaves persistent camera padding on the transform;
+    // clear it so fitBounds padding is the only inset applied.
+    target.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     target.fitBounds(
       [
         [Math.min(...lngs), minLat],
         [Math.max(...lngs), maxLat],
       ],
       {
-        padding: padding(),
+        padding: pad,
         // Finding: shift the frame down so the route's southern edge sits
         // just above the sheet and the spill lands on the city side.
         offset: showRadarRef.current ? [0, 72] : [0, 0],
-        maxZoom: showRadarRef.current ? 17.1 : 16.2,
+        maxZoom: showRadarRef.current ? 17.1 : dimmedRef.current ? 15.7 : 15.9,
         duration: immediate ? 0 : 500,
       },
     );
@@ -533,9 +552,11 @@ export function MapStage({
     const to = dropoffRef.current;
     const duration = immediate ? 0 : 480;
     if (modeRef.current === 'trip' && to) {
+      // Prefer the fetched road line: its southern loop can run well below
+      // both endpoints, and a two-point fit would push it under the sheet.
       fitLine(
         target,
-        [
+        routeLineRef.current ?? [
           [from.lng, from.lat],
           [to.lng, to.lat],
         ],
@@ -595,10 +616,15 @@ export function MapStage({
     }
     let live = true;
     void drivingRoute(pickup, dropoff).then((result) => {
-      if (!live || !map.current) {
+      // Sheet-height jitter re-runs this effect and would drop the result;
+      // only drop it when the destination actually changed.
+      const current = dropoffRef.current;
+      if (!map.current || !current || current.lat !== dropoff.lat || current.lng !== dropoff.lng) {
         return;
       }
+      void live;
       const line = result.line;
+      routeLineRef.current = line;
       drawLine(
         map.current,
         'v2-route-casing',
@@ -624,8 +650,8 @@ export function MapStage({
             ['line-progress'],
             0,
             '#E23A2F',
-            0.3,
-            '#111111',
+            0.45,
+            '#8A3324',
             1,
             '#111111',
           ],
@@ -636,7 +662,7 @@ export function MapStage({
         true,
       );
       ensureRouteOrder(map.current);
-      fitLine(map.current, line);
+      fitLine(map.current, line, dimmedRef.current);
       onRoute(result.kind);
     });
     return () => {
@@ -668,12 +694,21 @@ export function MapStage({
           map.current?.resize();
         }}
       />
+      {dimmed ? <View pointerEvents="none" style={styles.scrim} /> : null}
       {idle ? <View testID="v2-map-idle" style={styles.idle} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  scrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(17, 17, 17, 0.45)',
+  },
   failed: {
     position: 'absolute',
     top: 0,

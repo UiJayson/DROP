@@ -102,7 +102,7 @@ async function book(page: Page, shots: boolean) {
   // The route fetch + camera fit land after the map's first idle; give the
   // schedule map a beat so its screenshot shows the route, not bare tiles.
   await expect(page.getByRole('img', { name: 'Destination Shoprite Festac' })).toBeVisible();
-  await page.waitForTimeout(2_000);
+  await page.waitForTimeout(4_500);
   await page.getByTestId('v2-when-dropoff').click();
   await page.getByTestId('v2-when-pickup').click();
   await page.getByTestId('v2-hour-10').click({ force: true });

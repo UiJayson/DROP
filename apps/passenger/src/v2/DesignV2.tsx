@@ -120,6 +120,7 @@ function V2Shell() {
             showRoute={showRoute}
             showKekes={showKekes}
             showRadar={showRadar}
+            dimmed={state.route === 'schedule'}
             onCenter={(point) => dispatch({ type: 'setPickup', lat: point.lat, lng: point.lng })}
             onRoute={setRouteKind}
             mapRef={mapRef}
@@ -138,7 +139,12 @@ function V2Shell() {
             </View>
           ) : null}
           {mapped ? (
-            <View style={[styles.zoom, { bottom: sheetHeight + 20 }]}>
+            <View
+              style={[
+                styles.zoom,
+                { bottom: showZoom ? sheetHeight + 20 : sheetHeight - 24 },
+              ]}
+            >
               {showZoom ? (
                 <>
                   <CircleButton
@@ -157,9 +163,16 @@ function V2Shell() {
                   </CircleButton>
                 </>
               ) : null}
-              <CircleButton label="Your location" testID="v2-locate" onPress={() => void locate()}>
-                <LocateIcon />
-              </CircleButton>
+              {state.route !== 'schedule' ? (
+                <CircleButton
+                  label="Your location"
+                  testID="v2-locate"
+                  size={48}
+                  onPress={() => void locate()}
+                >
+                  <LocateIcon />
+                </CircleButton>
+              ) : null}
             </View>
           ) : null}
           {state.route === 'pickup' ? (
@@ -273,9 +286,11 @@ const styles = StyleSheet.create({
   bubbleWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 4 },
   bubble: {
     backgroundColor: v2Color.ink,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderRadius: 17,
+    width: 96,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...v2Shadow.float,
   },
   bubbleText: {
@@ -295,9 +310,9 @@ const styles = StyleSheet.create({
     borderTopColor: v2Color.ink,
   },
   bubblePin: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: v2Color.bg,
     borderWidth: 2,
     borderColor: v2Color.ink,
