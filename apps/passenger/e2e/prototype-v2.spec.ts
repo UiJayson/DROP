@@ -91,17 +91,29 @@ async function book(page: Page, shots: boolean) {
   }
   await waitMap(page);
 
+  // Schedule is destination-first so its map can show the route and both
+  // markers like the ZEOVA frame: pick the place, then set the time.
   await page.getByTestId('v2-schedule').click();
+  await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+  await page.getByTestId('v2-search-input').fill('Shoprite');
+  await page.getByTestId('v2-place-shoprite').click();
   await expect(page.getByTestId('v2-screen-schedule')).toBeVisible();
+  await waitMap(page);
+  // The route fetch + camera fit land after the map's first idle; give the
+  // schedule map a beat so its screenshot shows the route, not bare tiles.
+  await expect(page.getByRole('img', { name: 'Destination Shoprite Festac' })).toBeVisible();
+  await page.waitForTimeout(2_000);
   await page.getByTestId('v2-when-dropoff').click();
   await page.getByTestId('v2-when-pickup').click();
   await page.getByTestId('v2-hour-10').click({ force: true });
   await page.getByTestId('v2-minute-45').click({ force: true });
   await shot(page, 'schedule', shots);
   await page.getByTestId('v2-schedule-next').click();
-  await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+  await expect(page.getByTestId('v2-screen-pickup')).toBeVisible();
   await page.getByTestId('v2-back').click();
   await expect(page.getByTestId('v2-screen-schedule')).toBeVisible();
+  await page.getByTestId('v2-back').click();
+  await expect(page.getByTestId('v2-screen-search')).toBeVisible();
   await page.getByTestId('v2-back').click();
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
 
@@ -171,7 +183,8 @@ async function book(page: Page, shots: boolean) {
   await shot(page, 'finding', shots);
   const seeOffers = page.getByTestId('v2-see-offers');
   if (await seeOffers.isVisible().catch(() => false)) {
-    await seeOffers.click();
+    // Finding can auto-advance to offers; a detached button means it did.
+    await seeOffers.click({ timeout: 5_000 }).catch(() => {});
   }
   await expect(page.getByTestId('v2-screen-offers')).toBeVisible();
   await page.getByTestId('v2-decline-ibrahim').click();

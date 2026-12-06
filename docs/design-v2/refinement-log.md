@@ -139,3 +139,27 @@ Measured `zeova-schedule.png` and `zeova-three-screens.png`.
 - Schedule: wheel rows 24px, selected grey band, tighter handle→title→subtitle→pill→wheel→banner→Next, pill 34px flat black, peach→yellow centred two-line banner.
 - Choose / pickup: tighter Recommended, option rows, stepper, captions, cash row, pickup header and landmark.
 - Unslop: dropped “Sample trip” kicker; PIN and rating honesty cut to one short line; segment shadow removed. Demo hooks (`v2-landmark`, route kind, see-offers) kept.
+
+## Round 6
+
+### Diffs (from AUDIT.md remaining gaps)
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Festac basemap quieter than ZEOVA | Minor street names from z14.5, service roads from z15, POI labels from z14 (more classes: fast food, ATM, pharmacy, fuel, lodging), POI dots from z12.5, buildings from z13.5, denser road-label spacing, suburb names kept to z17.5 |
+| 2 | Route start sat a few pixels off the red origin | `snapRouteEnds` keeps OSRM's snapped road vertices (only exact end duplicates are dropped), so the stroke starts on the exact pickup point and leaves along the road |
+| 3 | Route was a flat black stroke | Route source uses `lineMetrics` with a `line-gradient`: origin red `#E23A2F` at pickup fading to ink `#111111` by 30% of the route |
+| 4 | Finding frame spilled into empty land south of the expressway | Finding bounds extend well north of the route with a downward frame offset; Festac blocks fill the screen and the expressway sits just above the sheet |
+| 5 | Schedule map showed only the puck | Schedule is destination-first: the Schedule card opens search when no place is chosen, then lands on schedule with the route and both markers (ZEOVA frame); confirming continues to pickup |
+| 6 | Home kekes bunched in the short map strip | Fleet spread ~100–250m in mixed directions across the strip and home zoom eased to 15.85; sheet height unchanged, so 360pt controls still fit |
+| 7 | Finding radar was a soft peach wash | Hard-edged orange disc (filled wash, defined rim, inner disc, one pulse ring); origin marker stays on top |
+
+### Scan
+
+Choose / schedule / finding / home / pickup re-shot at 390×844. Route touches the origin marker and fades red to black; schedule shows the route, both markers, and a real 8-minute banner; finding sits on the city side with the disc around the origin; home kekes read as a scattered fleet. Full booking suite green at 360 / 390 / 430 plus the default-route guard; unit tests and typecheck clean.
+
+### Still differs from the references
+
+- Festac minor streets are largely unnamed in OpenStreetMap, so label density is data-bound even with the earlier zooms.
+- Home sheet still covers most of the phone; the map strip is short.
+- DROP keeps three tabs, cash honesty copy, and demo e2e hooks the references don't have.

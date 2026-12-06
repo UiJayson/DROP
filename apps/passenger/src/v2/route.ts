@@ -15,14 +15,17 @@ export function straightLine(from: LngLat, to: LngLat): [number, number][] {
   ];
 }
 
-/** ~12 m in degrees at Lagos latitudes — skip verts that sit under the markers. */
-const NEAR = 0.00011;
-
-function nearPoint(point: [number, number], at: LngLat): boolean {
-  return Math.abs(point[0] - at.lng) < NEAR && Math.abs(point[1] - at.lat) < NEAR;
+function samePoint(point: [number, number], at: LngLat): boolean {
+  return point[0] === at.lng && point[1] === at.lat;
 }
 
-/** Pin the polyline ends to the exact markers so the stroke meets origin/destination. */
+/**
+ * Pin the polyline ends to the exact markers so the stroke starts on the
+ * origin glyph. OSRM's snapped road vertices are kept (dropping the ones
+ * near the markers made the first segment cut across from the pin to a
+ * farther vertex, so the line left the marker a few pixels off the road).
+ * Only exact duplicates of the ends are skipped.
+ */
 export function snapRouteEnds(
   line: [number, number][],
   from: LngLat,
@@ -31,14 +34,15 @@ export function snapRouteEnds(
   if (line.length < 2) {
     return straightLine(from, to);
   }
-  const mid: [number, number][] = [];
+  const snapped: [number, number][] = [[from.lng, from.lat]];
   for (const point of line) {
-    if (nearPoint(point, from) || nearPoint(point, to)) {
+    if (samePoint(point, from) || samePoint(point, to)) {
       continue;
     }
-    mid.push(point);
+    snapped.push(point);
   }
-  return [[from.lng, from.lat], ...mid, [to.lng, to.lat]];
+  snapped.push([to.lng, to.lat]);
+  return snapped;
 }
 
 export function parseOsrm(body: unknown): [number, number][] | null {

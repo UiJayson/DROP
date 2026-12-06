@@ -12,18 +12,20 @@ let workerReady = false;
 type KekeSpot = { id: string; dLat: number; dLng: number; rot: number };
 
 /**
- * Home: tight northern cluster in the short strip above the sheet.
- * Finding: scattered 60–200m out so they never sit on the radar/origin.
+ * Home: fleet scattered across the strip above the sheet, ZEOVA-style —
+ * spread ~150–350m out in mixed directions so they read as separate kekes
+ * on nearby streets, not one bunched cluster.
+ * Finding: scattered 160–240m out so they never sit on the radar/origin.
  */
 const homeKekes: KekeSpot[] = [
-  { id: 'keke-a', dLat: 0.00055, dLng: -0.00055, rot: 18 },
-  { id: 'keke-b', dLat: 0.0009, dLng: 0.00045, rot: 140 },
-  { id: 'keke-c', dLat: 0.00035, dLng: -0.00095, rot: -30 },
-  { id: 'keke-d', dLat: 0.00115, dLng: 0.00005, rot: 75 },
-  { id: 'keke-e', dLat: 0.0007, dLng: 0.00085, rot: -110 },
-  { id: 'keke-f', dLat: 0.00135, dLng: 0.0006, rot: 200 },
-  { id: 'keke-g', dLat: 0.00025, dLng: 0.0011, rot: 45 },
-  { id: 'keke-h', dLat: 0.00095, dLng: -0.00105, rot: -160 },
+  { id: 'keke-a', dLat: 0.0009, dLng: -0.0014, rot: 18 },
+  { id: 'keke-b', dLat: 0.001, dLng: 0.0011, rot: 140 },
+  { id: 'keke-c', dLat: 0.0002, dLng: -0.0019, rot: -30 },
+  { id: 'keke-d', dLat: 0.001, dLng: -0.0002, rot: 75 },
+  { id: 'keke-e', dLat: 0.0005, dLng: 0.0018, rot: -110 },
+  { id: 'keke-f', dLat: -0.0006, dLng: -0.0009, rot: 200 },
+  { id: 'keke-g', dLat: -0.0004, dLng: 0.0013, rot: 45 },
+  { id: 'keke-h', dLat: 0.0007, dLng: -0.0022, rot: -160 },
 ];
 
 /** ~160–240m offsets so icons sit outside the radar wash and apart from each other. */
@@ -138,21 +140,22 @@ function kekeNode(rot: number): HTMLDivElement {
 }
 
 /**
- * Hollow rings so the origin marker and the first metres of the route stay
- * visible (a filled disc was covering them and looked like a route gap).
+ * Hard-edged orange disc like the rideshare reference: a filled wash with a
+ * defined rim, an inner disc, and one expanding pulse ring. The origin
+ * marker is remounted after the radar, so it stays readable on top.
  */
 function radarNode(): HTMLDivElement {
   ensureRadarCss();
   const root = element(
-    `<div style="position:relative;width:160px;height:160px;pointer-events:none">
-      <div style="position:absolute;inset:18px;border-radius:62px;border:22px solid rgba(222,126,43,.26);box-sizing:border-box"></div>
-      <div style="position:absolute;inset:0;border-radius:80px;border:18px solid rgba(222,126,43,.4);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
-      <div style="position:absolute;inset:0;border-radius:80px;border:14px solid rgba(222,126,43,.32);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out 0.9s infinite"></div>
+    `<div style="position:relative;width:190px;height:190px;pointer-events:none">
+      <div style="position:absolute;inset:0;border-radius:95px;background:rgba(222,126,43,.28);border:2px solid rgba(222,126,43,.6);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:42px;border-radius:53px;background:rgba(222,126,43,.2);border:1.5px solid rgba(222,126,43,.45);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:0;border-radius:95px;border:10px solid rgba(222,126,43,.35);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
     </div>`,
     'Finding riders nearby',
   );
-  root.style.width = '160px';
-  root.style.height = '160px';
+  root.style.width = '190px';
+  root.style.height = '190px';
   return root;
 }
 
@@ -178,6 +181,7 @@ function drawLine(
   coordinates: [number, number][],
   paint: Record<string, unknown>,
   beforeId?: string,
+  lineMetrics = false,
 ) {
   const data = lineData(coordinates);
   const existing = target.getSource(id) as { setData?: (value: unknown) => void } | undefined;
@@ -188,7 +192,7 @@ function drawLine(
   if (coordinates.length < 2) {
     return;
   }
-  target.addSource(id, { type: 'geojson', data });
+  target.addSource(id, { type: 'geojson', data, lineMetrics });
   target.addLayer(
     {
       id,
@@ -335,7 +339,7 @@ export function MapStage({
         if (modeRef.current === 'browse') {
           created.easeTo({
             center: [point.lng, point.lat - 0.00028],
-            zoom: Math.max(created.getZoom(), 16.05),
+            zoom: Math.max(created.getZoom(), 15.85),
             padding: {
               top: 24,
               bottom: Math.max(240, sheetRef.current + 8),
@@ -478,8 +482,8 @@ export function MapStage({
     // Finding: heavy bottom pad so the route+radar sit high, cutting empty south.
     if (showRadarRef.current) {
       return {
-        top: 64,
-        bottom: Math.max(140, sheetRef.current + 72),
+        top: 48,
+        bottom: Math.max(140, sheetRef.current + 48),
         left: 40,
         right: 56,
       };
@@ -497,12 +501,16 @@ export function MapStage({
     const lats = line.map((pair) => pair[1]);
     let minLat = Math.min(...lats);
     let maxLat = Math.max(...lats);
-    // Finding: trim empty southern extent so the frame hugs the route + radar.
+    // Finding: frame the city side. Keep the route's southern edge (small
+    // margin only) and extend the bounds well north, so the tall viewport
+    // fills with Festac blocks above the expressway instead of spilling
+    // into the empty land south of it.
     if (showRadarRef.current && maxLat > minLat) {
       const span = maxLat - minLat;
-      minLat = minLat + span * 0.42;
-      // Nudge the north edge up slightly so scattered kekes still fit.
-      maxLat = maxLat + span * 0.06;
+      minLat = minLat - span * 0.02;
+      // Tall enough that height, not width, sets the zoom: the bounds then
+      // fill the padded box and no southern spill shows below the route.
+      maxLat = maxLat + span * 1.15;
     }
     target.fitBounds(
       [
@@ -511,6 +519,9 @@ export function MapStage({
       ],
       {
         padding: padding(),
+        // Finding: shift the frame down so the route's southern edge sits
+        // just above the sheet and the spill lands on the city side.
+        offset: showRadarRef.current ? [0, 72] : [0, 0],
         maxZoom: showRadarRef.current ? 17.1 : 16.2,
         duration: immediate ? 0 : 500,
       },
@@ -541,10 +552,12 @@ export function MapStage({
       });
       return;
     }
-    // Bias slightly south so the rider puck and northern kekes sit in the strip above the sheet.
+    // Bias slightly south so the rider puck and the scattered kekes sit in
+    // the strip above the sheet; a touch wider than street zoom so the
+    // fleet reads spread out like the reference.
     target.easeTo({
       center: [userRef.current.lng, userRef.current.lat - 0.00028],
-      zoom: 16.05,
+      zoom: 15.85,
       padding: {
         top: 24,
         bottom: Math.max(240, sheetRef.current + 8),
@@ -597,11 +610,31 @@ export function MapStage({
         },
         'v2-route',
       );
-      drawLine(map.current, 'v2-route', line, {
-        'line-color': '#111111',
-        'line-width': 4.2,
-        'line-opacity': 1,
-      });
+      drawLine(
+        map.current,
+        'v2-route',
+        line,
+        {
+          'line-color': '#111111',
+          // Fade from the origin red at pickup to ink black, matching the
+          // marker so the stroke reads as starting on it.
+          'line-gradient': [
+            'interpolate',
+            ['linear'],
+            ['line-progress'],
+            0,
+            '#E23A2F',
+            0.3,
+            '#111111',
+            1,
+            '#111111',
+          ],
+          'line-width': 4.2,
+          'line-opacity': 1,
+        },
+        undefined,
+        true,
+      );
       ensureRouteOrder(map.current);
       fitLine(map.current, line);
       onRoute(result.kind);

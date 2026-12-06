@@ -14,6 +14,9 @@ describe('v2 map and route', () => {
     expect(style.layers.some((layer) => layer.id === 'primary')).toBe(true);
     expect(style.layers.some((layer) => layer.id === 'label-minor')).toBe(true);
     expect(style.layers.some((layer) => layer.id === 'building')).toBe(true);
+    // Festac density pass: minor street names and POI labels arrive earlier.
+    expect(style.layers.find((layer) => layer.id === 'label-minor')?.minzoom).toBe(14.5);
+    expect(style.layers.find((layer) => layer.id === 'poi-label')?.minzoom).toBe(14);
     expect(v2Font.family).toBe('Plus Jakarta Sans');
     expect(v2Color.ink).toBe('#111111');
     expect(v2Color.accent).not.toBe('#FFE14A');
@@ -51,6 +54,10 @@ describe('v2 map and route', () => {
     expect(snapped[0]).toEqual([3.28, 6.46]);
     expect(snapped[snapped.length - 1]).toEqual([3.3, 6.47]);
     expect(snapped[0]).not.toEqual([3.281, 6.461]);
+    // The snapped road vertex next to the pickup is kept, so the stroke
+    // leaves the marker along the road instead of cutting across to a
+    // farther vertex.
+    expect(snapped[1]).toEqual([3.281, 6.461]);
     expect(snapped.some((point) => point[0] === 3.29 && point[1] === 6.465)).toBe(true);
   });
 });

@@ -49,6 +49,8 @@ export type V2Sheet = 'none' | 'cash' | 'call' | 'share' | 'services';
 
 export type V2Schedule = {
   active: boolean;
+  /** Schedule card tapped before a destination exists: pick the place first. */
+  pending: boolean;
   when: ScheduleWhen;
   dayIndex: number;
   hour: number;
@@ -156,6 +158,7 @@ export function initialV2State(): V2State {
     tier: 'drop',
     schedule: {
       active: false,
+      pending: false,
       when: 'pickup',
       dayIndex: 0,
       hour: 9,
@@ -324,7 +327,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
         };
       }
       const quote = quoteForPlace(place.id);
-      return push(state, 'pickup', {
+      return push(state, state.schedule.pending ? 'schedule' : 'pickup', {
         placeId: place.id,
         query: place.name,
         offerKobo: quote?.midpointKobo ?? state.offerKobo,
@@ -368,13 +371,21 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       return { ...state, offerKobo: next, fareTouched: true, notice: null };
     }
     case 'openSchedule':
-      return push(state, 'schedule');
+      // ZEOVA's schedule frame shows the route, so the destination comes
+      // first: without a place, open search and land on schedule after it.
+      if (state.placeId) {
+        return push(state, 'schedule');
+      }
+      return push(state, 'search', {
+        schedule: { ...state.schedule, pending: true },
+        query: '',
+      });
     case 'setSchedule':
       return { ...state, schedule: { ...state.schedule, ...action.patch } };
     case 'confirmSchedule':
-      return push(state, 'search', {
-        schedule: { ...state.schedule, active: true },
-        query: '',
+      return push(state, state.placeId ? 'pickup' : 'search', {
+        schedule: { ...state.schedule, active: true, pending: false },
+        query: state.placeId ? state.query : '',
       });
     case 'request':
       if (!state.placeId) {
