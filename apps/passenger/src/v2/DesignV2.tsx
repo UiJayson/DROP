@@ -139,12 +139,7 @@ function V2Shell() {
             </View>
           ) : null}
           {mapped ? (
-            <View
-              style={[
-                styles.zoom,
-                { bottom: showZoom ? sheetHeight + 20 : sheetHeight - 24 },
-              ]}
-            >
+            <View style={[styles.zoom, { bottom: showZoom ? sheetHeight + 20 : sheetHeight - 24 }]}>
               {showZoom ? (
                 <>
                   <CircleButton
