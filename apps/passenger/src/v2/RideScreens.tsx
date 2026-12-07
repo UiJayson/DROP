@@ -337,7 +337,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
             accessibilityLabel="Decrease fare by 50 naira"
             testID="v2-fare-minus"
             onPress={() => dispatch({ type: 'stepFare', direction: -1 })}
-            style={styles.step}
+            style={({ pressed }) => [styles.step, pressed && styles.stepPressed]}
           >
             <Text style={styles.stepGlyph}>−</Text>
           </Pressable>
@@ -349,7 +349,7 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
             accessibilityLabel="Increase fare by 50 naira"
             testID="v2-fare-plus"
             onPress={() => dispatch({ type: 'stepFare', direction: 1 })}
-            style={styles.step}
+            style={({ pressed }) => [styles.step, pressed && styles.stepPressed]}
           >
             <Text style={styles.stepGlyph}>+</Text>
           </Pressable>
@@ -898,20 +898,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addressPinText: { ...fontStyle('caption', 'bold', v2Color.onInk), fontSize: 11, lineHeight: 14 },
+  // Pill number field (coss pattern): one pill, minus/plus in end zones,
+  // fare centered. Same ₦50 steps and testIDs as before.
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 4,
+    height: 56,
+    borderRadius: v2Radius.pill,
+    backgroundColor: v2Color.fill,
+    paddingHorizontal: 4,
   },
   step: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: v2Color.fill,
+    width: 64,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  stepPressed: { backgroundColor: v2Color.fillStrong },
   stepGlyph: { ...fontStyle('title', 'medium'), lineHeight: 28 },
   range: {
     ...fontStyle('caption', 'regular', v2Color.textSecondary),

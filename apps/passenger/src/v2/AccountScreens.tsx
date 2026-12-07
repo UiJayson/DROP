@@ -1,4 +1,5 @@
 import { maskNigerianPhone, passengerProfile, phoneFromNational, riderRequest } from '@drop/shared';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from './api';
@@ -31,6 +32,7 @@ export function WelcomeScreen({ dispatch, bottom }: V2Api) {
 }
 
 export function PhoneScreen({ state, dispatch, bottom }: V2Api) {
+  const [sending, setSending] = useState(false);
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-phone">
       <Text style={fontStyle('title', 'semibold')}>Your number</Text>
@@ -60,15 +62,43 @@ export function PhoneScreen({ state, dispatch, bottom }: V2Api) {
         <PrimaryButton
           label="Continue"
           testID="v2-send-code"
-          onPress={() => dispatch({ type: 'sendCode' })}
+          loading={sending}
+          onPress={() => {
+            setSending(true);
+            setTimeout(() => {
+              dispatch({ type: 'sendCode' });
+              setSending(false);
+            }, 700);
+          }}
         />
       </View>
     </View>
   );
 }
 
+const RESEND_SECONDS = 30;
+
 export function OtpScreen({ state, dispatch, bottom }: V2Api) {
   const phone = phoneFromNational(state.national);
+  const [resendIn, setResendIn] = useState(RESEND_SECONDS);
+  const submitted = useRef('');
+
+  // Auto-submit the moment the sixth digit lands (Liro OTP pattern).
+  useEffect(() => {
+    if (state.otp.length === 6 && submitted.current !== state.otp) {
+      submitted.current = state.otp;
+      const timer = setTimeout(() => dispatch({ type: 'verify' }), 250);
+      return () => clearTimeout(timer);
+    }
+    if (state.otp.length < 6) submitted.current = '';
+  }, [state.otp, dispatch]);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-otp">
       <Text style={fontStyle('title', 'semibold')}>Enter the demo code</Text>
@@ -80,7 +110,7 @@ export function OtpScreen({ state, dispatch, bottom }: V2Api) {
       <View style={styles.otpWrap}>
         <View style={styles.boxes} pointerEvents="none">
           {Array.from({ length: 6 }, (_, index) => (
-            <View key={index} style={styles.box}>
+            <View key={index} style={[styles.box, index === state.otp.length && styles.boxActive]}>
               <Text style={fontStyle('title', 'semibold')}>{state.otp[index] ?? ''}</Text>
             </View>
           ))}
@@ -92,27 +122,37 @@ export function OtpScreen({ state, dispatch, bottom }: V2Api) {
           onChangeText={(value) => dispatch({ type: 'editOtp', value })}
           keyboardType="number-pad"
           inputMode="numeric"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
           maxLength={6}
           style={styles.otp}
         />
       </View>
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ disabled: resendIn > 0 }}
         testID="v2-resend"
-        onPress={() =>
+        disabled={resendIn > 0}
+        onPress={() => {
+          setResendIn(RESEND_SECONDS);
           dispatch({
             type: 'notice',
             message: `No text is sent. The demo code is still ${DEMO_OTP}.`,
-          })
-        }
+          });
+        }}
       >
-        <Text style={fontStyle('label', 'semibold')}>Resend</Text>
+        <Text
+          style={fontStyle('label', 'semibold', resendIn > 0 ? v2Color.textTertiary : v2Color.text)}
+        >
+          {resendIn > 0 ? `Resend in 0:${String(resendIn).padStart(2, '0')}` : 'Resend'}
+        </Text>
       </Pressable>
       <View style={styles.grow} />
       <View style={{ paddingBottom: bottom }}>
         <PrimaryButton
           label="Verify"
           testID="v2-verify"
+          loading={state.otp.length === 6}
           onPress={() => dispatch({ type: 'verify' })}
         />
       </View>
@@ -315,6 +355,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
+  boxActive: { borderColor: v2Color.text, borderWidth: 1.5 },
   box: {
     flex: 1,
     height: 56,

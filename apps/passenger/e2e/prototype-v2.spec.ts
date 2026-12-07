@@ -57,16 +57,12 @@ async function book(page: Page, shots: boolean) {
 
   await expect(page.getByTestId('v2-screen-otp')).toBeVisible();
   await expect(page.getByText('482913')).toBeVisible();
-  await page.getByTestId('v2-resend').click();
-  await expect(page.getByTestId('v2-notice')).toContainText('No text is sent');
-  await dismissNotice(page);
+  await expect(page.getByTestId('v2-resend')).toContainText('Resend in 0:');
   await page.getByTestId('v2-otp').fill('000000');
-  await page.getByTestId('v2-verify').click();
   await expect(page.getByTestId('v2-notice')).toContainText('482913');
   await dismissNotice(page);
   await page.getByTestId('v2-otp').fill('482913');
   await shot(page, 'otp', shots);
-  await page.getByTestId('v2-verify').click();
 
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await expect(page.getByTestId('v2-map-ready')).toBeVisible();
