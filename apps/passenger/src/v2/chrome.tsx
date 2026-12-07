@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -77,7 +77,7 @@ export function PrimaryButton({
 // platform spinner styling.
 function Spinner() {
   const ticks = Array.from({ length: 12 }, (_, index) => index);
-  const spin = useRef(new Animated.Value(0)).current;
+  const [spin] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(
       Animated.timing(spin, {
@@ -169,55 +169,65 @@ export function Sheet({
   footer?: ReactNode;
 }) {
   const natural = useRef(0);
-  const heightAnim = useRef(new Animated.Value(0)).current;
+  const [heightAnim] = useState(() => new Animated.Value(0));
   const [snapped, setSnapped] = useState<number | null>(null);
   const dragStart = useRef(0);
-
-  const springTo = (fraction: number) => {
-    if (!natural.current) return;
-    setSnapped(fraction);
-    Animated.spring(heightAnim, {
-      toValue: natural.current * fraction,
-      useNativeDriver: false,
-      friction: 9,
-      tension: 70,
-    }).start();
-  };
-
-  const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
-      onMoveShouldSetPanResponderCapture: (_event, gesture) => Math.abs(gesture.dy) > 4,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        dragStart.current = natural.current * (snappedRef.current ?? 1);
-      },
-      onPanResponderMove: (_event, gesture) => {
-        if (!natural.current) return;
-        const next = Math.max(
-          natural.current * SHEET_SNAPS[0],
-          Math.min(natural.current, dragStart.current - gesture.dy),
-        );
-        heightAnim.setValue(next);
-      },
-      onPanResponderRelease: (_event, gesture) => {
-        if (!natural.current) return;
-        const current = dragStart.current - gesture.dy;
-        const fraction = current / natural.current;
-        // Velocity dismiss/expand: a firm flick wins over position.
-        if (gesture.vy > 0.6) return springTo(SHEET_SNAPS[0]);
-        if (gesture.vy < -0.6) return springTo(1);
-        const nearest = SHEET_SNAPS.reduce((best, snap) =>
-          Math.abs(snap - fraction) < Math.abs(best - fraction) ? snap : best,
-        );
-        springTo(nearest);
-      },
-    }),
-  ).current;
   const snappedRef = useRef<number | null>(null);
-  snappedRef.current = snapped;
+
+  useEffect(() => {
+    snappedRef.current = snapped;
+  }, [snapped]);
+
+  const springTo = useCallback(
+    (fraction: number) => {
+      if (!natural.current) return;
+      setSnapped(fraction);
+      Animated.spring(heightAnim, {
+        toValue: natural.current * fraction,
+        useNativeDriver: false,
+        friction: 9,
+        tension: 70,
+      }).start();
+    },
+    [heightAnim],
+  );
+
+  const [pan, setPan] = useState<ReturnType<typeof PanResponder.create> | null>(null);
+
+  useEffect(() => {
+    setPan(
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
+        onMoveShouldSetPanResponderCapture: (_event, gesture) => Math.abs(gesture.dy) > 4,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          dragStart.current = natural.current * (snappedRef.current ?? 1);
+        },
+        onPanResponderMove: (_event, gesture) => {
+          if (!natural.current) return;
+          const next = Math.max(
+            natural.current * SHEET_SNAPS[0],
+            Math.min(natural.current, dragStart.current - gesture.dy),
+          );
+          heightAnim.setValue(next);
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (!natural.current) return;
+          const current = dragStart.current - gesture.dy;
+          const fraction = current / natural.current;
+          // Velocity dismiss/expand: a firm flick wins over position.
+          if (gesture.vy > 0.6) return springTo(SHEET_SNAPS[0]);
+          if (gesture.vy < -0.6) return springTo(1);
+          const nearest = SHEET_SNAPS.reduce((best, snap) =>
+            Math.abs(snap - fraction) < Math.abs(best - fraction) ? snap : best,
+          );
+          springTo(nearest);
+        },
+      }),
+    );
+  }, [springTo, heightAnim]);
 
   return (
     <Animated.View
@@ -233,7 +243,7 @@ export function Sheet({
       }}
       style={[styles.sheet, snapped !== null && { height: heightAnim }]}
     >
-      <View style={styles.handleZone} {...pan.panHandlers}>
+      <View style={styles.handleZone} {...(pan?.panHandlers ?? {})}>
         <View style={styles.handle} />
       </View>
       <ScrollView
