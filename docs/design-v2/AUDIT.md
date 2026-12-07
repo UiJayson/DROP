@@ -33,7 +33,7 @@ Two families, used together, not mixed into a third look:
 
 Palette: white base, black primary buttons, one restrained orange accent `#DE7E2B`. No DROP yellow in the chrome (`#FFE14A` stays off). Yellow may appear only inside the keke photograph, because that is the vehicle.
 
-Type: **Plus Jakarta Sans** via `v2Font.family` in `apps/passenger/src/v2/tokens.ts`. The live app still uses Bricolage Grotesque + Geist Mono; those files were not changed. Reverting the prototype font is a one-token change.
+Type: **Bricolage Grotesque** via `v2Font.family` in `apps/passenger/src/v2/tokens.ts` (Round 8; earlier rounds used Plus Jakarta Sans). One family across every screen, heading, paragraph, button, nav item, input and label, matching the live app's voice. The type scale lives in `v2Type`; no screen sets its own family.
 
 Map: MapLibre + OpenFreeMap, styled warm and light like ZEOVA (not a pale-blue consumer map). Routes come from public OSRM and should follow the streets. Fallback is a straight line only if routing fails.
 
@@ -134,7 +134,7 @@ Continue the DROP design v2 prototype on branch cursor/design-v2-prototype-45f5 
 
 Read docs/design-v2/AUDIT.md first, then docs/design-v2/analysis.md, docs/design-v2/refinement-log.md, and apps/passenger/src/v2/tokens.ts. Reference images are in docs/design-v2/reference/. The prototype lives in apps/passenger/src/v2/ and only shows at ?prototype=v2 — do not touch production screens or @drop/ui-tokens.
 
-Replicate the ZEOVA and Ride Sharing Booking App frames closely, not “inspired by”. White base, black buttons, one orange accent (#DE7E2B). Font is Plus Jakarta Sans (v2Font.family). Map is MapLibre + OpenFreeMap; routes use public OSRM.
+Replicate the ZEOVA and Ride Sharing Booking App frames closely, not “inspired by”. White base, black buttons, one orange accent (#DE7E2B). Font is Bricolage Grotesque (v2Font.family). Map is MapLibre + OpenFreeMap; routes use public OSRM.
 
 Fix, in one focused pass:
 1) start the route line exactly on the red pickup marker,

@@ -1,17 +1,19 @@
 /**
  * Design v2 tokens. Production tokens in @drop/ui-tokens stay untouched.
  *
- * Font: one family, Plus Jakarta Sans. The reference UI is a quiet geometric
- * grotesque. Bricolage Grotesque (the live app) is a quirkier display face and
- * does not match that voice. Weights below are files of this one family.
- * fontWeight stays normal so the browser does not synthesize a second bold.
+ * Font: one family, Bricolage Grotesque — the same voice as the live app, so
+ * the prototype and production read as one product. Every screen, heading,
+ * paragraph, button, nav item, input and label resolves through v2Font and
+ * v2Type; no screen sets its own family. Weights below are files of this one
+ * family. fontWeight stays normal so the browser does not synthesize a
+ * second bold.
  */
 export const v2Font = {
-  family: 'Plus Jakarta Sans',
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
+  family: 'Bricolage Grotesque',
+  regular: 'BricolageGrotesque_400Regular',
+  medium: 'BricolageGrotesque_500Medium',
+  semibold: 'BricolageGrotesque_600SemiBold',
+  bold: 'BricolageGrotesque_700Bold',
 } as const;
 
 /** Sampled from the references. Accent is the rideshare orange, not keke yellow. */
@@ -20,8 +22,8 @@ export const v2Color = {
   bg: '#FFFFFF',
   ink: '#111111',
   text: '#1A1A1A',
-  textSecondary: '#8D8D93',
-  textTertiary: '#B0B0B5',
+  textSecondary: '#6E6E73',
+  textTertiary: '#9A9AA0',
   fill: '#F6F6F7',
   fillStrong: '#EFEFF1',
   line: '#E7E7EA',
@@ -69,14 +71,16 @@ export const v2Size = {
   sheet: 28,
 } as const;
 
+/** One scale for Bricolage Grotesque: its wider cut needs gentler tracking
+ * than a neutral grotesque, and a touch more leading at reading sizes. */
 export const v2Type = {
-  display: { fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
-  title: { fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
-  headline: { fontSize: 16, lineHeight: 22, letterSpacing: -0.2 },
-  body: { fontSize: 15, lineHeight: 22, letterSpacing: 0 },
-  label: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
-  price: { fontSize: 18, lineHeight: 24, letterSpacing: -0.3 },
+  display: { fontSize: 34, lineHeight: 40, letterSpacing: -0.4 },
+  title: { fontSize: 20, lineHeight: 26, letterSpacing: -0.15 },
+  headline: { fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
+  body: { fontSize: 15, lineHeight: 23, letterSpacing: 0 },
+  label: { fontSize: 13, lineHeight: 19, letterSpacing: 0 },
+  caption: { fontSize: 12, lineHeight: 17, letterSpacing: 0.1 },
+  price: { fontSize: 18, lineHeight: 24, letterSpacing: -0.15 },
   button: { fontSize: 16, lineHeight: 20, letterSpacing: 0 },
 } as const;
 

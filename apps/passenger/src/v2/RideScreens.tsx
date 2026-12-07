@@ -65,7 +65,7 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           style={styles.search}
         >
           <SearchIcon />
-          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>Where to?</Text>
+          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>Search a place</Text>
         </Pressable>
         <View style={styles.pair}>
           <Pressable
@@ -86,29 +86,6 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           >
             <Text style={fontStyle('caption', 'medium', 'rgba(255,255,255,0.7)')}>Later</Text>
             <Text style={fontStyle('headline', 'semibold', v2Color.onInk)}>Schedule</Text>
-          </Pressable>
-        </View>
-        <View style={styles.sectionRow}>
-          <Text style={fontStyle('label', 'semibold')}>Services</Text>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-services"
-            onPress={() => dispatch({ type: 'sheet', sheet: 'services' })}
-          >
-            <Text style={fontStyle('label', 'medium', v2Color.textSecondary)}>See all</Text>
-          </Pressable>
-        </View>
-        <View style={styles.chips}>
-          <View style={[styles.chip, styles.chipActive]}>
-            <Text style={fontStyle('label', 'semibold')}>Keke</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-cash"
-            onPress={() => dispatch({ type: 'sheet', sheet: 'cash' })}
-            style={styles.chip}
-          >
-            <Text style={fontStyle('label', 'medium')}>Cash</Text>
           </Pressable>
         </View>
         <Text style={[fontStyle('label', 'semibold'), styles.block]}>Recent</Text>
@@ -169,7 +146,7 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
                 testID="v2-search-input"
                 value={state.query}
                 onChangeText={(query) => dispatch({ type: 'search', query })}
-                placeholder="Where to?"
+                placeholder="Search a place in Festac"
                 placeholderTextColor={v2Color.textTertiary}
                 style={styles.input}
               />

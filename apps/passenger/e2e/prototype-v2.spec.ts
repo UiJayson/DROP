@@ -117,14 +117,6 @@ async function book(page: Page, shots: boolean) {
   await page.getByTestId('v2-back').click();
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
 
-  await page.getByTestId('v2-services').click();
-  await expect(page.getByTestId('v2-modal')).toBeVisible();
-  await page.getByTestId('v2-sheet-close').click();
-  await page.getByTestId('v2-cash').click();
-  await expect(page.getByText('does not charge a card')).toBeVisible();
-  await page.getByTestId('v2-sheet-close').click();
-  await expect(page.getByTestId('v2-modal')).toHaveCount(0);
-
   await page.getByTestId('v2-where').click();
   await expect(page.getByTestId('v2-screen-search')).toBeVisible();
   await page.getByTestId('v2-search-input').fill('bridge');

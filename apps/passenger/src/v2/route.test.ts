@@ -17,7 +17,7 @@ describe('v2 map and route', () => {
     // Festac density pass: minor street names and POI labels arrive earlier.
     expect(style.layers.find((layer) => layer.id === 'label-minor')?.minzoom).toBe(14.5);
     expect(style.layers.find((layer) => layer.id === 'poi-label')?.minzoom).toBe(14);
-    expect(v2Font.family).toBe('Plus Jakarta Sans');
+    expect(v2Font.family).toBe('Bricolage Grotesque');
     expect(v2Color.ink).toBe('#111111');
     expect(v2Color.accent).not.toBe('#FFE14A');
   });

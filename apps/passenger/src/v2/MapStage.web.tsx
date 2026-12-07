@@ -105,7 +105,7 @@ function originNode(): HTMLDivElement {
 
 function destNode(label: string | null): HTMLDivElement {
   const chip = label
-    ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 system-ui,sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
+    ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 'BricolageGrotesque_600SemiBold','Bricolage Grotesque',sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
     : '';
   return element(
     `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:18px;height:18px;border-radius:5px;background:#111;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center"><div style="width:7px;height:7px;border-radius:2px;background:#fff"></div></div></div>`,

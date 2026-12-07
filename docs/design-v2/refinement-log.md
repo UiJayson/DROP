@@ -193,3 +193,24 @@ Choose / schedule / finding / home / pickup re-shot at 390×844. Schedule reads 
 - Festac minor streets remain largely unnamed in OpenStreetMap; density is data-bound.
 - ZEOVA's schedule hides the destination under the sheet; DROP keeps the full route visible (audit requirement).
 - DROP keeps three tabs, cash honesty copy, ₦50 stepper, landmark field, and demo hooks.
+
+## Round 8
+
+### Typography: Bricolage Grotesque throughout
+
+One family across the whole build — every screen, heading, paragraph, button, nav item, input and label resolves through `v2Font`/`v2Type`, matching the live app's voice. `@expo-google-fonts/bricolage-grotesque` replaces the Plus Jakarta Sans dependency; the destination map chip uses the same family. Scale tuned for Bricolage's wider cut: gentler tracking (display −0.4, title −0.15, headline −0.1) and a touch more leading at reading sizes (body 23, label 19, caption 17). Hierarchy verified at 360/390/430.
+
+### Unslop pass
+
+Audited through the repo's apple-design skill lenses (accessibility, craft, content) — no Unslop skill is installed in this environment. Findings fixed:
+
+- Secondary text `#8D8D93` failed 4.5:1 at reading sizes → `#6E6E73`; tertiary `#B0B0B5` → `#9A9AA0`.
+- Home "Services" section promised a super-app DROP isn't (keke-only): section, "See all", and Keke/Cash chips removed; Recent follows the Ride/Schedule cards and the map strip grows. Cash honesty remains on the choose cash row.
+- "Where to?" appeared twice (title + search field): field now reads "Search a place"; search placeholder "Search a place in Festac".
+- Welcome route squiggle sat mostly hidden behind the keke, leaving stray orange fragments at the edges: removed; the keke and the orange "Lagos," carry the screen.
+
+Kept deliberately: honesty copy ("Sample riders. Not live."), the route-kind line (demo hook + routing honesty), raw pickup coordinates (demo hook), three tabs, ₦50 stepper, landmark field.
+
+### Scan
+
+All screens re-shot at 390×844; Bricolage reads consistently from welcome display type to tab labels. Full booking suite green at 360 / 390 / 430 plus the default-route guard; unit tests 20/20; typecheck clean.

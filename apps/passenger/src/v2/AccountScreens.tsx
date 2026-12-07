@@ -1,6 +1,5 @@
 import { maskNigerianPhone, passengerProfile, phoneFromNational, riderRequest } from '@drop/shared';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { V2Api } from './api';
 import { KekePhoto, PrimaryButton, TabBar, fontStyle } from './chrome';
@@ -17,18 +16,6 @@ export function WelcomeScreen({ dispatch, bottom }: V2Api) {
         A keke in Festac. You set the fare. You pay the rider in cash.
       </Text>
       <View style={styles.hero}>
-        <Svg width={280} height={120} viewBox="0 0 280 120" style={styles.routeSvg}>
-          <Path
-            d="M28 88 C 70 28, 120 28, 160 58 C 200 88, 230 78, 252 42"
-            stroke={v2Color.accent}
-            strokeWidth={3.5}
-            fill="none"
-            strokeLinecap="round"
-          />
-          <Circle cx={28} cy={88} r={7} fill={v2Color.accent} />
-          <Circle cx={252} cy={42} r={8} fill={v2Color.ink} />
-          <Path d="M249 39 L256 42 L249 45 Z" fill={v2Color.onInk} />
-        </Svg>
         <KekePhoto style={styles.heroKeke} />
       </View>
       <View style={{ paddingBottom: bottom }}>
@@ -291,7 +278,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   accentWord: { color: v2Color.accent },
-  routeSvg: { position: 'absolute', top: '38%' },
   heroKeke: { width: 260, height: 200 },
   phoneRow: { flexDirection: 'row', gap: 8 },
   prefix: {
