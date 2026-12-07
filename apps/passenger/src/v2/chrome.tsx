@@ -1,6 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
   Image,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,26 +41,78 @@ export function PrimaryButton({
   onPress,
   testID,
   orb = false,
+  loading = false,
 }: {
   label: string;
   onPress: () => void;
   testID: string;
   orb?: boolean;
+  loading?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: loading, busy: loading }}
       testID={testID}
+      disabled={loading}
       onPress={onPress}
-      style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.primary,
+        pressed && styles.pressed,
+        loading && styles.primaryLoading,
+      ]}
     >
+      {loading ? <Spinner /> : null}
       <Text style={[styles.primaryText, orb && styles.primaryOrbLabel]}>{label}</Text>
-      {orb ? (
+      {orb && !loading ? (
         <View style={styles.orb}>
           <Chevron color={v2Color.onInk} />
         </View>
       ) : null}
     </Pressable>
+  );
+}
+
+// Fading-tick ring (Geist spinner pattern), drawn with SVG so it needs no
+// platform spinner styling.
+function Spinner() {
+  const ticks = Array.from({ length: 12 }, (_, index) => index);
+  const [spin] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 900,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <Animated.View style={[styles.spinner, { transform: [{ rotate }] }]} testID="v2-spinner">
+      <Svg width={18} height={18} viewBox="0 0 18 18">
+        {ticks.map((index) => {
+          const angle = (index * 30 * Math.PI) / 180;
+          const x1 = 9 + 5.5 * Math.cos(angle);
+          const y1 = 9 + 5.5 * Math.sin(angle);
+          const x2 = 9 + 8 * Math.cos(angle);
+          const y2 = 9 + 8 * Math.sin(angle);
+          return (
+            <Path
+              key={index}
+              d={`M${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)}`}
+              stroke={v2Color.onInk}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              opacity={0.25 + (index / 12) * 0.75}
+            />
+          );
+        })}
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -94,6 +149,14 @@ export function CircleButton({
   );
 }
 
+// Snap points as fractions of the sheet's natural height (Wensity Drawer /
+// shadcn Drawer pattern): peek keeps the footer CTA visible while the map
+// stays tappable above; full is the resting state. Peek is 0.59, not 0.45:
+// measured on the home sheet, 0.45 left only a 23px sliver of the
+// Ride/Schedule cards above the tab bar (0.50 still clipped them by 37px);
+// 0.59 clears the cards with a 14px gap and keeps the map dominant.
+const SHEET_SNAPS = [0.59, 1] as const;
+
 export function Sheet({
   children,
   onLayout,
@@ -105,14 +168,84 @@ export function Sheet({
   testID: string;
   footer?: ReactNode;
 }) {
+  const natural = useRef(0);
+  const [heightAnim] = useState(() => new Animated.Value(0));
+  const [snapped, setSnapped] = useState<number | null>(null);
+  const dragStart = useRef(0);
+  const snappedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    snappedRef.current = snapped;
+  }, [snapped]);
+
+  const springTo = useCallback(
+    (fraction: number) => {
+      if (!natural.current) return;
+      setSnapped(fraction);
+      Animated.spring(heightAnim, {
+        toValue: natural.current * fraction,
+        useNativeDriver: false,
+        friction: 9,
+        tension: 70,
+      }).start();
+    },
+    [heightAnim],
+  );
+
+  const [pan, setPan] = useState<ReturnType<typeof PanResponder.create> | null>(null);
+
+  useEffect(() => {
+    setPan(
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
+        onMoveShouldSetPanResponderCapture: (_event, gesture) => Math.abs(gesture.dy) > 4,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          dragStart.current = natural.current * (snappedRef.current ?? 1);
+        },
+        onPanResponderMove: (_event, gesture) => {
+          if (!natural.current) return;
+          const next = Math.max(
+            natural.current * SHEET_SNAPS[0],
+            Math.min(natural.current, dragStart.current - gesture.dy),
+          );
+          heightAnim.setValue(next);
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          if (!natural.current) return;
+          const current = dragStart.current - gesture.dy;
+          const fraction = current / natural.current;
+          // Velocity dismiss/expand: a firm flick wins over position.
+          if (gesture.vy > 0.6) return springTo(SHEET_SNAPS[0]);
+          if (gesture.vy < -0.6) return springTo(1);
+          const nearest = SHEET_SNAPS.reduce((best, snap) =>
+            Math.abs(snap - fraction) < Math.abs(best - fraction) ? snap : best,
+          );
+          springTo(nearest);
+        },
+      }),
+    );
+  }, [springTo, heightAnim]);
+
   return (
-    <View
+    <Animated.View
       pointerEvents="auto"
       testID={testID}
-      onLayout={(event) => onLayout?.(event.nativeEvent.layout.height)}
-      style={styles.sheet}
+      onLayout={(event) => {
+        const height = event.nativeEvent.layout.height;
+        if (snapped === null) {
+          natural.current = height;
+          heightAnim.setValue(height);
+        }
+        onLayout?.(height);
+      }}
+      style={[styles.sheet, snapped !== null && { height: heightAnim }]}
     >
-      <View style={styles.handle} />
+      <View style={styles.handleZone} {...(pan?.panHandlers ?? {})}>
+        <View style={styles.handle} />
+      </View>
       <ScrollView
         style={styles.sheetScroll}
         keyboardShouldPersistTaps="handled"
@@ -122,7 +255,7 @@ export function Sheet({
         {children}
       </ScrollView>
       {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -224,10 +357,23 @@ export function Wheel({
 }) {
   const ref = useRef<ScrollViewInstance>(null);
   const index = Math.max(0, items.indexOf(value));
+  // Live index follows the drag so the perspective type tracks the finger;
+  // the committed value settles on momentum end (Wheel Picker pattern).
+  const [liveIndex, setLiveIndex] = useState(index);
+  const dragging = useRef(false);
 
   useEffect(() => {
+    if (!dragging.current) setLiveIndex(index);
     ref.current?.scrollTo({ y: index * v2Size.wheel, animated: false });
   }, [index]);
+
+  const settle = (offsetY: number) => {
+    const next = Math.round(offsetY / v2Size.wheel);
+    const clamped = Math.max(0, Math.min(items.length - 1, next));
+    setLiveIndex(clamped);
+    const item = items[clamped];
+    if (item && item !== value) onChange(item);
+  };
 
   return (
     <View style={styles.wheel}>
@@ -238,17 +384,26 @@ export function Wheel({
         showsVerticalScrollIndicator={false}
         snapToInterval={v2Size.wheel}
         decelerationRate="fast"
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingVertical: v2Size.wheel * 2 }}
-        onMomentumScrollEnd={(event) => {
+        onScrollBeginDrag={() => {
+          dragging.current = true;
+        }}
+        onScroll={(event) => {
           const next = Math.round(event.nativeEvent.contentOffset.y / v2Size.wheel);
-          const item = items[Math.max(0, Math.min(items.length - 1, next))];
-          if (item && item !== value) {
-            onChange(item);
-          }
+          setLiveIndex(Math.max(0, Math.min(items.length - 1, next)));
+        }}
+        onScrollEndDrag={(event) => {
+          dragging.current = false;
+          settle(event.nativeEvent.contentOffset.y);
+        }}
+        onMomentumScrollEnd={(event) => {
+          dragging.current = false;
+          settle(event.nativeEvent.contentOffset.y);
         }}
       >
         {items.map((item, itemIndex) => {
-          const distance = Math.abs(itemIndex - index);
+          const distance = Math.abs(itemIndex - liveIndex);
           const textStyle =
             distance === 0
               ? styles.wheelOn
@@ -455,6 +610,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryOrbLabel: { textAlign: 'left', marginLeft: 4 },
+  primaryLoading: { opacity: 0.75 },
+  spinner: { marginRight: 10 },
   orb: {
     width: 40,
     height: 40,
@@ -485,14 +642,20 @@ const styles = StyleSheet.create({
     ...v2Shadow.sheet,
   },
   sheetScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  handleZone: {
+    paddingTop: 8,
+    paddingBottom: 6,
+    alignItems: 'center',
+    userSelect: 'none',
+    // @ts-expect-error web-only: keep the browser from hijacking the drag
+    touchAction: 'none',
+  },
   handle: {
     alignSelf: 'center',
     width: 36,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#C8C8CC',
-    marginTop: 8,
-    marginBottom: 6,
   },
   sheetBody: {
     paddingHorizontal: v2Space.lg,
