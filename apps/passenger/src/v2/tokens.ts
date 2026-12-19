@@ -1,5 +1,7 @@
+import { brand } from '@drop/ui-tokens';
+
 /**
- * Unified passenger tokens. Rider/Admin token consolidation stays in Phase 5.
+ * Unified passenger tokens. Colour values come from the shared brand set.
  *
  * Font: one family, Bricolage Grotesque — the same voice as the live app, so
  * the prototype and production read as one product. Every screen, heading,
@@ -21,26 +23,26 @@ export const v2Font = {
  * restrained supporting accent. High contrast for outdoor reading.
  */
 export const v2Color = {
-  canvas: '#F4F4F5',
-  bg: '#FFFFFF',
-  ink: '#0A0A0A',
-  text: '#111111',
-  textSecondary: '#5C5C63',
-  textTertiary: '#8A8A90',
-  fill: '#F4F4F5',
-  fillStrong: '#E8E8EA',
-  line: '#E4E4E7',
-  accent: '#1D4ED8',
-  accentSoft: '#E8F0FE',
-  origin: '#0A0A0A',
-  route: '#1D4ED8',
+  canvas: brand.canvas,
+  bg: brand.bg,
+  ink: brand.ink,
+  text: brand.text,
+  textSecondary: brand.textSecondary,
+  textTertiary: brand.textTertiary,
+  fill: brand.fill,
+  fillStrong: brand.fillStrong,
+  line: brand.line,
+  accent: brand.accent,
+  accentSoft: brand.accentSoft,
+  origin: brand.origin,
+  route: brand.route,
   bannerStart: '#F4F7FB',
   bannerEnd: '#FFFFFF',
-  success: '#1E8E4E',
-  danger: '#D92D20',
-  onInk: '#FFFFFF',
-  halo: 'rgba(29, 78, 216, 0.18)',
-  shadow: 'rgba(10, 10, 10, 0.10)',
+  success: brand.success,
+  danger: brand.danger,
+  onInk: brand.onInk,
+  halo: brand.halo,
+  shadow: brand.shadow,
 } as const;
 
 /** 4pt grid. Page inset is 20, tightened to 16 under 360 in the shell. */

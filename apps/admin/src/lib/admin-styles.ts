@@ -1,15 +1,16 @@
+import { brand } from '@drop/ui-tokens';
 import type { CSSProperties } from 'react';
 
 export const adminColors = {
-  bg: '#FFFFFF',
-  canvas: '#F4F4F5',
-  ink: '#0A0A0A',
-  text: '#111111',
-  muted: '#5C5C63',
-  line: '#E4E4E7',
-  accent: '#1D4ED8',
-  danger: '#D92D20',
-  success: '#1E8E4E',
+  bg: brand.bg,
+  canvas: brand.canvas,
+  ink: brand.ink,
+  text: brand.text,
+  muted: brand.textSecondary,
+  line: brand.line,
+  accent: brand.accent,
+  danger: brand.danger,
+  success: brand.success,
 } as const;
 
 export const adminStyles: Record<string, CSSProperties> = {

@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 set search_path = extensions, public;
 
-select plan(42);
+select plan(43);
 
 select is(
   public._geohash(57.64911, 10.40744, 7),
@@ -165,7 +165,23 @@ select throws_ok(
       (select lng from m3_points where name = 'pickup'),
       (select lat from m3_points where name = 'drop800'),
       (select lng from m3_points where name = 'drop800'),
-      100
+      2000
+    )$$,
+  '42501',
+  'permission denied for function cache_road_distance',
+  'an authenticated client cannot write a cached road distance'
+);
+
+reset role;
+
+select throws_ok(
+  $$select public.cache_trusted_road_distance(
+      (select lat from m3_points where name = 'pickup'),
+      (select lng from m3_points where name = 'pickup'),
+      (select lat from m3_points where name = 'drop800'),
+      (select lng from m3_points where name = 'drop800'),
+      100,
+      'google'
     )$$,
   '23514',
   'That road distance does not match these places.',
@@ -173,15 +189,24 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$select public.cache_road_distance(
+  $$select public.cache_trusted_road_distance(
       (select lat from m3_points where name = 'pickup'),
       (select lng from m3_points where name = 'pickup'),
       (select lat from m3_points where name = 'drop800'),
       (select lng from m3_points where name = 'drop800'),
-      2000
+      2000,
+      'google'
     )$$,
-  'a plausible Google road distance can be cached'
+  'a plausible provider road distance can be cached by the server'
 );
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+set local role authenticated;
 
 insert into m3_state (k, v)
 select 'cached', public.fare_quote(p.lat, p.lng, d.lat, d.lng)

@@ -1,6 +1,6 @@
 import type { MutableRefObject } from 'react';
 
-import type { LngLat } from './route';
+import type { LngLat, RoadRouteRequester } from './route';
 
 export type V2MapMode = 'browse' | 'pickup' | 'trip';
 
@@ -25,4 +25,5 @@ export type V2MapProps = {
   onCenter: (point: LngLat) => void;
   onRoute: (kind: 'road' | 'straight' | 'none') => void;
   mapRef: MutableRefObject<V2MapHandle | null>;
+  requestRoadRoute?: RoadRouteRequester;
 };

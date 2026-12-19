@@ -70,24 +70,14 @@ export async function fareQuote(
   );
 }
 
+/** Clients cannot write route_cache. The routing proxy stores trusted distances. */
 export async function cacheRoadDistance(
-  client: DropSupabase,
-  pickup: LatLng,
-  dropoff: LatLng,
-  distanceM: number,
+  _client: DropSupabase,
+  _pickup: LatLng,
+  _dropoff: LatLng,
+  _distanceM: number,
 ): Promise<void> {
-  const from = roundLatLng(pickup);
-  const to = roundLatLng(dropoff);
-  const { error } = await client.rpc('cache_road_distance', {
-    p_pickup_lat: from.lat,
-    p_pickup_lng: from.lng,
-    p_dropoff_lat: to.lat,
-    p_dropoff_lng: to.lng,
-    p_distance_m: distanceM,
-  });
-  if (error) {
-    throw new Error(error.message);
-  }
+  throw new Error('Road distances are cached by the server.');
 }
 
 export async function createRideRequest(

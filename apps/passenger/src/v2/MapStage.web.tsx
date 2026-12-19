@@ -88,11 +88,11 @@ function element(html: string, label: string): HTMLDivElement {
   return root;
 }
 
-/** Red origin disc with a white centre dot and soft halo, matching ZEOVA. */
+/** Ink origin disc with a white centre dot and a restrained blue halo. */
 function originNode(): HTMLDivElement {
   const root = element(
-    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(226,58,47,.25);display:flex;align-items:center;justify-content:center">
-      <div style="width:17px;height:17px;border-radius:50%;background:#E23A2F;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center">
+    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(29,78,216,.22);display:flex;align-items:center;justify-content:center">
+      <div style="width:17px;height:17px;border-radius:50%;background:#0A0A0A;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center">
         <div style="width:6px;height:6px;border-radius:50%;background:#fff"></div>
       </div>
     </div>`,
@@ -142,17 +142,17 @@ function kekeNode(rot: number): HTMLDivElement {
 }
 
 /**
- * Hard-edged orange disc like the rideshare reference: a filled wash with a
- * defined rim, an inner disc, and one expanding pulse ring. The origin
- * marker is remounted after the radar, so it stays readable on top.
+ * Restrained blue radar: a filled wash with a defined rim, an inner disc,
+ * and one expanding pulse ring. The origin marker is remounted after the
+ * radar, so it stays readable on top.
  */
 function radarNode(): HTMLDivElement {
   ensureRadarCss();
   const root = element(
     `<div style="position:relative;width:220px;height:220px;pointer-events:none">
-      <div style="position:absolute;inset:0;border-radius:110px;background:rgba(222,126,43,.34);border:2px solid rgba(222,126,43,.7);box-sizing:border-box"></div>
-      <div style="position:absolute;inset:48px;border-radius:62px;background:rgba(222,126,43,.24);border:1.5px solid rgba(222,126,43,.5);box-sizing:border-box"></div>
-      <div style="position:absolute;inset:0;border-radius:110px;border:10px solid rgba(222,126,43,.35);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
+      <div style="position:absolute;inset:0;border-radius:110px;background:rgba(29,78,216,.22);border:2px solid rgba(29,78,216,.55);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:48px;border-radius:62px;background:rgba(29,78,216,.16);border:1.5px solid rgba(29,78,216,.4);box-sizing:border-box"></div>
+      <div style="position:absolute;inset:0;border-radius:110px;border:10px solid rgba(29,78,216,.28);box-sizing:border-box;animation:v2RadarPulse 1.8s ease-out infinite"></div>
     </div>`,
     'Finding riders nearby',
   );
@@ -238,6 +238,7 @@ export function MapStage({
   onCenter,
   onRoute,
   mapRef,
+  requestRoadRoute,
 }: V2MapProps) {
   const host = useRef<HTMLElement | null>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -256,6 +257,7 @@ export function MapStage({
   const dimmedRef = useRef(dimmed);
   const onCenterRef = useRef(onCenter);
   const onRouteRef = useRef(onRoute);
+  const requestRoadRouteRef = useRef(requestRoadRoute);
   const fitted = useRef('');
   const routeLineRef = useRef<[number, number][] | null>(null);
   const destKey = useRef('');
@@ -277,6 +279,7 @@ export function MapStage({
     dimmedRef.current = dimmed;
     onCenterRef.current = onCenter;
     onRouteRef.current = onRoute;
+    requestRoadRouteRef.current = requestRoadRoute;
   });
 
   useEffect(() => {
@@ -615,7 +618,7 @@ export function MapStage({
       return undefined;
     }
     let live = true;
-    void drivingRoute(pickup, dropoff).then((result) => {
+    void drivingRoute(pickup, dropoff, requestRoadRouteRef.current).then((result) => {
       // Sheet-height jitter re-runs this effect and would drop the result;
       // only drop it when the destination actually changed.
       const current = dropoffRef.current;
@@ -649,9 +652,9 @@ export function MapStage({
             ['linear'],
             ['line-progress'],
             0,
-            '#E23A2F',
+            '#1D4ED8',
             0.45,
-            '#8A3324',
+            '#1E3A8A',
             1,
             '#111111',
           ],

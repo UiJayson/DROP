@@ -32,6 +32,7 @@ export { readGoogleMapsKey, readPublicSupabase } from './config';
 export type { SupabasePublicConfig } from './config';
 export { edgeFunctionNames } from './functions';
 export type { EdgeFunctionName } from './functions';
+export { requestRoadRoute } from './routing';
 export {
   googlePlaceDetail,
   googlePlaceSuggestions,

@@ -468,6 +468,13 @@ function LiveShell() {
             }
             onRoute={setRouteKind}
             mapRef={mapRef}
+            requestRoadRoute={async (from, to) => {
+              const result = await booking.requestRoadRoute(
+                { lat: from.lat, lng: from.lng },
+                { lat: to.lat, lng: to.lng },
+              );
+              return result;
+            }}
           />
         ) : null}
         <View style={styles.overlay} pointerEvents="box-none">

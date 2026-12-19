@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "dev": "expo start --port 8082",
+    "dev": "node ../../scripts/sync-map-assets.mjs && expo start --port 8082",
     "android": "expo start --android --port 8082",
     "ios": "expo start --ios --port 8082",
     "lint": "expo lint",
