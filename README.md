@@ -39,6 +39,8 @@ pnpm --filter @drop/admin dev
 
 Then open [http://localhost:3000](http://localhost:3000). You should see a black page and a sample rider waiting for review. The buttons on that sample do not save anything. A real list appears after the Supabase URL and anon key are filled in, and after an admin signs in with their phone.
 
+Current remediation status lives in [`DROP-IMPLEMENTATION-PROGRESS.md`](./DROP-IMPLEMENTATION-PROGRESS.md). Go-live order, migrations, Edge Functions, and owner decisions are in [`docs/remediation/release-readiness.md`](./docs/remediation/release-readiness.md). Historical audits in `audit.md` and `docs/design-v2/AUDIT.md` are archived snapshots.
+
 The phone apps:
 
 ```bash
@@ -118,7 +120,7 @@ pnpm typecheck
 pnpm test
 ```
 
-`pnpm test` checks the fare maths and the colours. `pnpm db:apply` checks the database. You need Docker running for the database check.
+`pnpm test` runs the unit and integration suites. `pnpm format:check` checks formatting. `pnpm --filter @drop/passenger export:web` builds the passenger website. `pnpm --filter @drop/admin build` builds Admin. `pnpm db:apply` applies migrations and SQL suites `01`–`10`. You need Docker running for the database check.
 
 ## What is in this folder
 
@@ -126,17 +128,15 @@ pnpm test
 - `apps/rider` — rider phone app
 - `apps/admin` — admin website (Next.js)
 - `packages/shared` — shared types and fare rules (money is stored in kobo, where ₦1 = 100 kobo)
-- `packages/ui-tokens` — colours and type sizes (black `#0A0A0B`, Keke Yellow `#FFC629`)
+- `packages/ui-tokens` — shared black, white, and restrained blue brand tokens
 - `packages/api-client` — phone sign-in, and the booking calls (fare, request, offer, select)
 - `supabase` — database migrations, sample data, and the privacy tests
 - `docs` — the product and design notes
 
-## What is not built yet
+## What still needs an owner decision
 
-After a passenger accepts an offer, both apps follow the live trip: the passenger sees a 4-digit boarding PIN, the rider enters it before the trip can start, and the locked cash fare is recorded when the rider finishes. The map uses Google Maps when `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is set. With no key, the apps show a drawn preview and say it is not a live street map. If the rider’s phone has no GPS, they can send an explicit test location. That test pin is labelled as a test and is not treated as a real GPS fix.
+Live passenger booking, trip safety, account, rider earnings, and Admin operations are in the Phase 1–6 branches. They are not on `main` until the stacked pull requests are reviewed and merged.
 
-The live trip migration is `supabase/migrations/20261106120000_m4_live_trip.sql`. Apply it after the earlier migrations, on the database on your computer or on a Supabase project you created for practice. Do not apply it to a database that already has real riders or passengers, and do not re-apply the older files if they are already there. Text-message sign-in is unchanged.
+Still blocked on the owner: a real NIN vendor, a Nigerian SMS provider, a routing provider, the Ikeja vs Festac launch zone, and the canonical Admin Vercel project. See `docs/remediation/release-readiness.md`.
 
-Ratings, a share link, trip history, and a live NIN company are not in this slice. A live SMS provider and a Google Maps key are still optional. See `docs/06-signup-and-nin.md`.
-
-Do not apply the database files to a Supabase project that already has real riders or passengers. Use the database on your computer, or a Supabase project you created for practice.
+Do not apply the database files to a Supabase project that already has real riders or passengers. Use the database on your computer, or a staging project. Apply hosted migrations only after review, first on staging, then on `drop-practice`.

@@ -7,11 +7,12 @@ import {
   signedDocumentUrl,
   type DropSupabase,
 } from '@drop/api-client';
-import { ninApprovalAllowed, reviewReasonError, type NinVerificationStatus } from '@drop/shared';
+import { type NinVerificationStatus } from '@drop/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import { adminStyles } from '../lib/admin-styles';
+import { kycApproveBlocker, kycRejectBlocker } from '../lib/kyc-review';
 import { createAdminBrowserClient } from '../lib/supabase/client';
 import { AdminShell } from './AdminShell';
 
@@ -68,7 +69,7 @@ function SampleQueue() {
           setNote('Sample only. Emeka was not approved in a database.');
         }}
         onReject={(id, reason) => {
-          const problem = reviewReasonError(reason);
+          const problem = kycRejectBlocker(reason);
           if (problem) {
             setNote(problem);
             return;
@@ -128,7 +129,7 @@ function LiveQueue({ client }: { client: DropSupabase }) {
             .finally(() => setBusy(false));
         }}
         onManualReview={(id, reason) => {
-          const problem = reviewReasonError(reason);
+          const problem = kycRejectBlocker(reason);
           if (problem) {
             setActionError(problem);
             return;
@@ -148,7 +149,7 @@ function LiveQueue({ client }: { client: DropSupabase }) {
             .finally(() => setBusy(false));
         }}
         onReject={(id, reason) => {
-          const problem = reviewReasonError(reason);
+          const problem = kycRejectBlocker(reason);
           if (problem) {
             setActionError(problem);
             return;
@@ -185,7 +186,7 @@ function Queue({
   return (
     <ul style={adminStyles.list}>
       {riders.map((rider) => {
-        const canApprove = ninApprovalAllowed(rider.ninVerificationStatus);
+        const canApprove = kycApproveBlocker(rider.ninVerificationStatus) == null;
         return (
           <li key={rider.id} style={adminStyles.card}>
             <h2 style={adminStyles.h2}>{rider.fullName}</h2>

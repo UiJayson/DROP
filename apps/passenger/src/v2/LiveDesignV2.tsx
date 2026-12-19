@@ -25,6 +25,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { useAccount } from '../account';
 import { useBooking } from '../booking';
+import { liveTripActionState } from '../live-trip-actions';
 import { readDeviceFix } from '../map/location';
 import { PassengerSession } from '../session';
 import { RiderScreen } from './AccountScreens';
@@ -287,6 +288,13 @@ function LiveShell() {
         return;
       }
     }
+    const tripActions = liveTripActionState({
+      status: booking.trip?.status ?? null,
+      pinLocked: booking.trip?.pinLocked ?? false,
+      riderPhone: booking.trip?.riderPhone ?? null,
+      alreadyRated: booking.trip?.alreadyRated ?? false,
+      supportPhone: readSupportPhone(process.env.EXPO_PUBLIC_DROP_SUPPORT_PHONE),
+    });
     if (action.type === 'paid') {
       if (booking.trip?.status !== 'completed') {
         dispatch({
@@ -300,7 +308,7 @@ function LiveShell() {
     }
     if (action.type === 'finish') {
       const tripId = booking.trip?.tripId;
-      if (tripId && state.stars >= 1 && !booking.trip?.alreadyRated) {
+      if (tripId && state.stars >= 1 && tripActions.canRate) {
         try {
           const client = account?.client;
           if (!client) {
@@ -348,7 +356,7 @@ function LiveShell() {
     if (action.type === 'sheet' && action.sheet === 'share') {
       const tripId = booking.trip?.tripId;
       const client = account?.client;
-      if (!tripId || !client) {
+      if (!tripId || !client || !tripActions.canShare) {
         dispatch({ type: 'notice', message: 'A live trip is required to share.' });
         return;
       }

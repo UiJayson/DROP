@@ -1,5 +1,7 @@
 # DROP UI audit — design v2
 
+> **Archived design history (6 Dec 2026).** This file is kept for the Design v2 handoff. It is not the current product status. Read [`DROP-IMPLEMENTATION-PROGRESS.md`](../../DROP-IMPLEMENTATION-PROGRESS.md). The labelled demo remains at `?prototype=v2`. The default live passenger route is the unified app.
+
 **6 Dec 2026, Africa/Lagos (WAT).** Handoff so Fuso (Grok Build) or Cursor can continue the UI work without re-discovering the state of the project.
 
 Source of truth: branch `cursor/design-v2-prototype-45f5`, [PR #17](https://github.com/UiJayson/DROP/pull/17) (open, **not merged**). This audit was written against head `359b256d416c635e97d24e95480b6f2cd046827c`.

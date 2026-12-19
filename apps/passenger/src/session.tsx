@@ -27,6 +27,7 @@ import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { AccountProvider } from './account';
 import { BookingProvider } from './booking';
 import { DemoApp } from './demo/DemoApp';
+import { passengerSessionView } from './session-gate';
 import { LiveNameScreen, LiveOtpScreen, LivePhoneScreen } from './v2/LiveAuth';
 
 const previewScreens = ['phone', 'code', 'name', 'app'] as const;
@@ -116,7 +117,18 @@ export function PassengerSession({
     await signOutDrop(supabase);
   }
 
-  if (!supabase && unified) {
+  const view = passengerSessionView({
+    configured: Boolean(supabase),
+    unified,
+    preview,
+    localPreview,
+    ready,
+    signedIn: Boolean(user),
+    profile,
+    signInError: Boolean(signIn.error),
+  });
+
+  if (view === 'live-keys-missing') {
     return (
       <StatusMessage
         testID="screen-live-keys"
@@ -126,8 +138,7 @@ export function PassengerSession({
     );
   }
 
-  const showPreview = !supabase && (preview === 'app' || localPreview === 'app');
-  if (showPreview) {
+  if (view === 'preview-app') {
     return (
       <AccountProvider
         value={{ phoneMask: '+234 80 ••• ••00', signOut: () => setLocalPreview(null) }}
@@ -138,7 +149,7 @@ export function PassengerSession({
   }
 
   if (!supabase) {
-    if (preview === 'name' || localPreview === 'name') {
+    if (view === 'preview-name') {
       return (
         <NameSignIn
           name={name}
@@ -155,7 +166,7 @@ export function PassengerSession({
         />
       );
     }
-    if (preview === 'code') {
+    if (view === 'preview-code') {
       return (
         <CodeSignIn
           phoneE164="+2348012345678"
@@ -185,7 +196,7 @@ export function PassengerSession({
         />
       );
     }
-    if (preview === 'phone') {
+    if (view === 'preview-phone') {
       return (
         <PhoneSignIn
           audience="Passenger"
@@ -213,7 +224,7 @@ export function PassengerSession({
     return <DemoApp />;
   }
 
-  if (!ready || (user && !profile && !signIn.error)) {
+  if (view === 'loading') {
     return (
       <StatusMessage
         testID="screen-loading"
@@ -223,7 +234,7 @@ export function PassengerSession({
     );
   }
 
-  if (!user) {
+  if (view === 'sign-in' && supabase) {
     const phone = phoneFromNational(signIn.national);
     if (unified && signIn.step === 'code' && phone) {
       return (
@@ -386,7 +397,7 @@ export function PassengerSession({
     );
   }
 
-  if (!profile) {
+  if (view === 'account-error' || !profile || !supabase || !user) {
     return (
       <StatusMessage
         testID="screen-account-error"
@@ -398,7 +409,7 @@ export function PassengerSession({
     );
   }
 
-  if (profile.status === 'suspended') {
+  if (view === 'suspended') {
     return (
       <StatusMessage
         testID="screen-suspended"
@@ -410,7 +421,7 @@ export function PassengerSession({
     );
   }
 
-  if (needsProfileName(profile.fullName) && unified) {
+  if (view === 'needs-name' && unified) {
     return (
       <LiveNameScreen
         name={name}
@@ -443,7 +454,7 @@ export function PassengerSession({
     );
   }
 
-  if (needsProfileName(profile.fullName)) {
+  if (view === 'needs-name') {
     return (
       <NameSignIn
         name={name}

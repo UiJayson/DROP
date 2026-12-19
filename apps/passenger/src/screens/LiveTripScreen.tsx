@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBooking } from '../booking';
 import { layout } from '../layout';
+import { liveTripActionState } from '../live-trip-actions';
 import { usePassenger } from '../passenger-context';
 
 const reasons = ['Changed my mind', 'Rider is late', 'Wrong pickup'];
@@ -40,7 +41,14 @@ export function LivePassengerTrip() {
     trip == null ||
     (trip.paymentMethod === 'cash' && trip.paymentAmountKobo === trip.agreedFareKobo);
   const status = trip?.status ?? 'assigned';
-  const showPin = status === 'assigned' || status === 'arrived';
+  const actions = liveTripActionState({
+    status: trip?.status ?? null,
+    pinLocked: trip?.pinLocked ?? false,
+    riderPhone: trip?.riderPhone ?? null,
+    alreadyRated: trip?.alreadyRated ?? false,
+    supportPhone: null,
+  });
+  const showPin = actions.showPin;
   const started = status === 'in_progress';
 
   const finish = () => {
@@ -100,7 +108,7 @@ export function LivePassengerTrip() {
               <Text style={layout.footnote}>Check the plate, then tell them this PIN.</Text>
             </View>
           ) : null}
-          {trip?.pinLocked ? (
+          {actions.pinLocked ? (
             <Notice message="The rider entered the wrong PIN too many times. Contact DROP support. The trip stays open." />
           ) : null}
           {status === 'in_progress' ? (

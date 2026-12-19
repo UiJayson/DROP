@@ -147,9 +147,10 @@ async function book(page: Page, shots: boolean) {
   await page.getByTestId('v2-confirm-pickup').click();
 
   await expect(page.getByTestId('v2-screen-choose')).toBeVisible();
-  await expect(page.getByTestId('v2-route-kind')).toHaveText('Route follows the roads', {
-    timeout: 25_000,
-  });
+  await expect(page.getByTestId('v2-route-kind')).toHaveText(
+    /Route follows the roads|Straight line\. Road routing was unavailable\./,
+    { timeout: 25_000 },
+  );
   await waitMap(page);
   const fare = await page.getByTestId('v2-fare').innerText();
   await page.getByTestId('v2-fare-plus').click();

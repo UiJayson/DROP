@@ -33,7 +33,8 @@ import {
   type ServiceZoneConfig,
 } from '@drop/shared';
 
-import { SAMPLE_PICKUP_MESSAGE, canRequestPickup, type PickupSource } from './pickup';
+import { bookingRequestBlocker } from './booking-gate';
+import { canRequestPickup, type PickupSource } from './pickup';
 import {
   createContext,
   useContext,
@@ -493,17 +494,18 @@ export function BookingProvider({
         }
       },
       requestDrop: async (offerKobo, note) => {
+        const zoneIssue = point ? tripZoneProblem(pickup, point, zones) : null;
+        const blocker = bookingRequestBlocker({
+          hasDestination: Boolean(point && destination),
+          pickupSource,
+          zoneIssue,
+        });
+        if (blocker) {
+          setError(blocker);
+          return false;
+        }
         if (!point || !destination) {
           setError('Choose a destination first.');
-          return false;
-        }
-        if (!canRequestPickup(pickupSource)) {
-          setError(SAMPLE_PICKUP_MESSAGE);
-          return false;
-        }
-        const zoneIssue = tripZoneProblem(pickup, point, zones);
-        if (zoneIssue) {
-          setError(zoneIssue);
           return false;
         }
         setBusy(true);
