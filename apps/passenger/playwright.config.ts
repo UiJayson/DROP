@@ -9,7 +9,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     permissions: ['geolocation'],
-    geolocation: { latitude: 6.4652, longitude: 3.2798 },
+    geolocation: { latitude: 6.614, longitude: 3.342 },
     launchOptions: {
       args: ['--use-gl=angle', '--use-angle=swiftshader'],
     },

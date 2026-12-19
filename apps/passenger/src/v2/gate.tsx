@@ -3,8 +3,8 @@ import { View } from 'react-native';
 
 export { isDesignV2 } from './flag';
 
-export function DesignV2Gate() {
-  const [Screen, setScreen] = useState<ComponentType | null>(null);
+export function DesignV2Gate({ demo = true }: { demo?: boolean }) {
+  const [Screen, setScreen] = useState<ComponentType<{ demo?: boolean }> | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -19,7 +19,7 @@ export function DesignV2Gate() {
   }, []);
 
   if (!Screen) {
-    return <View style={{ flex: 1, backgroundColor: '#F2F2F3' }} />;
+    return <View style={{ flex: 1, backgroundColor: '#F4F4F5' }} />;
   }
-  return <Screen />;
+  return <Screen demo={demo} />;
 }

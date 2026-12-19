@@ -1,16 +1,16 @@
 import {
   FARE_STEP_KOBO,
   KEKE_SPEED_MPS,
-  buildOffers,
-  defaultQuote,
+  canonicalPickup,
+  canonicalPlaceById,
   digitsOnly,
-  earlierTrips,
+  estimateRoadM,
   formatNaira,
   phoneFromNational,
-  pickup,
-  placeById,
-  quoteForPlace,
+  quoteFare,
+  festacFareRule,
   type EarningTrip,
+  type Place,
   type PrototypeOffer,
 } from '@drop/shared';
 
@@ -123,7 +123,8 @@ export type V2Action =
   | { type: 'openRider' }
   | { type: 'setRiderOnline'; online: boolean }
   | { type: 'setPassengers'; count: number }
-  | { type: 'setUser'; lat: number; lng: number; located: boolean };
+  | { type: 'setUser'; lat: number; lng: number; located: boolean }
+  | { type: 'hydrate'; patch: Partial<V2State> };
 
 const mapRoutes: readonly V2Route[] = [
   'home',
@@ -148,12 +149,12 @@ export function initialV2State(): V2State {
     otp: '',
     query: '',
     placeId: null,
-    pickupLat: pickup.lat,
-    pickupLng: pickup.lng,
-    userLat: pickup.lat - 0.0016,
-    userLng: pickup.lng - 0.0011,
-    landmark: pickup.note,
-    offerKobo: defaultQuote().midpointKobo,
+    pickupLat: canonicalPickup.lat,
+    pickupLng: canonicalPickup.lng,
+    userLat: canonicalPickup.lat - 0.0016,
+    userLng: canonicalPickup.lng - 0.0011,
+    landmark: canonicalPickup.note,
+    offerKobo: defaultCanonicalQuote().midpointKobo,
     fareTouched: false,
     tier: 'drop',
     schedule: {
@@ -171,7 +172,15 @@ export function initialV2State(): V2State {
     tripPhase: 'arriving',
     stars: 0,
     tags: [],
-    past: [...earlierTrips],
+    past: [
+      { id: 't1', route: 'Demo · Ikeja → Computer Village', fareKobo: 70_000, when: 'Demo 7:40' },
+      {
+        id: 't2',
+        route: 'Demo · Allen Avenue → Ikeja City Mall',
+        fareKobo: 50_000,
+        when: 'Demo 9:05',
+      },
+    ],
     notice: null,
     sheet: 'none',
     riderOnline: true,
@@ -190,22 +199,73 @@ function push(state: V2State, route: V2Route, patch: Partial<V2State> = {}): V2S
   };
 }
 
+export function quoteForCanonicalPlace(id: string) {
+  const place = canonicalPlaceById(id);
+  if (!place || place.restricted) {
+    return undefined;
+  }
+  return quoteFare(estimateRoadM(canonicalPickup, place), festacFareRule);
+}
+
+export function defaultCanonicalQuote() {
+  const quote = quoteForCanonicalPlace('ikeja-mall');
+  if (!quote) {
+    throw new Error('canonical Ikeja place is missing a fare quote');
+  }
+  return quote;
+}
+
 export function activeQuote(state: V2State) {
   if (!state.placeId) {
     return null;
   }
-  return quoteForPlace(state.placeId) ?? null;
+  return quoteForCanonicalPlace(state.placeId) ?? null;
+}
+
+export function demoOffers(offerKobo: number): PrototypeOffer[] {
+  return [
+    {
+      id: 'adaeze',
+      name: 'Sample rider A',
+      rating: 4.92,
+      rides: 12,
+      plate: 'DEMO-001',
+      colour: 'Yellow',
+      etaMin: 3,
+      dropoffMin: 0,
+      seats: 0,
+      amountKobo: offerKobo,
+      kind: 'accept',
+    },
+    {
+      id: 'chinedu',
+      name: 'Sample rider B',
+      rating: 4.81,
+      rides: 8,
+      plate: 'DEMO-002',
+      colour: 'Yellow',
+      etaMin: 6,
+      dropoffMin: 4,
+      seats: 2,
+      amountKobo: offerKobo + 20_000,
+      kind: 'counter',
+    },
+  ];
 }
 
 export function visibleOffers(state: V2State): PrototypeOffer[] {
-  return buildOffers(state.offerKobo).filter((offer) => !state.hiddenOfferIds.includes(offer.id));
+  return demoOffers(state.offerKobo).filter((offer) => !state.hiddenOfferIds.includes(offer.id));
 }
 
 export function selectedOffer(state: V2State): PrototypeOffer | undefined {
   if (!state.offerId) {
     return undefined;
   }
-  return buildOffers(state.offerKobo).find((offer) => offer.id === state.offerId);
+  return demoOffers(state.offerKobo).find((offer) => offer.id === state.offerId);
+}
+
+export function placeFromCatalog(id: string | null): Place | undefined {
+  return id ? canonicalPlaceById(id) : undefined;
 }
 
 export function tierPrice(state: V2State, tier: TierId): number {
@@ -270,6 +330,8 @@ export function fareLabel(kobo: number): string {
 
 export function v2Reducer(state: V2State, action: V2Action): V2State {
   switch (action.type) {
+    case 'hydrate':
+      return { ...state, ...action.patch };
     case 'notice':
       return { ...state, notice: action.message };
     case 'sheet':
@@ -316,17 +378,17 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     case 'search':
       return { ...state, query: action.query };
     case 'pickPlace': {
-      const place = placeById(action.id);
+      const place = canonicalPlaceById(action.id);
       if (!place) {
         return state;
       }
       if (place.restricted) {
         return {
           ...state,
-          notice: 'Keke does not run to that point. Pick somewhere in Festac.',
+          notice: 'Keke does not run to that point. Pick somewhere in the Ikeja service area.',
         };
       }
-      const quote = quoteForPlace(place.id);
+      const quote = quoteForCanonicalPlace(place.id);
       return push(state, state.schedule.pending ? 'schedule' : 'pickup', {
         placeId: place.id,
         query: place.name,
@@ -360,7 +422,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     }
     case 'stepFare': {
       const quote = activeQuote(state);
-      const minKobo = quote?.minKobo ?? defaultQuote().minKobo;
+      const minKobo = quote?.minKobo ?? defaultCanonicalQuote().minKobo;
       const next = state.offerKobo + action.direction * FARE_STEP_KOBO;
       if (next < minKobo) {
         return {
@@ -398,7 +460,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       }
       return push(state, 'offers');
     case 'acceptOffer': {
-      const offer = buildOffers(state.offerKobo).find((item) => item.id === action.id);
+      const offer = demoOffers(state.offerKobo).find((item) => item.id === action.id);
       if (!offer || state.hiddenOfferIds.includes(offer.id)) {
         return state;
       }
@@ -412,7 +474,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       const hiddenOfferIds = state.hiddenOfferIds.includes(action.id)
         ? state.hiddenOfferIds
         : [...state.hiddenOfferIds, action.id];
-      const anyLeft = buildOffers(state.offerKobo).some(
+      const anyLeft = demoOffers(state.offerKobo).some(
         (offer) => !hiddenOfferIds.includes(offer.id),
       );
       return {
@@ -453,10 +515,10 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       if (state.stars < 1) {
         return { ...state, notice: 'Choose a star first. This rating is not saved.' };
       }
-      const place = state.placeId ? placeById(state.placeId) : undefined;
+      const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
       const trip: EarningTrip = {
         id: `sample-${state.past.length + 1}`,
-        route: `${pickup.area} → ${place?.name ?? 'Destination'}`,
+        route: `${canonicalPickup.area} → ${place?.name ?? 'Destination'}`,
         fareKobo: state.agreedKobo ?? state.offerKobo,
         when: 'Now',
       };
@@ -484,7 +546,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
         userLng: action.lng,
         notice: action.located
           ? null
-          : 'This browser did not share a Lagos location. Showing the Festac sample point.',
+          : 'This browser did not share a Lagos location. Showing the Ikeja sample point.',
       };
     default:
       return state;

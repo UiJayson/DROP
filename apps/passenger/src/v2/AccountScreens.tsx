@@ -7,14 +7,15 @@ import { KekePhoto, PrimaryButton, TabBar, fontStyle } from './chrome';
 import { DEMO_NOTE, DEMO_OTP, fareLabel } from './flow';
 import { v2Color, v2Radius, v2Size, v2Space } from './tokens';
 
-export function WelcomeScreen({ dispatch, bottom }: V2Api) {
+export function WelcomeScreen({ dispatch, bottom, mode, pickupArea }: V2Api) {
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-welcome">
       <Text style={fontStyle('display', 'bold')}>
         <Text style={styles.accentWord}>Lagos</Text>,{'\n'}one tap away
       </Text>
       <Text style={styles.lead}>
-        A keke in Festac. You set the fare. You pay the rider in cash.
+        A keke in {pickupArea}. You set the fare. You pay the rider in cash.
+        {mode === 'demo' ? ' This is a demo.' : ''}
       </Text>
       <View style={styles.hero}>
         <KekePhoto style={styles.heroKeke} />
@@ -31,13 +32,15 @@ export function WelcomeScreen({ dispatch, bottom }: V2Api) {
   );
 }
 
-export function PhoneScreen({ state, dispatch, bottom }: V2Api) {
+export function PhoneScreen({ state, dispatch, bottom, mode }: V2Api) {
   const [sending, setSending] = useState(false);
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-phone">
       <Text style={fontStyle('title', 'semibold')}>Your number</Text>
       <Text style={styles.lead}>
-        Nigerian mobile. This demo does not send a text. The next screen shows the code.
+        {mode === 'demo'
+          ? 'Nigerian mobile. This demo does not send a text. The next screen shows the code.'
+          : 'Nigerian mobile. We will text a 6-digit code.'}
       </Text>
       <Text style={styles.label}>Mobile number</Text>
       <View style={styles.phoneRow}>
@@ -160,12 +163,16 @@ export function OtpScreen({ state, dispatch, bottom }: V2Api) {
   );
 }
 
-export function TripsScreen({ state, dispatch, bottom }: V2Api) {
+export function TripsScreen({ state, dispatch, bottom, mode }: V2Api) {
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-trips">
       <Text style={fontStyle('title', 'semibold')}>Trips</Text>
-      <Text style={styles.lead}>Sample rides. Not a receipt and not your history.</Text>
-      {state.past.map((trip) => (
+      <Text style={styles.lead}>
+        {mode === 'demo'
+          ? 'Sample rides. Not a receipt and not your history.'
+          : 'Live trip history is not on this screen yet. Completed rides stay on your account.'}
+      </Text>
+      {(mode === 'demo' ? state.past : []).map((trip) => (
         <View key={trip.id} style={styles.tripRow} testID={`v2-trip-${trip.id}`}>
           <View style={styles.grow}>
             <Text style={fontStyle('body', 'semibold')}>{trip.route}</Text>
@@ -180,22 +187,30 @@ export function TripsScreen({ state, dispatch, bottom }: V2Api) {
   );
 }
 
-export function AccountScreen({ state, dispatch, bottom }: V2Api) {
+export function AccountScreen({ state, dispatch, bottom, mode }: V2Api) {
   const phone = phoneFromNational(state.national);
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-account">
       <View style={styles.profile}>
         <View style={styles.avatar}>
-          <Text style={fontStyle('title', 'semibold')}>{passengerProfile.name.slice(0, 1)}</Text>
+          <Text style={fontStyle('title', 'semibold')}>
+            {mode === 'demo' ? passengerProfile.name.slice(0, 1) : 'D'}
+          </Text>
         </View>
         <View>
-          <Text style={fontStyle('title', 'semibold')}>{passengerProfile.name}</Text>
+          <Text style={fontStyle('title', 'semibold')}>
+            {mode === 'demo' ? passengerProfile.name : 'Your account'}
+          </Text>
           <Text style={fontStyle('body', 'regular', v2Color.textSecondary)}>
-            {phone ? maskNigerianPhone(phone) : passengerProfile.phoneMasked}
+            {phone ? maskNigerianPhone(phone) : mode === 'demo' ? passengerProfile.phoneMasked : ''}
           </Text>
         </View>
       </View>
-      <Text style={styles.demo}>{DEMO_NOTE}</Text>
+      <Text style={styles.demo}>
+        {mode === 'demo'
+          ? DEMO_NOTE
+          : 'Signed in to DROP. Profile editing arrives in a later update.'}
+      </Text>
       <Pressable
         accessibilityRole="button"
         testID="v2-open-trips"
@@ -210,7 +225,9 @@ export function AccountScreen({ state, dispatch, bottom }: V2Api) {
         onPress={() => dispatch({ type: 'openRider' })}
         style={styles.link}
       >
-        <Text style={fontStyle('body', 'medium')}>Rider view</Text>
+        <Text style={fontStyle('body', 'medium')}>
+          {mode === 'demo' ? 'Rider view (demo)' : 'Rider app is separate'}
+        </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -236,7 +253,7 @@ export function RiderScreen({ state, dispatch, bottom }: V2Api) {
       testID="v2-screen-rider"
     >
       <Text style={styles.kicker}>Rider · sample</Text>
-      <Text style={fontStyle('title', 'semibold')}>Festac keke</Text>
+      <Text style={fontStyle('title', 'semibold')}>Demo keke</Text>
       <Text style={styles.lead}>
         Today’s sample earnings {fareLabel(earned)}. Nothing is paid out.
       </Text>

@@ -1,6 +1,8 @@
 -- Local sample data only. Do not run this against production.
 -- Sample people use the password drop-local-only and reserved +234 800 numbers.
 -- The Ikeja polygon is a rectangle for development, not a legal service boundary.
+-- Festac is added later as an inactive configurable zone by
+-- supabase/migrations/20261219130000_p1_service_zones.sql.
 -- Money is kobo: 20000 = ₦200.
 
 set search_path = public, extensions;

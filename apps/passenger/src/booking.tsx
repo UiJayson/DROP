@@ -9,6 +9,8 @@ import {
   googlePlaceSuggestions,
   googleRoadDistanceM,
   listRideOffers,
+  listServiceZones,
+  loadOpenPassengerRequest,
   loadTrip,
   raiseRideOffer,
   readGoogleMapsKey,
@@ -19,13 +21,16 @@ import {
 } from '@drop/api-client';
 import {
   PLACES_DEBOUNCE_MS,
+  canonicalPickup,
+  configuredZones,
   filterSampleDestinations,
-  ikejaTestPickup,
   placesQueryReady,
   sampleDestinationById,
+  tripZoneProblem,
   type LiveOffer,
   type LiveTrip,
   type ServerFareQuote,
+  type ServiceZoneConfig,
 } from '@drop/shared';
 
 import { SAMPLE_PICKUP_MESSAGE, canRequestPickup, type PickupSource } from './pickup';
@@ -87,6 +92,7 @@ type BookingApi = {
   enabled: boolean;
   pickupLabel: string;
   pickupPoint: { lat: number; lng: number } | null;
+  zones: readonly ServiceZoneConfig[];
   dropoffPoint: { lat: number; lng: number } | null;
   pickupReady: boolean;
   destination: BookingPlace | null;
@@ -105,6 +111,7 @@ type BookingApi = {
   pick: (id: string) => Promise<ServerFareQuote | null>;
   requestDrop: (offerKobo: number, note: string) => Promise<boolean>;
   confirmSamplePickup: () => void;
+  setPickupPoint: (point: { lat: number; lng: number }, label?: string) => void;
   raise: (offerKobo: number) => Promise<boolean>;
   keepWaiting: () => Promise<boolean>;
   cancel: () => Promise<void>;
@@ -117,6 +124,7 @@ const disabledBooking: BookingApi = {
   enabled: false,
   pickupLabel: '',
   pickupPoint: null,
+  zones: configuredZones,
   dropoffPoint: null,
   pickupReady: false,
   destination: null,
@@ -135,6 +143,7 @@ const disabledBooking: BookingApi = {
   pick: async () => null,
   requestDrop: async () => false,
   confirmSamplePickup: () => undefined,
+  setPickupPoint: () => undefined,
   raise: async () => false,
   keepWaiting: async () => false,
   cancel: async () => undefined,
@@ -185,10 +194,11 @@ export function BookingProvider({
     EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
   });
   const [pickup, setPickup] = useState<Pickup>({
-    lat: ikejaTestPickup.lat,
-    lng: ikejaTestPickup.lng,
-    label: ikejaTestPickup.label,
+    lat: canonicalPickup.lat,
+    lng: canonicalPickup.lng,
+    label: canonicalPickup.label,
   });
+  const [zones, setZones] = useState<readonly ServiceZoneConfig[]>(configuredZones);
   const [pickupSource, setPickupSource] = useState<PickupSource>('sample');
   const [query, setQuery] = useState('');
   const [remote, setRemote] = useState<BookingPlace[]>([]);
@@ -212,8 +222,15 @@ export function BookingProvider({
       return undefined;
     }
     let active = true;
+    void listServiceZones(client)
+      .then((rows) => {
+        if (active && rows.length > 0) {
+          setZones(rows);
+        }
+      })
+      .catch(() => undefined);
     void readCoords().then((next) => {
-      if (active && next) {
+      if (active && next && !tripZoneProblem(next, next, configuredZones)) {
         setPickup(next);
         setPickupSource('device');
       }
@@ -250,6 +267,34 @@ export function BookingProvider({
         }
       })
       .catch(() => undefined);
+    void client.auth.getSession().then(({ data }) => {
+      const passengerId = data.session?.user.id;
+      if (!active || !passengerId) {
+        return;
+      }
+      void loadOpenPassengerRequest(client, passengerId)
+        .then((open) => {
+          if (!active || !open) {
+            return;
+          }
+          setRequestId((current) => current ?? open.requestId);
+          setRadiusM((current) => current ?? open.radiusM);
+          setExpiresAt((current) => current ?? open.expiresAt);
+          setPickup({
+            lat: open.pickup.lat,
+            lng: open.pickup.lng,
+            label: 'Pickup',
+          });
+          setPickupSource('confirmed-sample');
+          setPoint(open.dropoff);
+          setDestination({
+            id: 'recovered',
+            name: open.dropoffLabel,
+            detail: 'Open request',
+          });
+        })
+        .catch(() => undefined);
+    });
     return () => {
       active = false;
     };
@@ -350,6 +395,7 @@ export function BookingProvider({
       enabled: true,
       pickupLabel: pickup.label,
       pickupPoint: { lat: pickup.lat, lng: pickup.lng },
+      zones,
       dropoffPoint: point,
       pickupReady: canRequestPickup(pickupSource),
       destination,
@@ -395,22 +441,31 @@ export function BookingProvider({
             dropoff = { lat: sample.lat, lng: sample.lng };
             place = { id: sample.id, name: sample.name, detail: sample.detail };
           }
+          const dropoffProblem = tripZoneProblem(pickup, dropoff, zones);
+          if (dropoffProblem && !dropoffProblem.toLowerCase().includes('pickup')) {
+            setError(dropoffProblem);
+            return null;
+          }
           let nextQuote: ServerFareQuote | null;
           try {
+            const pickupProblem = tripZoneProblem(pickup, pickup, zones);
+            if (pickupProblem) {
+              throw new Error(pickupProblem);
+            }
             nextQuote = await quoteFor(dropoff, pickup);
           } catch (quoteError) {
             const message = problem(quoteError);
-            if (message.includes('pickup is outside')) {
+            if (message.includes('pickup is outside') || message.includes('Festac')) {
               const fallback: Pickup = {
-                lat: ikejaTestPickup.lat,
-                lng: ikejaTestPickup.lng,
-                label: ikejaTestPickup.label,
+                lat: canonicalPickup.lat,
+                lng: canonicalPickup.lng,
+                label: canonicalPickup.label,
               };
               setPickup(fallback);
               setPickupSource('sample');
               nextQuote = await quoteFor(dropoff, fallback);
               setError(
-                'Your location is outside the service area, so pickup is Allen Avenue for now.',
+                'Your location is outside the live DROP service area, so pickup is Allen Avenue, Ikeja for now.',
               );
             } else {
               throw quoteError;
@@ -440,6 +495,11 @@ export function BookingProvider({
           setError(SAMPLE_PICKUP_MESSAGE);
           return false;
         }
+        const zoneIssue = tripZoneProblem(pickup, point, zones);
+        if (zoneIssue) {
+          setError(zoneIssue);
+          return false;
+        }
         setBusy(true);
         setError(null);
         try {
@@ -466,6 +526,15 @@ export function BookingProvider({
         }
       },
       confirmSamplePickup: () => {
+        setPickupSource('confirmed-sample');
+        setError(null);
+      },
+      setPickupPoint: (next, label) => {
+        setPickup({
+          lat: next.lat,
+          lng: next.lng,
+          label: label ?? 'Pickup',
+        });
         setPickupSource('confirmed-sample');
         setError(null);
       },
@@ -606,6 +675,7 @@ export function BookingProvider({
     requestId,
     results,
     trip,
+    zones,
   ]);
 
   return <BookingContext.Provider value={api}>{children}</BookingContext.Provider>;

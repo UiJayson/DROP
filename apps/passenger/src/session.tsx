@@ -27,6 +27,7 @@ import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { AccountProvider } from './account';
 import { BookingProvider } from './booking';
 import { DemoApp } from './demo/DemoApp';
+import { LiveNameScreen, LiveOtpScreen, LivePhoneScreen } from './v2/LiveAuth';
 
 const previewScreens = ['phone', 'code', 'name', 'app'] as const;
 
@@ -38,7 +39,13 @@ function clientForEnv(): DropSupabase | null {
   return config ? createDropSupabase(config, AsyncStorage) : null;
 }
 
-export function PassengerSession({ children }: { children: ReactNode }) {
+export function PassengerSession({
+  children,
+  unified = false,
+}: {
+  children: ReactNode;
+  unified?: boolean;
+}) {
   const supabase = useMemo(() => clientForEnv(), []);
   const preview = readPreview(previewScreens);
   const [localPreview, setLocalPreview] = useState<'app' | 'name' | null>(null);
@@ -107,6 +114,16 @@ export function PassengerSession({ children }: { children: ReactNode }) {
       return;
     }
     await signOutDrop(supabase);
+  }
+
+  if (!supabase && unified) {
+    return (
+      <StatusMessage
+        testID="screen-live-keys"
+        title="Live DROP needs Supabase keys"
+        body="This build has no public Supabase URL or anon key, so live sign-in cannot start. Open the labelled demo instead."
+      />
+    );
   }
 
   const showPreview = !supabase && (preview === 'app' || localPreview === 'app');
@@ -208,6 +225,87 @@ export function PassengerSession({ children }: { children: ReactNode }) {
 
   if (!user) {
     const phone = phoneFromNational(signIn.national);
+    if (unified && signIn.step === 'code' && phone) {
+      return (
+        <LiveOtpScreen
+          national={signIn.national}
+          code={signIn.code}
+          error={signIn.error}
+          busy={busy}
+          bottom={16}
+          resendSeconds={resendWaitSeconds(signIn.sentAtMs, now)}
+          onChange={(value) => dispatch({ type: 'editCode', value })}
+          onBack={() => dispatch({ type: 'back' })}
+          onResend={() => {
+            void (async () => {
+              setBusy(true);
+              try {
+                await sendPhoneCode(supabase, phone, 'passenger');
+                dispatch({ type: 'codeSent', nowMs: Date.now() });
+              } catch (error) {
+                dispatch({
+                  type: 'fail',
+                  message: error instanceof Error ? error.message : 'Could not send the code.',
+                });
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
+          onSubmit={() => {
+            if (!isCompleteOtp(signIn.code)) {
+              dispatch({ type: 'fail', message: 'Enter the 6-digit code from the text message.' });
+              return;
+            }
+            void (async () => {
+              setBusy(true);
+              try {
+                const next = await verifyPhoneCode(supabase, phone, signIn.code);
+                setUser(next);
+              } catch (error) {
+                dispatch({
+                  type: 'fail',
+                  message: error instanceof Error ? error.message : 'That code is not right.',
+                });
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
+        />
+      );
+    }
+    if (unified) {
+      return (
+        <LivePhoneScreen
+          national={signIn.national}
+          error={signIn.error}
+          busy={busy}
+          bottom={16}
+          onChange={(value) => dispatch({ type: 'editPhone', value })}
+          onSubmit={() => {
+            if (!phone) {
+              dispatch({ type: 'fail', message: 'Enter a valid Nigerian mobile number.' });
+              return;
+            }
+            void (async () => {
+              setBusy(true);
+              try {
+                await sendPhoneCode(supabase, phone, 'passenger');
+                dispatch({ type: 'codeSent', nowMs: Date.now() });
+              } catch (error) {
+                dispatch({
+                  type: 'fail',
+                  message: error instanceof Error ? error.message : 'Could not send the code.',
+                });
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
+        />
+      );
+    }
     if (signIn.step === 'code' && phone) {
       return (
         <CodeSignIn
@@ -308,6 +406,39 @@ export function PassengerSession({ children }: { children: ReactNode }) {
         body="DROP has paused this number. You can sign out and try another one."
         actionLabel="Sign out"
         onAction={() => void signOut()}
+      />
+    );
+  }
+
+  if (needsProfileName(profile.fullName) && unified) {
+    return (
+      <LiveNameScreen
+        name={name}
+        error={signIn.error}
+        busy={busy}
+        bottom={16}
+        onChange={setName}
+        onSubmit={() => {
+          const cleaned = normalizePersonName(name);
+          if (!cleaned) {
+            dispatch({ type: 'fail', message: 'Enter the name riders should use.' });
+            return;
+          }
+          void (async () => {
+            setBusy(true);
+            try {
+              await saveProfileName(supabase, user.id, cleaned);
+              setProfile({ ...profile, fullName: cleaned });
+            } catch (error) {
+              dispatch({
+                type: 'fail',
+                message: error instanceof Error ? error.message : 'Could not save your name.',
+              });
+            } finally {
+              setBusy(false);
+            }
+          })();
+        }}
       />
     );
   }
