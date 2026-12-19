@@ -35,6 +35,10 @@ export const v2Routes = [
   'account',
   'trips',
   'rider',
+  'safety',
+  'notifications',
+  'editProfile',
+  'report',
 ] as const;
 
 export type V2Route = (typeof v2Routes)[number];
@@ -95,6 +99,10 @@ export type V2Action =
   | { type: 'verify' }
   | { type: 'back' }
   | { type: 'tab'; tab: 'home' | 'trips' | 'account' }
+  | { type: 'openSafety' }
+  | { type: 'openNotifications' }
+  | { type: 'openEditProfile' }
+  | { type: 'openReport' }
   | { type: 'openSearch' }
   | { type: 'search'; query: string }
   | { type: 'pickPlace'; id: string }
@@ -373,6 +381,14 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
         return state;
       }
       return { ...state, route: action.tab, stack: [], sheet: 'none', notice: null };
+    case 'openSafety':
+      return push(state, 'safety');
+    case 'openNotifications':
+      return push(state, 'notifications');
+    case 'openEditProfile':
+      return push(state, 'editProfile');
+    case 'openReport':
+      return push(state, 'report');
     case 'openSearch':
       return push(state, 'search', { query: '' });
     case 'search':

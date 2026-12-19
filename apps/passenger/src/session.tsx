@@ -480,6 +480,10 @@ export function PassengerSession({
       value={{
         phoneMask: maskNigerianPhone(user.phone ?? profile.phone ?? ''),
         signOut: () => void signOut(),
+        fullName: profile.fullName,
+        userId: user.id,
+        client: supabase,
+        refreshName: (fullName) => setProfile({ ...profile, fullName }),
       }}
     >
       <BookingProvider client={supabase}>{children}</BookingProvider>

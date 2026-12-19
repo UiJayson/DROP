@@ -8,17 +8,24 @@ import {
   isIsolatedV2Demo,
   isLegacyDemo,
   isLegacyPassenger,
+  passengerShareToken,
   passengerSupabaseConfigured,
 } from './src/mode';
 import { FlowPrototype } from './src/prototype/FlowPrototype';
 import { initSentry } from './src/sentry';
 import { DesignV2Gate } from './src/v2/gate';
 import { LiveDesignV2Gate } from './src/v2/live-gate';
+import { ShareTripScreen } from './src/v2/ShareTripScreen';
 
 export default function App() {
   useEffect(() => {
     void initSentry();
   }, []);
+
+  const shareToken = passengerShareToken();
+  if (shareToken) {
+    return <ShareTripScreen token={shareToken} />;
+  }
 
   if (isLegacyPassenger()) {
     return (

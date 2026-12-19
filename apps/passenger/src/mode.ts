@@ -34,3 +34,8 @@ export function passengerSupabaseConfigured(): boolean {
     process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim(),
   );
 }
+
+export function passengerShareToken(): string | null {
+  const token = params().get('share');
+  return token && /^[0-9a-f]{32,64}$/.test(token) ? token : null;
+}

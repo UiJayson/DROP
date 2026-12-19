@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isFlowPrototype, isIsolatedV2Demo, isLegacyDemo, isLegacyPassenger } from './mode';
+import {
+  isFlowPrototype,
+  isIsolatedV2Demo,
+  isLegacyDemo,
+  isLegacyPassenger,
+  passengerShareToken,
+} from './mode';
 
 describe('passenger route flags', () => {
   it('keeps demo, legacy, and prototype routes isolated', () => {
@@ -14,6 +20,12 @@ describe('passenger route flags', () => {
     expect(isLegacyDemo()).toBe(true);
     (globalThis as { location?: { search: string } }).location = { search: '?preview=prototype' };
     expect(isFlowPrototype()).toBe(true);
+    (globalThis as { location?: { search: string } }).location = {
+      search: '?share=' + 'ab'.repeat(24),
+    };
+    expect(passengerShareToken()).toBe('ab'.repeat(24));
+    (globalThis as { location?: { search: string } }).location = { search: '?share=nope' };
+    expect(passengerShareToken()).toBeNull();
     (globalThis as { location?: { search: string } }).location = previous;
   });
 });

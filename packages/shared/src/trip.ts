@@ -33,6 +33,8 @@ export const liveTripSchema = z.object({
   role: z.enum(['passenger', 'rider']),
   passengerName: z.string(),
   riderName: z.string(),
+  riderPhone: z.string().nullable().optional().default(null),
+  alreadyRated: z.boolean().optional().default(false),
   plate: z.string(),
   colour: z.string(),
   pickupNote: z.string().nullable(),
