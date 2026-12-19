@@ -6,8 +6,10 @@ import {
   onboardingBlocker,
   onboardingReducer,
   onboardingStepIndex,
+  riderAccountEntry,
   riderEntry,
   riderMayGoOnline,
+  riderMayOperate,
 } from './onboarding';
 
 function readyDraft() {
@@ -52,5 +54,12 @@ describe('rider onboarding', () => {
     expect(riderMayGoOnline('pending')).toBe(false);
     expect(riderMayGoOnline('approved')).toBe(true);
     expect(documentPath('user-1', 'selfie', 'jpg')).toBe('user-1/selfie.jpg');
+  });
+
+  it('blocks a suspended profile even when the rider is approved', () => {
+    expect(riderAccountEntry('suspended', 'approved')).toBe('suspended');
+    expect(riderAccountEntry('active', 'approved')).toBe('home');
+    expect(riderMayOperate('suspended', 'approved')).toBe(false);
+    expect(riderMayOperate('active', 'approved')).toBe(true);
   });
 });

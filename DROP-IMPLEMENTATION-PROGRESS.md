@@ -1,7 +1,7 @@
 # DROP implementation progress
 
 Canonical tracker for the 17 December 18 audit findings.  
-Baseline: `main` @ `700a97e`. Phase 1 work lives on `cursor/phase-1-p0-security-kyc-58f9`. Phase 2 work lives on `cursor/phase-2-passenger-unification-8024`. Phase 3 work lives on `cursor/phase-3-passenger-safety-account-b63a` and is not merged.
+Baseline: `main` @ `700a97e`. Phase 1 work lives on `cursor/phase-1-p0-security-kyc-58f9`. Phase 2 work lives on `cursor/phase-2-passenger-unification-8024`. Phase 3 work lives on `cursor/phase-3-passenger-safety-account-b63a`. Phase 4 work lives on `cursor/phase-4-rider-admin-ops-f273` and is not merged.
 
 Status values: **not started**, **in progress**, **blocked on vendor**, **done in this branch**, **needs owner decision**.
 
@@ -21,7 +21,7 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 | ---- | --------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1-1 | Four passenger modes; Design v2 unwired | **done in this branch**                                             | Default live route is Design v2 on `PassengerSession` + `BookingProvider`. `?legacy=1` keeps v1. `?prototype=v2` is a labelled demo. Demo OTP is rejected in live mode. v1, DemoApp, and FlowPrototype remain. |
 | P1-4 | Ikeja seed zone vs Festac UI            | **done in this branch**, launch zone still **needs owner decision** | Ikeja stays the primary active zone. Festac is added inactive/configurable. Passenger defaults, samples, and client checks match the live Ikeja polygon. See `docs/remediation/phase-2-service-zones.md`.      |
-| P2-5 | Design tokens and duplicated assets     | **partial — passenger visual direction done**                       | Unified passenger UI is black/white with restrained blue `#1D4ED8`. Orange `#DE7E2B` and the old yellow accent are not used there. Rider/Admin token merge and asset dedupe stay in Phase 5.                   |
+| P2-5 | Design tokens and duplicated assets     | **partial — passenger, rider, and admin visual direction done**     | Passenger, Rider, and Admin now use black/white with restrained blue `#1D4ED8`. Orange `#DE7E2B` and the old yellow accent are not used as the brand primary. Shared asset dedupe stays in Phase 5.            |
 
 ## Phase 3 — Passenger safety, account, and recovery
 
@@ -30,17 +30,22 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 | P1-2 | Live trip missing Call, Share, Report, Rating, PIN recovery | **done in this branch** | Live Call opens a `tel:` link only when the assigned rider phone is available on an active trip. Share creates a time-bounded opaque token and a public read-only view. Reports and ratings write through RPCs with RLS. PIN lockout stays server-side; unlock is admin-only and audited.    |
 | P1-3 | Live Account / Safety / Notifications placeholder           | **done in this branch** | Unified live Account, Edit profile, Trip history, Safety, Notifications, and Report screens read the signed-in passenger's Supabase rows. Demo stays labelled and isolated. Push delivery is not claimed until credentials exist. Support phone depends on `EXPO_PUBLIC_DROP_SUPPORT_PHONE`. |
 
+## Phase 4 — Rider and admin operations
+
+| ID   | Finding                                   | Status                  | Notes                                                                                                                                                                                                                                                           |
+| ---- | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1-5 | Rider earnings, suspension, native GPS    | **done in this branch** | Live earnings come from `list_rider_earnings()` over completed cash trips. Empty accounts show ₦0. `profiles.status = 'suspended'` blocks the rider UI and online/offer/location RPCs. Rider GPS uses `expo-location` on native and browser geolocation on web. |
+| P1-6 | Admin deploy and operations tools         | **done in this branch** | Admin now covers KYC, trips and PIN unlock, reports, user suspension, zones/fares, and the audit log. Vercel root directory and env names are documented in `docs/remediation/phase-4-admin-vercel.md`. Live Vercel projects were not changed.                  |
+| P2-4 | Admin security headers and server session | **done in this branch** | `next.config.ts` sends CSP, HSTS, frame, MIME, referrer, and permissions headers. Next.js proxy plus a server layout require an active admin profile before protected pages render. Database RLS remains the write authority.                                   |
+
 ## Later phases — not started
 
 | ID   | Finding                                      | Status          | Notes                                                                       |
 | ---- | -------------------------------------------- | --------------- | --------------------------------------------------------------------------- |
-| P1-5 | Rider earnings, suspension, native GPS       | **not started** | Phase 4.                                                                    |
-| P1-6 | Admin deploy and operations tools            | **not started** | Phase 4. Admin PIN-unlock RPC exists; Admin UI stays in Phase 4.            |
 | P2-1 | Client-written `route_cache` distances       | **not started** | Phase 5. `cache_road_distance` remains callable; Phase 1 did not revoke it. |
 | P2-2 | Public OSRM demo routing                     | **not started** | Phase 5. Needs routing-provider decision.                                   |
 | P2-3 | RLS initplan warnings and unindexed FKs      | **not started** | Phase 5.                                                                    |
-| P2-4 | Admin security headers and server session    | **not started** | Phase 5.                                                                    |
-| P3-1 | Placeholder / missing integration tests      | **not started** | Phase 6. Phase 3 added SQL/RLS coverage and unit tests for safety helpers.  |
+| P3-1 | Placeholder / missing integration tests      | **not started** | Phase 6. Phase 4 replaced the Admin placeholder with header and auth tests. |
 | P3-2 | Stale branches, PR #12, duplicate audit docs | **not started** | Phase 6. No cleanup without owner approval.                                 |
 
 ## External dependencies
@@ -52,7 +57,8 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 - Push credentials / VAPID or native push setup before device tokens can be treated as deliverable.
 - Hosted apply of the new additive migrations to `drop-practice` after review. This branch does not push to production.
 - Masked calling remains unconfigured; live Call uses the rider's real phone only during an active assigned trip.
+- Owner confirmation of the canonical Admin Vercel project (`drop` vs `drop-j5ro`) and domain before any Preview or production deploy.
 
 ## Out of scope for this branch
 
-Phase 4–6 product work, production deploys, vendor purchases, and merges to `main`.
+Phase 5–6 product work, production deploys, vendor purchases, and merges to `main`.

@@ -180,6 +180,16 @@ function PrototypePage() {
               <RiderAccessProvider
                 value={{
                   banner: 'Demo rider. This does not go online.',
+                  live: false,
+                  loadEarnings: async () => ({
+                    todayKobo: 0,
+                    weekKobo: 0,
+                    totalKobo: 0,
+                    todayTrips: 0,
+                    weekTrips: 0,
+                    totalTrips: 0,
+                    trips: [],
+                  }),
                   changeOnline: async () => null,
                   changeSeats: async () => null,
                   signOut: () => setStep('signin'),

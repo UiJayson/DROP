@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { colors } from '@drop/ui-tokens';
-
 import { SentryBoot } from '../components/SentryBoot';
+import { adminColors } from '../lib/admin-styles';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,8 +15,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body
         style={{
-          background: `linear-gradient(180deg, ${colors.gradTop} 0%, ${colors.gradBottom} 100%)`,
-          color: colors.textPrimary,
+          background: adminColors.canvas,
+          color: adminColors.text,
         }}
       >
         <SentryBoot />

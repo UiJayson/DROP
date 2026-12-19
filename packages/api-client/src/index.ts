@@ -61,6 +61,28 @@ export {
 export type { AccountProfile, DropSupabase, RiderAccount, SessionUser } from './supabase';
 export { listServiceZones, loadOpenPassengerRequest } from './zones';
 export type { OpenPassengerRequest } from './zones';
+export { listRiderEarnings } from './earnings';
+export {
+  adminAddFareRule,
+  adminSetProfileStatus,
+  adminSetZoneActive,
+  adminUnlockTripPin,
+  adminUpdateReportStatus,
+  listAdminAuditLog,
+  listAdminFareRules,
+  listAdminReports,
+  listAdminTrips,
+  listAdminUsers,
+  listAdminZones,
+} from './admin';
+export type {
+  AdminAuditRow,
+  AdminFareRuleRow,
+  AdminReportRow,
+  AdminTripRow,
+  AdminUserRow,
+  AdminZoneRow,
+} from './admin';
 export {
   createTripShare,
   listMyReports,

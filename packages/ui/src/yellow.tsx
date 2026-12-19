@@ -4,8 +4,8 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
- * Glossy keke yellow for pills, tabs, chips, and pins.
- * A rich gold highlight, a warm middle, and an amber base.
+ * Solid blue accent fill for pills, tabs, chips, and pins.
+ * Kept as YellowFill so existing screens keep the same import.
  */
 export function YellowFill({
   children,

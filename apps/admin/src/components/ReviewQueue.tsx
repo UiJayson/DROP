@@ -1,29 +1,19 @@
 'use client';
 
 import {
-  createDropSupabase,
-  loadProfile,
   markNinManualReview,
-  readPublicSupabase,
   reviewRider,
-  sendPhoneCode,
   signOutDrop,
   signedDocumentUrl,
-  verifyPhoneCode,
   type DropSupabase,
 } from '@drop/api-client';
-import {
-  initialSignInState,
-  isCompleteOtp,
-  maskNigerianPhone,
-  ninApprovalAllowed,
-  phoneFromNational,
-  reviewReasonError,
-  signInReducer,
-  type NinVerificationStatus,
-} from '@drop/shared';
-import { colors, radii, spacing, typeScale } from '@drop/ui-tokens';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { ninApprovalAllowed, reviewReasonError, type NinVerificationStatus } from '@drop/shared';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+
+import { adminStyles } from '../lib/admin-styles';
+import { createAdminBrowserClient } from '../lib/supabase/client';
+import { AdminShell } from './AdminShell';
 
 type QueueRider = {
   id: string;
@@ -53,31 +43,24 @@ const sampleRiders: QueueRider[] = [
   },
 ];
 
-export function ReviewQueue() {
-  const supabase = useMemo(() => {
-    const config = readPublicSupabase({
-      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    });
-    return config ? createDropSupabase(config) : null;
-  }, []);
-
-  if (!supabase) {
+export function ReviewQueue({ sample }: { sample: boolean }) {
+  const client = useMemo(() => createAdminBrowserClient(), []);
+  if (sample || !client) {
     return <SampleQueue />;
   }
-  return <LiveQueue client={supabase} />;
+  return <LiveQueue client={client} />;
 }
 
 function SampleQueue() {
   const [riders, setRiders] = useState(sampleRiders);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <Shell subtitle="Sample queue" onSignOut={null}>
-      <p style={styles.banner}>
+    <AdminShell title="Sample queue" onSignOut={null}>
+      <p style={adminStyles.help}>
         Sample rider. This is not a real person. Add the Supabase URL and anon key to review real
         applications. Nothing on this page is saved.
       </p>
-      {note ? <p style={styles.note}>{note}</p> : null}
+      {note ? <p style={adminStyles.note}>{note}</p> : null}
       <Queue
         riders={riders}
         onApprove={(id) => {
@@ -94,207 +77,93 @@ function SampleQueue() {
           setNote('Sample only. Nothing was saved.');
         }}
       />
-    </Shell>
+    </AdminShell>
   );
 }
 
 function LiveQueue({ client }: { client: DropSupabase }) {
-  const [signIn, dispatch] = useReducer(signInReducer, undefined, initialSignInState);
-  const [busy, setBusy] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const router = useRouter();
   const [riders, setRiders] = useState<QueueRider[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user.id ?? null);
-      if (!session?.user) {
-        setAllowed(null);
-      }
-    });
-    return () => data.subscription.unsubscribe();
-  }, [client]);
-
-  useEffect(() => {
-    if (!userId) {
-      return undefined;
-    }
     let active = true;
-    void (async () => {
-      try {
-        const profile = await loadProfile(client, userId);
-        if (!active) {
-          return;
+    void loadPending(client)
+      .then((rows) => {
+        if (active) {
+          setRiders(rows);
         }
-        const isAdmin = profile?.role === 'admin' && profile.status === 'active';
-        setAllowed(isAdmin);
-        if (isAdmin) {
-          setRiders(await loadPending(client));
-        }
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         if (active) {
           setLoadError(error instanceof Error ? error.message : 'Could not load riders.');
         }
-      }
-    })();
+      });
     return () => {
       active = false;
     };
-  }, [client, userId]);
+  }, [client]);
 
   async function signOut() {
     await signOutDrop(client);
-    setRiders([]);
-    setAllowed(null);
-  }
-
-  if (!userId) {
-    const phone = phoneFromNational(signIn.national);
-    return (
-      <Shell subtitle="Admin sign-in" onSignOut={null}>
-        <h2 style={styles.h2}>Sign in with your admin number</h2>
-        <p style={styles.help}>
-          Use the Nigerian mobile number on the admin account. We will text you a code.
-        </p>
-        {signIn.step === 'phone' || !phone ? (
-          <form
-            style={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!phone) {
-                dispatch({ type: 'fail', message: 'Enter a valid Nigerian mobile number.' });
-                return;
-              }
-              void run(setBusy, dispatch, async () => {
-                await sendPhoneCode(client, phone, 'passenger');
-                dispatch({ type: 'codeSent', nowMs: Date.now() });
-              });
-            }}
-          >
-            <label style={styles.label} htmlFor="admin-phone">
-              Mobile number
-            </label>
-            <div style={styles.phoneRow}>
-              <span style={styles.prefix}>+234</span>
-              <input
-                id="admin-phone"
-                value={signIn.national}
-                onChange={(event) => dispatch({ type: 'editPhone', value: event.target.value })}
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="801 234 5678"
-                style={styles.input}
-              />
-            </div>
-            {signIn.error ? <p style={styles.error}>{signIn.error}</p> : null}
-            <button type="submit" style={styles.primary} disabled={busy}>
-              {busy ? 'Sending code…' : 'Send code'}
-            </button>
-          </form>
-        ) : (
-          <form
-            style={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!isCompleteOtp(signIn.code)) {
-                dispatch({
-                  type: 'fail',
-                  message: 'Enter the 6-digit code from the text message.',
-                });
-                return;
-              }
-              void run(setBusy, dispatch, async () => {
-                await verifyPhoneCode(client, phone, signIn.code);
-              });
-            }}
-          >
-            <label style={styles.label} htmlFor="admin-code">
-              Code sent to {maskNigerianPhone(phone)}
-            </label>
-            <input
-              id="admin-code"
-              value={signIn.code}
-              onChange={(event) => dispatch({ type: 'editCode', value: event.target.value })}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              style={styles.input}
-            />
-            {signIn.error ? <p style={styles.error}>{signIn.error}</p> : null}
-            <button type="submit" style={styles.primary} disabled={busy}>
-              {busy ? 'Checking…' : 'Continue'}
-            </button>
-            <button
-              type="button"
-              style={styles.secondary}
-              onClick={() => dispatch({ type: 'back' })}
-            >
-              Change number
-            </button>
-          </form>
-        )}
-      </Shell>
-    );
-  }
-
-  if (allowed === null) {
-    return (
-      <Shell subtitle="Admin" onSignOut={() => void signOut()}>
-        <p style={styles.help}>Checking your account…</p>
-      </Shell>
-    );
-  }
-
-  if (!allowed) {
-    return (
-      <Shell subtitle="Admin" onSignOut={() => void signOut()}>
-        <h2 style={styles.h2}>This page is for the DROP team</h2>
-        <p style={styles.help}>This number is signed in, but it is not an admin account.</p>
-      </Shell>
-    );
+    router.replace('/login');
+    router.refresh();
   }
 
   return (
-    <Shell subtitle="Rider review" onSignOut={() => void signOut()}>
-      {loadError ? <p style={styles.error}>{loadError}</p> : null}
+    <AdminShell title="Rider review" onSignOut={() => void signOut()}>
+      {loadError ? <p style={adminStyles.error}>{loadError}</p> : null}
+      {actionError ? <p style={adminStyles.error}>{actionError}</p> : null}
       <Queue
         riders={riders}
         onApprove={(id) => {
-          void run(setBusy, dispatch, async () => {
-            await reviewRider(client, id, 'approved', null);
-            setRiders((current) => current.filter((rider) => rider.id !== id));
-          });
+          setBusy(true);
+          void reviewRider(client, id, 'approved', null)
+            .then(() => setRiders((current) => current.filter((rider) => rider.id !== id)))
+            .catch((error: unknown) =>
+              setActionError(error instanceof Error ? error.message : 'Could not approve.'),
+            )
+            .finally(() => setBusy(false));
         }}
         onManualReview={(id, reason) => {
           const problem = reviewReasonError(reason);
           if (problem) {
-            dispatch({ type: 'fail', message: problem });
+            setActionError(problem);
             return;
           }
-          void run(setBusy, dispatch, async () => {
-            await markNinManualReview(client, id, reason.trim());
-            setRiders((current) =>
-              current.map((rider) =>
-                rider.id === id ? { ...rider, ninVerificationStatus: 'manual_review' } : rider,
+          setBusy(true);
+          void markNinManualReview(client, id, reason.trim())
+            .then(() =>
+              setRiders((current) =>
+                current.map((rider) =>
+                  rider.id === id ? { ...rider, ninVerificationStatus: 'manual_review' } : rider,
+                ),
               ),
-            );
-          });
+            )
+            .catch((error: unknown) =>
+              setActionError(error instanceof Error ? error.message : 'Could not save review.'),
+            )
+            .finally(() => setBusy(false));
         }}
         onReject={(id, reason) => {
           const problem = reviewReasonError(reason);
           if (problem) {
-            dispatch({ type: 'fail', message: problem });
+            setActionError(problem);
             return;
           }
-          void run(setBusy, dispatch, async () => {
-            await reviewRider(client, id, 'rejected', reason.trim());
-            setRiders((current) => current.filter((rider) => rider.id !== id));
-          });
+          setBusy(true);
+          void reviewRider(client, id, 'rejected', reason.trim())
+            .then(() => setRiders((current) => current.filter((rider) => rider.id !== id)))
+            .catch((error: unknown) =>
+              setActionError(error instanceof Error ? error.message : 'Could not reject.'),
+            )
+            .finally(() => setBusy(false));
         }}
       />
-      {signIn.error ? <p style={styles.error}>{signIn.error}</p> : null}
-      {busy ? <p style={styles.help}>Saving…</p> : null}
-    </Shell>
+      {busy ? <p style={adminStyles.help}>Saving…</p> : null}
+    </AdminShell>
   );
 }
 
@@ -311,26 +180,28 @@ function Queue({
 }) {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   if (riders.length === 0) {
-    return <p style={styles.help}>No riders are waiting for review.</p>;
+    return <p style={adminStyles.help}>No riders are waiting for review.</p>;
   }
   return (
-    <ul style={styles.list}>
+    <ul style={adminStyles.list}>
       {riders.map((rider) => {
         const canApprove = ninApprovalAllowed(rider.ninVerificationStatus);
         return (
-          <li key={rider.id} style={styles.card}>
-            <h2 style={styles.h2}>{rider.fullName}</h2>
-            <p style={styles.meta}>{rider.phone}</p>
-            <p style={styles.meta}>Licence {rider.licenceNumber}</p>
-            <p style={styles.meta}>Plate {rider.plate}</p>
-            <p style={styles.meta}>NIN ending {rider.ninLast4}</p>
-            <p style={styles.meta}>NIN check: {rider.ninVerificationStatus.replace('_', ' ')}</p>
-            <p style={styles.links}>
-              <DocLink href={rider.selfieUrl} label="Face photo" />
-              <DocLink href={rider.licenceUrl} label="Licence photo" />
+          <li key={rider.id} style={adminStyles.card}>
+            <h2 style={adminStyles.h2}>{rider.fullName}</h2>
+            <p style={adminStyles.meta}>{rider.phone}</p>
+            <p style={adminStyles.meta}>Licence {rider.licenceNumber}</p>
+            <p style={adminStyles.meta}>Plate {rider.plate}</p>
+            <p style={adminStyles.meta}>NIN ending {rider.ninLast4}</p>
+            <p style={adminStyles.meta}>
+              NIN check: {rider.ninVerificationStatus.replace('_', ' ')}
+            </p>
+            <p style={adminStyles.meta}>
+              <DocLink href={rider.selfieUrl} label="Face photo" />{' '}
+              <DocLink href={rider.licenceUrl} label="Licence photo" />{' '}
               <DocLink href={rider.kekeUrl} label="Keke photo" />
             </p>
-            <label style={styles.label} htmlFor={`reason-${rider.id}`}>
+            <label style={adminStyles.label} htmlFor={`reason-${rider.id}`}>
               Reason if you reject or record a manual NIN review
             </label>
             <textarea
@@ -339,12 +210,12 @@ function Queue({
               onChange={(event) =>
                 setReasons((current) => ({ ...current, [rider.id]: event.target.value }))
               }
-              style={styles.textarea}
+              style={adminStyles.textarea}
             />
-            <div style={styles.actions}>
+            <div style={adminStyles.actions}>
               <button
                 type="button"
-                style={styles.primary}
+                style={adminStyles.primary}
                 disabled={!canApprove}
                 onClick={() => onApprove(rider.id)}
               >
@@ -353,7 +224,7 @@ function Queue({
               {onManualReview && !canApprove ? (
                 <button
                   type="button"
-                  style={styles.secondary}
+                  style={adminStyles.secondary}
                   onClick={() => onManualReview(rider.id, reasons[rider.id] ?? '')}
                 >
                   Record manual review
@@ -361,7 +232,7 @@ function Queue({
               ) : null}
               <button
                 type="button"
-                style={styles.danger}
+                style={adminStyles.danger}
                 onClick={() => onReject(rider.id, reasons[rider.id] ?? '')}
               >
                 Reject
@@ -376,39 +247,12 @@ function Queue({
 
 function DocLink({ href, label }: { href: string | null; label: string }) {
   if (!href) {
-    return <span style={styles.meta}>{label} not uploaded</span>;
+    return <span>{label} not uploaded</span>;
   }
   return (
-    <a href={href} target="_blank" rel="noreferrer" style={styles.link}>
+    <a href={href} target="_blank" rel="noreferrer" style={{ color: '#1D4ED8', fontWeight: 600 }}>
       {label}
     </a>
-  );
-}
-
-function Shell({
-  subtitle,
-  onSignOut,
-  children,
-}: {
-  subtitle: string;
-  onSignOut: (() => void) | null;
-  children: React.ReactNode;
-}) {
-  return (
-    <main style={styles.page}>
-      <header style={styles.header}>
-        <div>
-          <p style={styles.wordmark}>DROP</p>
-          <h1 style={styles.h1}>{subtitle}</h1>
-        </div>
-        {onSignOut ? (
-          <button type="button" style={styles.secondary} onClick={onSignOut}>
-            Sign out
-          </button>
-        ) : null}
-      </header>
-      {children}
-    </main>
   );
 }
 
@@ -469,160 +313,3 @@ function first<T>(value: T | T[] | null): T | null {
   }
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
-
-function run(
-  setBusy: (value: boolean) => void,
-  dispatch: (action: Parameters<typeof signInReducer>[1]) => void,
-  task: () => Promise<void>,
-) {
-  setBusy(true);
-  void task()
-    .catch((error: unknown) => {
-      dispatch({
-        type: 'fail',
-        message: error instanceof Error ? error.message : 'Something went wrong. Try again.',
-      });
-    })
-    .finally(() => setBusy(false));
-}
-
-const styles: Record<string, React.CSSProperties> = {
-  page: {
-    maxWidth: 720,
-    margin: '0 auto',
-    padding: spacing.lg,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: spacing.md,
-    minHeight: '100vh',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  wordmark: {
-    margin: 0,
-    color: colors.primary,
-    fontWeight: 600,
-    letterSpacing: typeScale.title.letterSpacing,
-    fontSize: typeScale.title.fontSize,
-  },
-  h1: {
-    margin: `${spacing.xxs}px 0 0`,
-    color: colors.textPrimary,
-    fontSize: typeScale.title.fontSize,
-    lineHeight: `${typeScale.title.lineHeight}px`,
-  },
-  h2: {
-    margin: 0,
-    color: colors.textPrimary,
-    fontSize: typeScale.headline.fontSize,
-    lineHeight: `${typeScale.headline.lineHeight}px`,
-  },
-  help: {
-    margin: 0,
-    color: colors.textSecondary,
-    fontSize: typeScale.body.fontSize,
-    lineHeight: `${typeScale.body.lineHeight}px`,
-  },
-  banner: {
-    margin: 0,
-    background: colors.surface3,
-    color: colors.textPrimary,
-    borderRadius: radii.card,
-    padding: spacing.md,
-    fontSize: typeScale.body.fontSize,
-    lineHeight: `${typeScale.body.lineHeight}px`,
-  },
-  note: { margin: 0, color: colors.success, fontSize: typeScale.body.fontSize },
-  error: { margin: 0, color: colors.danger, fontSize: typeScale.body.fontSize },
-  form: { display: 'flex', flexDirection: 'column', gap: spacing.sm },
-  label: { color: colors.textSecondary, fontSize: typeScale.label.fontSize },
-  phoneRow: { display: 'flex', gap: spacing.xs },
-  prefix: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: `0 ${spacing.md}px`,
-    minHeight: 48,
-    borderRadius: radii.card,
-    background: colors.surface3,
-    color: colors.textPrimary,
-    fontWeight: 600,
-  },
-  input: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radii.card,
-    border: `1px solid ${colors.separator}`,
-    background: colors.surface3,
-    color: colors.textPrimary,
-    padding: `0 ${spacing.md}px`,
-    fontSize: typeScale.body.fontSize,
-  },
-  textarea: {
-    minHeight: 72,
-    borderRadius: radii.card,
-    border: `1px solid ${colors.separator}`,
-    background: colors.surface3,
-    color: colors.textPrimary,
-    padding: spacing.sm,
-    fontSize: typeScale.body.fontSize,
-    fontFamily: 'inherit',
-  },
-  primary: {
-    minHeight: 48,
-    border: 0,
-    borderRadius: radii.pill,
-    background: colors.primary,
-    color: colors.onPrimary,
-    fontWeight: 600,
-    fontSize: typeScale.button.fontSize,
-    padding: `0 ${spacing.lg}px`,
-    cursor: 'pointer',
-  },
-  secondary: {
-    minHeight: 48,
-    border: `1px solid ${colors.separator}`,
-    borderRadius: radii.pill,
-    background: colors.surface3,
-    color: colors.textPrimary,
-    fontWeight: 600,
-    fontSize: typeScale.button.fontSize,
-    padding: `0 ${spacing.md}px`,
-    cursor: 'pointer',
-  },
-  danger: {
-    minHeight: 48,
-    border: 0,
-    borderRadius: radii.pill,
-    background: colors.surface3,
-    color: colors.danger,
-    fontWeight: 600,
-    fontSize: typeScale.button.fontSize,
-    padding: `0 ${spacing.lg}px`,
-    cursor: 'pointer',
-  },
-  list: {
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: spacing.md,
-  },
-  card: {
-    background: colors.surface1,
-    border: `1px solid ${colors.separator}`,
-    borderRadius: radii.card,
-    padding: spacing.md,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: spacing.xs,
-  },
-  meta: { margin: 0, color: colors.textSecondary, fontSize: typeScale.body.fontSize },
-  links: { display: 'flex', flexWrap: 'wrap', gap: spacing.sm },
-  link: { color: colors.primary, fontWeight: 600 },
-  actions: { display: 'flex', gap: spacing.sm, marginTop: spacing.sm },
-};

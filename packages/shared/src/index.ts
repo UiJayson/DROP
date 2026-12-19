@@ -79,10 +79,25 @@ export {
   onboardingReducer,
   onboardingStepIndex,
   onboardingSteps,
+  riderAccountEntry,
   riderEntry,
   riderMayGoOnline,
+  riderMayOperate,
 } from './onboarding';
 export type { OnboardingAction, OnboardingDraft, OnboardingStep, RiderEntry } from './onboarding';
+export { countedEarningTrips, earningsForPeriod, emptyRiderEarnings } from './earnings';
+export type { RiderEarningTrip, RiderEarnings } from './earnings';
+export {
+  LOCATION_DENIED_MESSAGE,
+  LOCATION_INACCURATE_MESSAGE,
+  LOCATION_STALE_MESSAGE,
+  LOCATION_TIMEOUT_MESSAGE,
+  LOCATION_UNAVAILABLE_MESSAGE,
+  locationFailure,
+  readLocationFix,
+} from './location';
+export type { LocationFix, LocationRead } from './location';
+export { ADMIN_NAV, adminAccessDecision, adminReasonError, isReportStatus } from './admin-ops';
 export {
   OTP_LENGTH,
   OTP_RESEND_SECONDS,
