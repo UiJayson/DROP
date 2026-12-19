@@ -4,6 +4,8 @@ import {
   RIDER_DOCUMENTS_BUCKET,
   documentPath,
   mapAuthError,
+  validateRiderDocument,
+  type NinVerificationStatus,
   type VerificationStatus,
 } from '@drop/shared';
 
@@ -32,6 +34,7 @@ export type AccountProfile = {
 export type RiderAccount = {
   status: VerificationStatus;
   rejectionReason: string | null;
+  ninVerificationStatus: NinVerificationStatus | null;
 };
 
 export function createDropSupabase(
@@ -144,7 +147,7 @@ export async function loadRiderAccount(
 ): Promise<RiderAccount | null> {
   const { data, error } = await client
     .from('riders')
-    .select('verification_status, rejection_reason')
+    .select('verification_status, rejection_reason, nin_verification_status')
     .eq('profile_id', userId)
     .maybeSingle();
   if (error) {
@@ -153,20 +156,35 @@ export async function loadRiderAccount(
   if (!data) {
     return null;
   }
-  const row = data as { verification_status: VerificationStatus; rejection_reason: string | null };
-  return { status: row.verification_status, rejectionReason: row.rejection_reason };
+  const row = data as {
+    verification_status: VerificationStatus;
+    rejection_reason: string | null;
+    nin_verification_status: NinVerificationStatus | null;
+  };
+  return {
+    status: row.verification_status,
+    rejectionReason: row.rejection_reason,
+    ninVerificationStatus: row.nin_verification_status,
+  };
 }
 
 export async function uploadRiderPhoto(
   client: DropSupabase,
   userId: string,
   kind: 'selfie' | 'licence' | 'keke',
-  file: { bytes: ArrayBuffer; ext: 'jpg' | 'png' | 'webp'; contentType: string },
+  file: { bytes: ArrayBuffer; ext?: 'jpg' | 'png' | 'webp'; contentType?: string },
 ): Promise<string> {
-  const path = documentPath(userId, kind, file.ext);
+  const checked = validateRiderDocument({
+    bytes: file.bytes,
+    declaredType: file.contentType,
+  });
+  if (!checked.ok) {
+    throw new Error(checked.message);
+  }
+  const path = documentPath(userId, kind, checked.ext);
   const { error } = await client.storage.from(RIDER_DOCUMENTS_BUCKET).upload(path, file.bytes, {
     upsert: true,
-    contentType: file.contentType,
+    contentType: checked.mime,
   });
   if (error) {
     throw new Error(error.message);
@@ -200,6 +218,19 @@ export async function submitRiderApplication(
   }
 }
 
+export async function verifyRiderNin(client: DropSupabase, nin: string): Promise<void> {
+  const { data, error } = await client.functions.invoke('verify-nin', {
+    body: { nin },
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+  const payload = data as { error?: string; status?: string } | null;
+  if (payload?.error) {
+    throw new Error(payload.error);
+  }
+}
+
 export async function setRiderOnline(client: DropSupabase, online: boolean): Promise<void> {
   const { error } = await client.rpc('set_rider_online', { p_online: online });
   if (error) {
@@ -216,6 +247,20 @@ export async function reviewRider(
   const { error } = await client.rpc('admin_review_rider', {
     p_profile_id: profileId,
     p_decision: decision,
+    p_reason: reason,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function markNinManualReview(
+  client: DropSupabase,
+  profileId: string,
+  reason: string,
+): Promise<void> {
+  const { error } = await client.rpc('admin_mark_nin_manual_review', {
+    p_profile_id: profileId,
     p_reason: reason,
   });
   if (error) {

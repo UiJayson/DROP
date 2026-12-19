@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 
 set search_path = extensions, public;
 
-select plan(22);
+select plan(25);
 
 select ok(
   exists (
@@ -177,11 +177,11 @@ select throws_ok(
       '11111111-1111-4111-8111-111111111111/selfie.jpg',
       '11111111-1111-4111-8111-111111111111/licence.jpg',
       '11111111-1111-4111-8111-111111111111/keke.jpg',
-      '12345670000'
+      '12345'
     )$$,
   '23514',
-  'The name does not match this NIN.',
-  'a NIN that fails the check is refused'
+  'Enter the 11-digit NIN.',
+  'a NIN that is not 11 digits is refused'
 );
 
 select is(
@@ -201,12 +201,24 @@ select is(
 select ok(
   (
     select nin_last4 = '8901'
-      and nin_reference = 'mock_8901'
+      and nin_reference is null
+      and nin_verification_status = 'pending'
       and licence_number = 'LSD445566'
     from public.riders
     where profile_id = '11111111-1111-4111-8111-111111111111'
   ),
-  'the application keeps the last four digits and a reference'
+  'the application keeps the last four digits and waits for a real NIN check'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'mock_verify_nin'
+  ),
+  'the mock NIN verifier is removed'
 );
 
 select is(
@@ -220,6 +232,54 @@ select throws_ok(
   '23514',
   'A rider cannot go online until DROP approves them.',
   'a newly submitted rider cannot go online'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+
+select throws_ok(
+  $$select public.admin_review_rider(
+      '11111111-1111-4111-8111-111111111111',
+      'approved',
+      null
+    )$$,
+  '23514',
+  'Approve only after a real NIN check or a documented manual review.',
+  'an admin cannot approve a rider whose NIN is still pending'
+);
+
+reset role;
+select public.record_nin_verification(
+  '11111111-1111-4111-8111-111111111111',
+  (select nin_hash from public.riders where profile_id = '11111111-1111-4111-8111-111111111111'),
+  'verified',
+  'test_provider',
+  'prov_8901',
+  null
+);
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
+set local role authenticated;
+
+select is(
+  public.admin_review_rider(
+    '11111111-1111-4111-8111-111111111111',
+    'rejected',
+    'Need a clearer licence photo.'
+  )::text,
+  'rejected',
+  'an admin can reject after a recorded provider result'
 );
 
 reset role;

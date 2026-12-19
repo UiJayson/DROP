@@ -1,10 +1,5 @@
 import type { VerificationStatus } from './enums';
-import {
-  normalizeLicenceNumber,
-  normalizePersonName,
-  normalizePlate,
-  verifyWithMockRules,
-} from './nin';
+import { ninFormatError, normalizeLicenceNumber, normalizePersonName, normalizePlate } from './nin';
 
 export const onboardingSteps = ['name', 'photo', 'licence', 'keke', 'nin'] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
@@ -75,12 +70,7 @@ export function onboardingBlocker(draft: OnboardingDraft): string | null {
       if (!draft.consent) {
         return 'Confirm DROP can check this NIN.';
       }
-      const check = verifyWithMockRules({
-        nin: draft.nin,
-        fullName: draft.fullName,
-        phoneE164: '+2348000000000',
-      });
-      return check.ok ? null : check.message;
+      return ninFormatError(draft.nin);
     }
     default:
       return null;

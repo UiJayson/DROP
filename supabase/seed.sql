@@ -314,6 +314,9 @@ insert into public.riders (
   licence_number,
   nin_last4,
   nin_reference,
+  nin_verification_status,
+  nin_verification_provider,
+  nin_manual_review_reason,
   is_online,
   seats_occupied,
   approved_by,
@@ -324,7 +327,10 @@ values (
   'approved',
   'LSD1029384',
   '1234',
-  'mock_1234',
+  'seed_manual_1234',
+  'manual_review',
+  'seed_test_environment',
+  'Local sample rider. Not a genuine NIN verification.',
   false,
   0,
   '33333333-3333-4333-8333-333333333333',
@@ -340,6 +346,9 @@ insert into public.riders (
   selfie_path,
   nin_last4,
   nin_reference,
+  nin_verification_status,
+  nin_verification_provider,
+  nin_manual_review_reason,
   is_online,
   rejection_reason
 )
@@ -350,7 +359,10 @@ values (
   '66666666-6666-4666-8666-666666666666/licence.jpg',
   '66666666-6666-4666-8666-666666666666/selfie.jpg',
   '6789',
-  'mock_6789',
+  'seed_manual_6789',
+  'manual_review',
+  'seed_test_environment',
+  'Local sample rider. Not a genuine NIN verification.',
   false,
   null
 );

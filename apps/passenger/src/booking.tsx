@@ -3,7 +3,6 @@ import {
   cancelRideRequest,
   cancelTrip,
   createRideRequest,
-  expireMatching,
   extendRideSearch,
   fareQuote,
   googlePlaceDetail,
@@ -296,9 +295,8 @@ export function BookingProvider({
         if (active) {
           setOffers(rows);
         }
-        if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
-          await expireMatching(client);
-        }
+        // Expiry is owned by the scheduled expire_matching job. The next poll
+        // reads the updated request and offer rows.
       } catch (loadError) {
         if (active) {
           setError(problem(loadError));

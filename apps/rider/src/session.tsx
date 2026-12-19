@@ -9,6 +9,7 @@ import {
   submitRiderApplication,
   uploadRiderPhoto,
   verifyPhoneCode,
+  verifyRiderNin,
   type DropSupabase,
   type RiderAccount,
   type SessionUser,
@@ -23,6 +24,7 @@ import {
   resendWaitSeconds,
   riderEntry,
   signInReducer,
+  validateRiderDocument,
   type OnboardingStep,
 } from '@drop/shared';
 import { CodeSignIn, PhoneSignIn, StatusMessage, readPreview, useNow } from '@drop/ui';
@@ -73,14 +75,11 @@ async function photoFile(uri: string) {
   const response = await fetch(uri);
   const bytes = await response.arrayBuffer();
   const type = (response.headers.get('content-type') ?? '').toLowerCase();
-  const lower = uri.toLowerCase();
-  if (type.includes('png') || lower.endsWith('.png')) {
-    return { bytes, ext: 'png' as const, contentType: 'image/png' };
+  const checked = validateRiderDocument({ bytes, declaredType: type || null });
+  if (!checked.ok) {
+    throw new Error(checked.message);
   }
-  if (type.includes('webp') || lower.endsWith('.webp')) {
-    return { bytes, ext: 'webp' as const, contentType: 'image/webp' };
-  }
-  return { bytes, ext: 'jpg' as const, contentType: 'image/jpeg' };
+  return { bytes, ext: checked.ext, contentType: checked.mime };
 }
 
 export function RiderSession() {
@@ -225,7 +224,17 @@ export function RiderSession() {
             kekePhotoPath,
             nin: draft.nin,
           });
-          setRider({ status: 'pending', rejectionReason: null });
+          try {
+            await verifyRiderNin(supabase, draft.nin);
+          } catch {
+            // Provider credentials may be unset. The application stays pending
+            // and cannot be approved until a real check or manual review.
+          }
+          setRider({
+            status: 'pending',
+            rejectionReason: null,
+            ninVerificationStatus: 'pending',
+          });
           setEditing(false);
         }}
       />

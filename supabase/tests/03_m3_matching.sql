@@ -627,7 +627,9 @@ select throws_ok(
   'an expired offer cannot be selected'
 );
 
+reset role;
 select public.expire_matching();
+set local role authenticated;
 
 select is(
   (select status::text from public.ride_offers where id = (select (v ->> 'offerId')::uuid from m3_state where k = 'chinedu')),

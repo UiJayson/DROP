@@ -3,6 +3,7 @@
 import {
   createDropSupabase,
   loadProfile,
+  markNinManualReview,
   readPublicSupabase,
   reviewRider,
   sendPhoneCode,
@@ -15,9 +16,11 @@ import {
   initialSignInState,
   isCompleteOtp,
   maskNigerianPhone,
+  ninApprovalAllowed,
   phoneFromNational,
   reviewReasonError,
   signInReducer,
+  type NinVerificationStatus,
 } from '@drop/shared';
 import { colors, radii, spacing, typeScale } from '@drop/ui-tokens';
 import { useEffect, useMemo, useReducer, useState } from 'react';
@@ -29,6 +32,7 @@ type QueueRider = {
   licenceNumber: string;
   plate: string;
   ninLast4: string;
+  ninVerificationStatus: NinVerificationStatus;
   selfieUrl: string | null;
   licenceUrl: string | null;
   kekeUrl: string | null;
@@ -42,6 +46,7 @@ const sampleRiders: QueueRider[] = [
     licenceNumber: 'LSD556677',
     plate: 'KJA-204-AB',
     ninLast4: '6789',
+    ninVerificationStatus: 'manual_review',
     selfieUrl: null,
     licenceUrl: null,
     kekeUrl: null,
@@ -260,6 +265,21 @@ function LiveQueue({ client }: { client: DropSupabase }) {
             setRiders((current) => current.filter((rider) => rider.id !== id));
           });
         }}
+        onManualReview={(id, reason) => {
+          const problem = reviewReasonError(reason);
+          if (problem) {
+            dispatch({ type: 'fail', message: problem });
+            return;
+          }
+          void run(setBusy, dispatch, async () => {
+            await markNinManualReview(client, id, reason.trim());
+            setRiders((current) =>
+              current.map((rider) =>
+                rider.id === id ? { ...rider, ninVerificationStatus: 'manual_review' } : rider,
+              ),
+            );
+          });
+        }}
         onReject={(id, reason) => {
           const problem = reviewReasonError(reason);
           if (problem) {
@@ -282,10 +302,12 @@ function Queue({
   riders,
   onApprove,
   onReject,
+  onManualReview,
 }: {
   riders: QueueRider[];
   onApprove: (id: string) => void;
   onReject: (id: string, reason: string) => void;
+  onManualReview?: (id: string, reason: string) => void;
 }) {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   if (riders.length === 0) {
@@ -293,43 +315,61 @@ function Queue({
   }
   return (
     <ul style={styles.list}>
-      {riders.map((rider) => (
-        <li key={rider.id} style={styles.card}>
-          <h2 style={styles.h2}>{rider.fullName}</h2>
-          <p style={styles.meta}>{rider.phone}</p>
-          <p style={styles.meta}>Licence {rider.licenceNumber}</p>
-          <p style={styles.meta}>Plate {rider.plate}</p>
-          <p style={styles.meta}>NIN ending {rider.ninLast4}</p>
-          <p style={styles.links}>
-            <DocLink href={rider.selfieUrl} label="Face photo" />
-            <DocLink href={rider.licenceUrl} label="Licence photo" />
-            <DocLink href={rider.kekeUrl} label="Keke photo" />
-          </p>
-          <label style={styles.label} htmlFor={`reason-${rider.id}`}>
-            Reason if you reject
-          </label>
-          <textarea
-            id={`reason-${rider.id}`}
-            value={reasons[rider.id] ?? ''}
-            onChange={(event) =>
-              setReasons((current) => ({ ...current, [rider.id]: event.target.value }))
-            }
-            style={styles.textarea}
-          />
-          <div style={styles.actions}>
-            <button type="button" style={styles.primary} onClick={() => onApprove(rider.id)}>
-              Approve
-            </button>
-            <button
-              type="button"
-              style={styles.danger}
-              onClick={() => onReject(rider.id, reasons[rider.id] ?? '')}
-            >
-              Reject
-            </button>
-          </div>
-        </li>
-      ))}
+      {riders.map((rider) => {
+        const canApprove = ninApprovalAllowed(rider.ninVerificationStatus);
+        return (
+          <li key={rider.id} style={styles.card}>
+            <h2 style={styles.h2}>{rider.fullName}</h2>
+            <p style={styles.meta}>{rider.phone}</p>
+            <p style={styles.meta}>Licence {rider.licenceNumber}</p>
+            <p style={styles.meta}>Plate {rider.plate}</p>
+            <p style={styles.meta}>NIN ending {rider.ninLast4}</p>
+            <p style={styles.meta}>NIN check: {rider.ninVerificationStatus.replace('_', ' ')}</p>
+            <p style={styles.links}>
+              <DocLink href={rider.selfieUrl} label="Face photo" />
+              <DocLink href={rider.licenceUrl} label="Licence photo" />
+              <DocLink href={rider.kekeUrl} label="Keke photo" />
+            </p>
+            <label style={styles.label} htmlFor={`reason-${rider.id}`}>
+              Reason if you reject or record a manual NIN review
+            </label>
+            <textarea
+              id={`reason-${rider.id}`}
+              value={reasons[rider.id] ?? ''}
+              onChange={(event) =>
+                setReasons((current) => ({ ...current, [rider.id]: event.target.value }))
+              }
+              style={styles.textarea}
+            />
+            <div style={styles.actions}>
+              <button
+                type="button"
+                style={styles.primary}
+                disabled={!canApprove}
+                onClick={() => onApprove(rider.id)}
+              >
+                Approve
+              </button>
+              {onManualReview && !canApprove ? (
+                <button
+                  type="button"
+                  style={styles.secondary}
+                  onClick={() => onManualReview(rider.id, reasons[rider.id] ?? '')}
+                >
+                  Record manual review
+                </button>
+              ) : null}
+              <button
+                type="button"
+                style={styles.danger}
+                onClick={() => onReject(rider.id, reasons[rider.id] ?? '')}
+              >
+                Reject
+              </button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -376,7 +416,7 @@ async function loadPending(client: DropSupabase): Promise<QueueRider[]> {
   const { data, error } = await client
     .from('riders')
     .select(
-      'profile_id, licence_number, nin_last4, selfie_path, licence_photo_path, profiles(full_name, phone), kekes(plate_number, photo_path, active)',
+      'profile_id, licence_number, nin_last4, nin_verification_status, selfie_path, licence_photo_path, profiles(full_name, phone), kekes(plate_number, photo_path, active)',
     )
     .eq('verification_status', 'pending');
   if (error) {
@@ -401,6 +441,7 @@ async function loadPending(client: DropSupabase): Promise<QueueRider[]> {
         licenceNumber: row.licence_number ?? '—',
         plate: keke?.plate_number ?? '—',
         ninLast4: row.nin_last4 ?? '—',
+        ninVerificationStatus: row.nin_verification_status ?? 'pending',
         selfieUrl,
         licenceUrl,
         kekeUrl,
@@ -415,6 +456,7 @@ type RawRider = {
   profile_id: string;
   licence_number: string | null;
   nin_last4: string | null;
+  nin_verification_status: NinVerificationStatus | null;
   selfie_path: string | null;
   licence_photo_path: string | null;
   profiles: RawProfile | RawProfile[] | null;

@@ -218,11 +218,9 @@ export async function pingRiderLocation(
   }
 }
 
-export async function expireMatching(client: DropSupabase): Promise<void> {
-  const { error } = await client.rpc('expire_matching');
-  if (error) {
-    throw new Error(error.message);
-  }
+/** Matching expiry is a scheduled server job. Signed-in apps must not call it. */
+export async function expireMatching(_client: DropSupabase): Promise<void> {
+  throw new Error('Matching expiry runs on the server.');
 }
 
 export function watchRequest(

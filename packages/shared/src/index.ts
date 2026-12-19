@@ -45,16 +45,31 @@ export {
   roundToStep,
 } from './money';
 export {
-  mockNinProvider,
+  RIDER_DOCUMENT_MAX_BYTES,
+  RIDER_DOCUMENT_MIME_TYPES,
+  riderDocumentExtForMime,
+  sniffRiderDocumentMime,
+  validateRiderDocument,
+} from './documents';
+export type { RiderDocumentExt, RiderDocumentMime } from './documents';
+export {
+  isElevenDigitNin,
   needsProfileName,
+  ninApprovalAllowed,
+  ninFormatError,
   ninLast4,
+  ninVerificationStatuses,
   normalizeLicenceNumber,
   normalizePersonName,
   normalizePlate,
   reviewReasonError,
-  verifyWithMockRules,
 } from './nin';
-export type { NinVerification, NinVerificationInput, NinVerificationProvider } from './nin';
+export type {
+  NinVerification,
+  NinVerificationInput,
+  NinVerificationProvider,
+  NinVerificationStatus,
+} from './nin';
 export {
   KYC_SIGNED_URL_SECONDS,
   RIDER_DOCUMENTS_BUCKET,

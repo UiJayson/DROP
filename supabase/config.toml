@@ -258,8 +258,9 @@ otp_expiry = 3600
 
 [auth.sms]
 # Phone sign-in for Nigerian numbers. Local test codes are below.
-# Production needs a real SMS provider (Twilio, MessageBird, Vonage, or Textlocal).
-# Do not put provider secrets in this file. Use env() as the Twilio block does.
+# Production needs a real SMS provider. Termii needs an Auth hook; Twilio is
+# built in. Do not put provider secrets in this file. See docs/07-production-sms-otp.md.
+# The sms-otp-readiness function fails closed until SMS_PROVIDER secrets exist.
 enabled = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
