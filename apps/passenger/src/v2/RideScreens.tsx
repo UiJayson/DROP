@@ -1,11 +1,4 @@
-import {
-  BOARDING_PIN,
-  filterPlaces,
-  pickup,
-  placeById,
-  ratingTags,
-  riderProfile,
-} from '@drop/shared';
+import { BOARDING_PIN, canonicalPickup, ratingTags } from '@drop/shared';
 import { useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -40,13 +33,22 @@ import {
 } from './flow';
 import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from './tokens';
 
-function pickupTitle(lat: number, lng: number): string {
-  const near = Math.abs(lat - pickup.lat) < 0.0008 && Math.abs(lng - pickup.lng) < 0.0008;
-  return near ? pickup.title : 'Nearby street, Festac';
+function pickupTitle(lat: number, lng: number, title: string): string {
+  const near =
+    Math.abs(lat - canonicalPickup.lat) < 0.0008 && Math.abs(lng - canonicalPickup.lng) < 0.0008;
+  return near ? title : 'Nearby street';
 }
 
-export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
-  const recents = filterPlaces('');
+export function HomeScreen({
+  dispatch,
+  onSheet,
+  bottom,
+  places,
+  pickupArea,
+  mode,
+  zoneLabel,
+}: V2Api) {
+  const recents = places.filter((place) => place.recent);
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet
@@ -57,7 +59,11 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
         }
       >
         <Text style={fontStyle('title', 'semibold')}>Where to?</Text>
-        <Text style={styles.sub}>Festac Town</Text>
+        <Text style={styles.sub}>
+          {pickupArea}
+          {mode === 'demo' ? ' · Demo' : ''}
+        </Text>
+        <Text style={styles.sub}>{zoneLabel}</Text>
         <Pressable
           accessibilityRole="button"
           testID="v2-where"
@@ -115,8 +121,19 @@ export function HomeScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
-  const places = filterPlaces(state.query);
+export function SearchScreen({
+  state,
+  dispatch,
+  onSheet,
+  places,
+  pickupTitle: title,
+  pickupArea,
+}: V2Api) {
+  const matches = state.query.trim()
+    ? places.filter((place) =>
+        `${place.name} ${place.detail}`.toLowerCase().includes(state.query.trim().toLowerCase()),
+      )
+    : places.filter((place) => place.recent);
   return (
     <View pointerEvents="none" style={styles.fill}>
       <View pointerEvents="auto" style={styles.floatCard}>
@@ -132,7 +149,7 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
                 Pickup location
               </Text>
               <Text style={fontStyle('body', 'semibold')}>
-                {pickupTitle(state.pickupLat, state.pickupLng)}
+                {pickupTitle(state.pickupLat, state.pickupLng, title)}
               </Text>
             </View>
           </View>
@@ -146,7 +163,7 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
                 testID="v2-search-input"
                 value={state.query}
                 onChangeText={(query) => dispatch({ type: 'search', query })}
-                placeholder="Search a place in Festac"
+                placeholder={`Search a place in ${pickupArea}`}
                 placeholderTextColor={v2Color.textTertiary}
                 style={styles.input}
               />
@@ -159,10 +176,10 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
           <Text style={fontStyle('label', 'semibold')}>
             {state.query.trim() ? 'Matches' : 'Recent places'}
           </Text>
-          {places.length === 0 ? (
-            <Text style={styles.sub}>Nothing in the Festac sample list matches that.</Text>
+          {matches.length === 0 ? (
+            <Text style={styles.sub}>Nothing in the {pickupArea} list matches that.</Text>
           ) : null}
-          {places.map((place) => (
+          {matches.map((place) => (
             <Pressable
               key={place.id}
               accessibilityRole="button"
@@ -186,8 +203,15 @@ export function SearchScreen({ state, dispatch, onSheet }: V2Api) {
   );
 }
 
-export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
-  const place = state.placeId ? placeById(state.placeId) : undefined;
+export function PickupScreen({
+  state,
+  dispatch,
+  onSheet,
+  bottom,
+  places,
+  pickupTitle: title,
+}: V2Api) {
+  const place = places.find((item) => item.id === state.placeId);
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet
@@ -213,7 +237,7 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
               { flex: 1, marginRight: 10, fontSize: 17, lineHeight: 22 },
             ]}
           >
-            {pickupTitle(state.pickupLat, state.pickupLng)}
+            {pickupTitle(state.pickupLat, state.pickupLng, title)}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -250,9 +274,18 @@ export function PickupScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2Api) {
-  const quote = activeQuote(state);
-  const place = state.placeId ? placeById(state.placeId) : undefined;
+export function ChooseScreen({
+  state,
+  dispatch,
+  onSheet,
+  bottom,
+  routeKind,
+  places,
+  mode,
+  quote: liveQuote,
+}: V2Api) {
+  const quote = mode === 'live' ? liveQuote : activeQuote(state);
+  const place = places.find((item) => item.id === state.placeId);
   const minutes = place ? rideMinutes(place.distanceM) : 20;
   const tiers = [
     {
@@ -282,7 +315,13 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
         footer={
           <View style={[styles.footerPad, { paddingBottom: bottom }]}>
             <PrimaryButton
-              label={state.schedule.active ? 'Reserve DROP Keke' : 'Find a keke'}
+              label={
+                mode === 'live' && state.schedule.active
+                  ? 'Find a keke now'
+                  : state.schedule.active
+                    ? 'Reserve DROP Keke'
+                    : 'Find a keke'
+              }
               testID="v2-request"
               onPress={() => dispatch({ type: 'request' })}
             />
@@ -377,9 +416,9 @@ export function ChooseScreen({ state, dispatch, onSheet, bottom, routeKind }: V2
   );
 }
 
-export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
+export function ScheduleScreen({ state, dispatch, onSheet, bottom, places, mode }: V2Api) {
   const days = useMemo(() => dayChoices(), []);
-  const place = state.placeId ? placeById(state.placeId) : undefined;
+  const place = places.find((item) => item.id === state.placeId);
   const minutes = place ? rideMinutes(place.distanceM) : 20;
   const start = clockMinutes(state.schedule.hour, state.schedule.minute, state.schedule.period);
   const pickupClock =
@@ -405,7 +444,9 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           Schedule your ride
         </Text>
         <Text style={[styles.scheduleLead, styles.center]}>
-          Book in advance, stick to your schedule
+          {mode === 'live'
+            ? 'Scheduled booking is not live yet. You can still set a time, then request a keke now.'
+            : 'Demo schedule only. Nothing is reserved.'}
         </Text>
         <View style={styles.segment}>
           {(['pickup', 'dropoff'] as const).map((when) => {
@@ -488,35 +529,52 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function FindingScreen({ dispatch, onSheet, bottom }: V2Api) {
+export function FindingScreen({ dispatch, onSheet, bottom, mode }: V2Api) {
   useEffect(() => {
+    if (mode !== 'demo') {
+      return undefined;
+    }
     const timer = setTimeout(() => dispatch({ type: 'showOffers' }), 2800);
     return () => clearTimeout(timer);
-  }, [dispatch]);
+  }, [dispatch, mode]);
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-finding" onLayout={onSheet}>
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Finding riders</Text>
-        <Text style={[styles.sub, styles.center]}>Nobody is being called.</Text>
+        <Text style={[styles.sub, styles.center]}>
+          {mode === 'demo'
+            ? 'Nobody is being called. Demo offers only.'
+            : 'Asking nearby keke riders.'}
+        </Text>
         <View style={[styles.footerPad, { paddingBottom: bottom }]}>
-          <PrimaryButton
-            label="See sample offers"
-            testID="v2-see-offers"
-            onPress={() => dispatch({ type: 'showOffers' })}
-          />
+          {mode === 'demo' ? (
+            <PrimaryButton
+              label="See sample offers"
+              testID="v2-see-offers"
+              onPress={() => dispatch({ type: 'showOffers' })}
+            />
+          ) : (
+            <PrimaryButton
+              label="Cancel request"
+              testID="v2-cancel-request"
+              onPress={() => dispatch({ type: 'reviseFare' })}
+            />
+          )}
         </View>
       </Sheet>
     </View>
   );
 }
 
-export function OffersScreen({ state, dispatch, onSheet, bottom }: V2Api) {
-  const offers = visibleOffers(state);
+export function OffersScreen({ state, dispatch, onSheet, bottom, mode, liveOffers }: V2Api) {
+  const offers = mode === 'live' ? liveOffers : visibleOffers(state);
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-offers" onLayout={onSheet}>
         <Text style={[fontStyle('title', 'semibold'), styles.center]}>Offers</Text>
-        <Text style={[styles.sub, styles.center]}>Sample riders. Not live.</Text>
+        <Text style={[styles.sub, styles.center]}>
+          {mode === 'demo' ? 'Sample riders. Not live.' : 'Live offers from nearby riders.'}
+        </Text>
         {offers.length === 0 ? (
           <View style={{ paddingBottom: bottom }}>
             <Text style={[styles.sub, styles.center]}>No sample offers left.</Text>
@@ -568,12 +626,22 @@ export function OffersScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
+export function TripScreen({
+  state,
+  dispatch,
+  onSheet,
+  bottom,
+  mode,
+  pin,
+  riderName,
+  riderPlate,
+  riderColour,
+}: V2Api) {
   const offer = selectedOffer(state) ?? {
-    name: riderProfile.name,
-    plate: riderProfile.plate,
-    rating: riderProfile.rating,
-    colour: riderProfile.colour,
+    name: riderName ?? (mode === 'demo' ? 'Sample rider' : 'Your rider'),
+    plate: riderPlate ?? (mode === 'demo' ? 'DEMO' : 'Check the plate'),
+    rating: 0,
+    colour: riderColour ?? 'Yellow',
     amountKobo: state.agreedKobo ?? state.offerKobo,
     etaMin: 3,
   };
@@ -584,6 +652,7 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
       : state.tripPhase === 'ontrip'
         ? 'On the trip'
         : 'Pay cash';
+  const shownPin = mode === 'live' ? pin : BOARDING_PIN;
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-trip" onLayout={onSheet}>
@@ -595,16 +664,21 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           <View style={styles.rowCopy}>
             <Text style={fontStyle('headline', 'semibold')}>{offer.name}</Text>
             <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-              {offer.colour} keke · {offer.plate} · {offer.rating.toFixed(2)}
+              {offer.colour} keke · {offer.plate}
+              {offer.rating > 0 ? ` · ${offer.rating.toFixed(2)}` : ''}
             </Text>
           </View>
           <Text style={fontStyle('headline', 'bold')}>{fareLabel(fare)}</Text>
         </View>
         <Text style={styles.blockLabel}>Boarding PIN</Text>
         <Text testID="v2-pin" style={styles.pin}>
-          {BOARDING_PIN.split('').join(' ')}
+          {(shownPin ?? '----').split('').join(' ')}
         </Text>
-        <Text style={styles.sub}>Demo PIN. Not checked.</Text>
+        <Text style={styles.sub}>
+          {mode === 'demo'
+            ? 'Demo PIN. Not checked.'
+            : 'Show this PIN to the rider. It is checked before the trip starts.'}
+        </Text>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -624,18 +698,25 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
           </Pressable>
         </View>
         <View style={{ paddingBottom: bottom }}>
-          {state.tripPhase === 'arriving' ? (
+          {mode === 'demo' && state.tripPhase === 'arriving' ? (
             <PrimaryButton
               label="Sample: I've met the keke"
               testID="v2-boarded"
               onPress={() => dispatch({ type: 'boarded' })}
             />
           ) : null}
-          {state.tripPhase === 'ontrip' ? (
+          {mode === 'demo' && state.tripPhase === 'ontrip' ? (
             <PrimaryButton
               label="Sample: end the trip"
               testID="v2-end"
               onPress={() => dispatch({ type: 'endTrip' })}
+            />
+          ) : null}
+          {mode === 'live' && state.tripPhase !== 'cash' ? (
+            <PrimaryButton
+              label="Cancel trip"
+              testID="v2-cancel-trip"
+              onPress={() => dispatch({ type: 'reviseFare' })}
             />
           ) : null}
           {state.tripPhase === 'cash' ? (
@@ -644,7 +725,7 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
                 Pay {fareLabel(fare)} cash to the rider. The app does not take it.
               </Text>
               <PrimaryButton
-                label="Sample: rider confirmed the cash"
+                label={mode === 'demo' ? 'Sample: rider confirmed the cash' : 'Done'}
                 testID="v2-paid"
                 onPress={() => dispatch({ type: 'paid' })}
               />
@@ -656,12 +737,18 @@ export function TripScreen({ state, dispatch, onSheet, bottom }: V2Api) {
   );
 }
 
-export function RateScreen({ state, dispatch, bottom }: V2Api) {
+export function RateScreen({ state, dispatch, bottom, mode }: V2Api) {
   const offer = selectedOffer(state);
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-rate">
-      <Text style={fontStyle('title', 'semibold')}>How was the ride?</Text>
-      <Text style={styles.sub}>{offer?.name ?? riderProfile.name} · not saved</Text>
+      <Text style={fontStyle('title', 'semibold')}>
+        {mode === 'live' ? 'Trip finished' : 'How was the ride?'}
+      </Text>
+      <Text style={styles.sub}>
+        {mode === 'live'
+          ? 'Rating is not saved yet. Cash stays between you and the rider.'
+          : `${offer?.name ?? 'Sample rider'} · not saved`}
+      </Text>
       <View style={styles.stars}>
         {([1, 2, 3, 4, 5] as const).map((star) => (
           <Pressable

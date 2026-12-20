@@ -1,5 +1,5 @@
 /**
- * Design v2 tokens. Production tokens in @drop/ui-tokens stay untouched.
+ * Unified passenger tokens. Rider/Admin token consolidation stays in Phase 5.
  *
  * Font: one family, Bricolage Grotesque — the same voice as the live app, so
  * the prototype and production read as one product. Every screen, heading,
@@ -16,28 +16,31 @@ export const v2Font = {
   bold: 'BricolageGrotesque_700Bold',
 } as const;
 
-/** Sampled from the references. Accent is the rideshare orange, not keke yellow. */
+/**
+ * Owner-approved passenger direction: black and white, with blue as a
+ * restrained supporting accent. High contrast for outdoor reading.
+ */
 export const v2Color = {
-  canvas: '#F2F2F3',
+  canvas: '#F4F4F5',
   bg: '#FFFFFF',
-  ink: '#111111',
-  text: '#1A1A1A',
-  textSecondary: '#6E6E73',
-  textTertiary: '#9A9AA0',
-  fill: '#F6F6F7',
-  fillStrong: '#EFEFF1',
-  line: '#E7E7EA',
-  accent: '#DE7E2B',
-  accentSoft: '#FFF1E4',
-  origin: '#E23A2F',
-  route: '#111111',
-  bannerStart: '#FFE4D0',
-  bannerEnd: '#FDFCCF',
+  ink: '#0A0A0A',
+  text: '#111111',
+  textSecondary: '#5C5C63',
+  textTertiary: '#8A8A90',
+  fill: '#F4F4F5',
+  fillStrong: '#E8E8EA',
+  line: '#E4E4E7',
+  accent: '#1D4ED8',
+  accentSoft: '#E8F0FE',
+  origin: '#0A0A0A',
+  route: '#1D4ED8',
+  bannerStart: '#F4F7FB',
+  bannerEnd: '#FFFFFF',
   success: '#1E8E4E',
   danger: '#D92D20',
   onInk: '#FFFFFF',
-  halo: 'rgba(80, 122, 196, 0.18)',
-  shadow: 'rgba(17, 17, 17, 0.10)',
+  halo: 'rgba(29, 78, 216, 0.18)',
+  shadow: 'rgba(10, 10, 10, 0.10)',
 } as const;
 
 /** 4pt grid. Page inset is 20, tightened to 16 under 360 in the shell. */

@@ -1,4 +1,4 @@
-import { areas, formatNaira, pickup } from '@drop/shared';
+import { areas, canonicalPickup, formatNaira } from '@drop/shared';
 import {
   Button,
   FloatingTabBar,
@@ -83,12 +83,12 @@ export function HomeScreen() {
       <View style={styles.hero}>
         <RideMap
           pickup={{
-            lat: from?.lat ?? pickup.lat,
-            lng: from?.lng ?? pickup.lng,
-            label: from?.title ?? pickup.title,
+            lat: from?.lat ?? canonicalPickup.lat,
+            lng: from?.lng ?? canonicalPickup.lng,
+            label: from?.title ?? canonicalPickup.title,
           }}
           dropoff={null}
-          fallbackTitle={pickup.area}
+          fallbackTitle={canonicalPickup.area}
           controlsInset={{ bottom: 80, right: 16 }}
           cameraPadding={homeCameraPadding}
           style={styles.map}
@@ -136,7 +136,7 @@ export function HomeScreen() {
                   <View style={styles.dotYellow} />
                   <View>
                     <Text style={styles.fieldLabel}>From</Text>
-                    <Text style={styles.fieldValue}>{from?.title ?? pickup.title}</Text>
+                    <Text style={styles.fieldValue}>{from?.title ?? canonicalPickup.title}</Text>
                   </View>
                 </Pressable>
                 <View style={styles.rule} />

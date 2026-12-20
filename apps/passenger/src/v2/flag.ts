@@ -3,7 +3,8 @@ function locationSearch(): string {
   return typeof search === 'string' ? search : '';
 }
 
-/** True only for the design preview. The default route never sets this. */
+/** True for the isolated Design v2 demo query flags. */
 export function isDesignV2(): boolean {
-  return new URLSearchParams(locationSearch()).get('prototype') === 'v2';
+  const query = new URLSearchParams(locationSearch());
+  return query.get('prototype') === 'v2' || query.get('demo') === 'v2';
 }

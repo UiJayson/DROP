@@ -143,6 +143,7 @@ export {
   createdRequestSchema,
   dropoffMinutes,
   etaMinutes,
+  estimateRoadM,
   etaSeconds,
   fareOnStep,
   filterSampleDestinations,
@@ -173,6 +174,33 @@ export type {
   SelectedTrip,
   ServerFareQuote,
 } from './matching';
+export {
+  FESTAC_INACTIVE_MESSAGE,
+  FESTAC_ZONE_ID,
+  IKEJA_RESTRICTED_ZONE_ID,
+  IKEJA_ZONE_ID,
+  OUT_OF_SERVICE_MESSAGE,
+  RESTRICTED_ZONE_MESSAGE,
+  activeServiceZones,
+  activeZoneSummary,
+  canonicalPlaceById,
+  canonicalPickup,
+  canonicalPlaces,
+  configuredZones,
+  festacServiceZone,
+  filterCanonicalPlaces,
+  ikejaRestrictedZone,
+  ikejaServiceZone,
+  pointInZone,
+  primaryActiveZone,
+  restrictedZoneFor,
+  sampleDropoffById,
+  serviceZoneFor,
+  tripZoneProblem,
+  zoneById,
+  zoneProblem,
+} from './zones';
+export type { ServiceZoneConfig, ZoneBounds } from './zones';
 export { isSentryDsnConfigured } from './sentry';
 export {
   PIN_LENGTH,

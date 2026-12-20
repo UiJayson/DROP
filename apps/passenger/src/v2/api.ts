@@ -1,8 +1,11 @@
+import type { Place, PrototypeOffer, ServerFareQuote } from '@drop/shared';
 import type { Dispatch } from 'react';
 
 import type { V2Action, V2State } from './flow';
 
 export type RouteKind = 'road' | 'straight' | 'none';
+
+export type V2Mode = 'demo' | 'live';
 
 export type V2Api = {
   state: V2State;
@@ -11,4 +14,18 @@ export type V2Api = {
   onSheet: (height: number) => void;
   top: number;
   bottom: number;
+  mode: V2Mode;
+  places: readonly Place[];
+  pickupTitle: string;
+  pickupArea: string;
+  pin: string | null;
+  zoneLabel: string;
+  quote: Pick<
+    ServerFareQuote,
+    'minKobo' | 'midpointKobo' | 'suggestedLowKobo' | 'suggestedHighKobo' | 'distanceM'
+  > | null;
+  liveOffers: readonly PrototypeOffer[];
+  riderName: string | null;
+  riderPlate: string | null;
+  riderColour: string | null;
 };

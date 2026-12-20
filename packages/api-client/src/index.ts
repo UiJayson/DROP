@@ -59,3 +59,5 @@ export {
   verifyRiderNin,
 } from './supabase';
 export type { AccountProfile, DropSupabase, RiderAccount, SessionUser } from './supabase';
+export { listServiceZones, loadOpenPassengerRequest } from './zones';
+export type { OpenPassengerRequest } from './zones';

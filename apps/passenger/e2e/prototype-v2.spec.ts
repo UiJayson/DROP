@@ -91,13 +91,13 @@ async function book(page: Page, shots: boolean) {
   // markers like the ZEOVA frame: pick the place, then set the time.
   await page.getByTestId('v2-schedule').click();
   await expect(page.getByTestId('v2-screen-search')).toBeVisible();
-  await page.getByTestId('v2-search-input').fill('Shoprite');
-  await page.getByTestId('v2-place-shoprite').click();
+  await page.getByTestId('v2-search-input').fill('Mall');
+  await page.getByTestId('v2-place-ikeja-mall').click();
   await expect(page.getByTestId('v2-screen-schedule')).toBeVisible();
   await waitMap(page);
   // The route fetch + camera fit land after the map's first idle; give the
   // schedule map a beat so its screenshot shows the route, not bare tiles.
-  await expect(page.getByRole('img', { name: 'Destination Shoprite Festac' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Destination Ikeja City Mall' })).toBeVisible();
   await page.waitForTimeout(4_500);
   await page.getByTestId('v2-when-dropoff').click();
   await page.getByTestId('v2-when-pickup').click();
@@ -115,14 +115,13 @@ async function book(page: Page, shots: boolean) {
 
   await page.getByTestId('v2-where').click();
   await expect(page.getByTestId('v2-screen-search')).toBeVisible();
-  await page.getByTestId('v2-search-input').fill('bridge');
-  await page.getByTestId('v2-place-bridge').click();
+  await page.getByTestId('v2-search-input').fill('restricted');
+  await page.getByTestId('v2-place-restricted-block').click();
   await expect(page.getByTestId('v2-notice')).toContainText('does not run');
   await dismissNotice(page);
-  // Shoprite keeps the map at street-readable zoom (Alaba is ~8 km and washes out).
-  await page.getByTestId('v2-search-input').fill('Shoprite');
+  await page.getByTestId('v2-search-input').fill('Mall');
   await shot(page, 'search', shots);
-  await page.getByTestId('v2-place-shoprite').click();
+  await page.getByTestId('v2-place-ikeja-mall').click();
 
   await expect(page.getByTestId('v2-screen-pickup')).toBeVisible();
   await expect(page.getByText('Pickup here')).toBeVisible();
@@ -175,8 +174,8 @@ async function book(page: Page, shots: boolean) {
     await seeOffers.click({ timeout: 5_000 }).catch(() => {});
   }
   await expect(page.getByTestId('v2-screen-offers')).toBeVisible();
-  await page.getByTestId('v2-decline-ibrahim').click();
-  await expect(page.getByTestId('v2-offer-ibrahim')).toHaveCount(0);
+  await page.getByTestId('v2-decline-chinedu').click();
+  await expect(page.getByTestId('v2-offer-chinedu')).toHaveCount(0);
   await shot(page, 'offers', shots);
   await page.getByTestId('v2-accept-adaeze').click();
 
@@ -208,7 +207,7 @@ async function book(page: Page, shots: boolean) {
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await page.getByTestId('v2-tab-trips').click();
   await expect(page.getByTestId('v2-screen-trips')).toBeVisible();
-  await expect(page.getByText('Festac Town → Shoprite Festac')).toBeVisible();
+  await expect(page.getByTestId('v2-trip-sample-3')).toContainText('Ikeja → Ikeja City Mall');
   await shot(page, 'trips', shots);
   await page.getByTestId('v2-tab-account').click();
   await expect(page.getByTestId('v2-screen-account')).toBeVisible();
@@ -239,14 +238,16 @@ for (const viewport of viewports) {
   });
 }
 
-test('the default route and the older preview stay on the current design', async ({ page }) => {
+test('the default route is the labelled demo when live keys are absent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByText('Lagos, one tap away')).toHaveCount(0);
-  await expect(page.getByText('Where to?')).toBeVisible();
-  await expect(page.getByText('Send code')).toBeVisible();
+  await expect(page.getByTestId('v2-demo-banner')).toBeVisible();
+  await expect(page.getByText('Lagos, one tap away')).toBeVisible();
 
   await page.goto('/?preview=prototype');
   await expect(page.getByText('DROP demo')).toBeVisible();
   await expect(page.getByText('Lagos, one tap away')).toHaveCount(0);
+
+  await page.goto('/?legacy=1');
+  await expect(page.getByText('Where to?')).toBeVisible();
 });

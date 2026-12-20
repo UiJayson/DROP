@@ -29,13 +29,13 @@ describe('design v2 flow', () => {
     expect(state.route).toBe('home');
   });
 
-  it('books a sample Festac trip and will not go under the minimum fare', () => {
+  it('books a sample Ikeja trip and will not go under the minimum fare', () => {
     let state = initialV2State();
     state = { ...state, route: 'home' };
-    state = v2Reducer(state, { type: 'pickPlace', id: 'bridge' });
+    state = v2Reducer(state, { type: 'pickPlace', id: 'restricted-block' });
     expect(state.route).toBe('home');
     expect(state.notice).toMatch(/does not run/);
-    state = v2Reducer(state, { type: 'pickPlace', id: 'alaba' });
+    state = v2Reducer(state, { type: 'pickPlace', id: 'ikeja-mall' });
     expect(state.route).toBe('pickup');
     state = v2Reducer(state, { type: 'confirmPickup' });
     expect(state.route).toBe('choose');
@@ -60,7 +60,7 @@ describe('design v2 flow', () => {
     state = v2Reducer(state, { type: 'setStars', stars: 5 });
     state = v2Reducer(state, { type: 'finish' });
     expect(state.route).toBe('home');
-    expect(state.past[0]?.route).toMatch(/Alaba/);
+    expect(state.past[0]?.route).toMatch(/Ikeja City Mall/);
   });
 
   it('walks back down the stack and closes a sheet first', () => {

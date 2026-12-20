@@ -18,8 +18,10 @@ describe('v2 map and route', () => {
     expect(style.layers.find((layer) => layer.id === 'label-minor')?.minzoom).toBe(14.5);
     expect(style.layers.find((layer) => layer.id === 'poi-label')?.minzoom).toBe(14);
     expect(v2Font.family).toBe('Bricolage Grotesque');
-    expect(v2Color.ink).toBe('#111111');
+    expect(v2Color.ink).toBe('#0A0A0A');
+    expect(v2Color.accent).toBe('#1D4ED8');
     expect(v2Color.accent).not.toBe('#FFE14A');
+    expect(v2Color.accent).not.toBe('#DE7E2B');
   });
 
   it('parses an OSRM line and falls back when the router fails', async () => {

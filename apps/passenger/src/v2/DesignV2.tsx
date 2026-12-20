@@ -2,7 +2,12 @@ import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grot
 import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
 import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
 import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
-import { pickup, placeById } from '@drop/shared';
+import {
+  activeZoneSummary,
+  canonicalPickup,
+  canonicalPlaceById,
+  canonicalPlaces,
+} from '@drop/shared';
 import { useFonts } from 'expo-font';
 import { useReducer, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -43,7 +48,7 @@ import { initialV2State, showsMap, v2Reducer } from './flow';
 import { readDeviceFix } from '../map/location';
 import { v2Color, v2Font, v2Shadow } from './tokens';
 
-export function DesignV2() {
+export function DesignV2({ demo = true }: { demo?: boolean }) {
   const [ready] = useFonts({
     BricolageGrotesque_400Regular,
     BricolageGrotesque_500Medium,
@@ -55,19 +60,19 @@ export function DesignV2() {
   }
   return (
     <SafeAreaProvider>
-      <V2Shell />
+      <V2Shell demo={demo} />
     </SafeAreaProvider>
   );
 }
 
-function V2Shell() {
+function V2Shell({ demo }: { demo: boolean }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [state, dispatch] = useReducer(v2Reducer, undefined, initialV2State);
   const [sheetHeight, setSheetHeight] = useState(Math.round(height * 0.46));
   const [routeKind, setRouteKind] = useState<RouteKind>('none');
   const mapRef = useRef<V2MapHandle | null>(null);
-  const place = state.placeId ? placeById(state.placeId) : undefined;
+  const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
   const mapped = showsMap(state.route);
   const rooted =
     state.route === 'welcome' ||
@@ -83,6 +88,17 @@ function V2Shell() {
     onSheet: setSheetHeight,
     top: Math.max(insets.top, 12),
     bottom: Math.max(insets.bottom, 12),
+    mode: demo ? 'demo' : 'live',
+    places: canonicalPlaces,
+    pickupTitle: canonicalPickup.title,
+    pickupArea: canonicalPickup.area,
+    pin: demo ? '4821' : null,
+    zoneLabel: demo ? `Demo map · live service is ${activeZoneSummary()}` : activeZoneSummary(),
+    quote: null,
+    liveOffers: [],
+    riderName: null,
+    riderPlate: null,
+    riderColour: null,
   };
   const dropoff = place ? { lat: place.lat, lng: place.lng } : null;
   const showRoute =
@@ -100,7 +116,7 @@ function V2Shell() {
   async function locate() {
     const fix = await readDeviceFix();
     const lagos = Boolean(fix && fix.lat > 6.2 && fix.lat < 6.8 && fix.lng > 2.9 && fix.lng < 3.7);
-    const point = lagos && fix ? fix : { lat: pickup.lat, lng: pickup.lng };
+    const point = lagos && fix ? fix : { lat: canonicalPickup.lat, lng: canonicalPickup.lng };
     dispatch({ type: 'setUser', lat: point.lat, lng: point.lng, located: lagos });
     mapRef.current?.locate(point);
   }
@@ -108,6 +124,13 @@ function V2Shell() {
   return (
     <View style={styles.canvas}>
       <View style={[styles.phone, { width: frame, height }]} testID="v2-root">
+        {demo ? (
+          <View style={styles.demoBanner} testID="v2-demo-banner">
+            <Text style={styles.demoBannerText}>
+              DEMO · sample riders, trips, and OTP. Not live.
+            </Text>
+          </View>
+        ) : null}
         {mapped ? (
           <MapStage
             mode={state.route === 'pickup' ? 'pickup' : showRoute ? 'trip' : 'browse'}
@@ -227,7 +250,7 @@ const sheetCopy = {
   },
   services: {
     title: 'Keke only',
-    body: 'DROP in Festac is a keke ride, paid in cash. Other services are not part of this preview.',
+    body: 'DROP is a keke ride, paid in cash. Other services are not part of this preview.',
   },
   none: { title: '', body: '' },
 } as const;
@@ -312,5 +335,21 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: v2Color.ink,
     marginTop: 2,
+  },
+  demoBanner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 40,
+    backgroundColor: v2Color.ink,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  demoBannerText: {
+    color: v2Color.onInk,
+    textAlign: 'center',
+    fontSize: 12,
+    fontFamily: v2Font.semibold,
   },
 });
