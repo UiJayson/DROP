@@ -5,25 +5,37 @@ import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesq
 import {
   FARE_STEP_KOBO,
   activeZoneSummary,
+  callUrl,
   canonicalPickup,
   canonicalPlaces,
   etaMinutes,
   formatNaira,
+  readSupportPhone,
+  shareTripUrl,
   tripZoneProblem,
   type LiveOffer,
   type Place,
   type PrototypeOffer,
 } from '@drop/shared';
+import { createTripShare, submitTripRating } from '@drop/api-client';
 import { useFonts } from 'expo-font';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from '../account';
 import { useBooking } from '../booking';
 import { readDeviceFix } from '../map/location';
 import { PassengerSession } from '../session';
-import { AccountScreen, RiderScreen, TripsScreen } from './AccountScreens';
+import { RiderScreen } from './AccountScreens';
+import {
+  LiveAccountScreen,
+  LiveEditProfileScreen,
+  LiveNotificationsScreen,
+  LiveReportScreen,
+  LiveSafetyScreen,
+  LiveTripsScreen,
+} from './LiveAccountScreens';
 import { MapStage } from './MapStage';
 import type { V2MapHandle } from './MapStage.types';
 import {
@@ -275,9 +287,91 @@ function LiveShell() {
         return;
       }
     }
-    if (action.type === 'paid' || action.type === 'finish') {
+    if (action.type === 'paid') {
+      if (booking.trip?.status !== 'completed') {
+        dispatch({
+          type: 'notice',
+          message: 'Wait for the rider to complete the trip before rating.',
+        });
+        return;
+      }
+      dispatch({ type: 'hydrate', patch: { route: 'rate', tripPhase: 'cash' } });
+      return;
+    }
+    if (action.type === 'finish') {
+      const tripId = booking.trip?.tripId;
+      if (tripId && state.stars >= 1 && !booking.trip?.alreadyRated) {
+        try {
+          const client = account?.client;
+          if (!client) {
+            dispatch({ type: 'notice', message: 'Sign in to save this rating.' });
+            return;
+          }
+          await submitTripRating(client, tripId, state.stars, state.tags);
+        } catch (error) {
+          dispatch({
+            type: 'notice',
+            message: error instanceof Error ? error.message : 'Could not save this rating.',
+          });
+          return;
+        }
+      }
       booking.clearTrip();
       dispatch({ type: 'tab', tab: 'home' });
+      return;
+    }
+    if (action.type === 'sheet' && action.sheet === 'call') {
+      const phone = booking.trip?.riderPhone ?? null;
+      const url = callUrl(phone);
+      if (!url) {
+        const support = readSupportPhone(process.env.EXPO_PUBLIC_DROP_SUPPORT_PHONE);
+        dispatch({
+          type: 'notice',
+          message: support
+            ? `The rider phone is unavailable. Call DROP support on ${support}.`
+            : 'The rider phone is unavailable, and a DROP support number is not configured.',
+        });
+        return;
+      }
+      const opened = await Linking.openURL(url).then(
+        () => true,
+        () => false,
+      );
+      dispatch({
+        type: 'notice',
+        message: opened
+          ? 'Opening your phone app to call the assigned rider.'
+          : `Could not open the phone app. Call ${phone} yourself.`,
+      });
+      return;
+    }
+    if (action.type === 'sheet' && action.sheet === 'share') {
+      const tripId = booking.trip?.tripId;
+      const client = account?.client;
+      if (!tripId || !client) {
+        dispatch({ type: 'notice', message: 'A live trip is required to share.' });
+        return;
+      }
+      try {
+        const share = await createTripShare(client, tripId);
+        const origin =
+          typeof globalThis.location?.origin === 'string' ? globalThis.location.origin : '';
+        const url = shareTripUrl(origin, share.token);
+        if (url && globalThis.navigator?.clipboard?.writeText) {
+          await globalThis.navigator.clipboard.writeText(url);
+        }
+        dispatch({
+          type: 'notice',
+          message: url
+            ? `Share link copied. It expires at ${share.expiresAt}.`
+            : `Share token created. It expires at ${share.expiresAt}.`,
+        });
+      } catch (error) {
+        dispatch({
+          type: 'notice',
+          message: error instanceof Error ? error.message : 'Could not create a share link.',
+        });
+      }
       return;
     }
     if (action.type === 'signOut') {
@@ -327,6 +421,11 @@ function LiveShell() {
     riderName: booking.trip?.riderName ?? booking.chosen?.offer.name ?? null,
     riderPlate: booking.trip?.plate ?? booking.chosen?.offer.plate ?? null,
     riderColour: booking.trip?.colour ?? booking.chosen?.offer.colour ?? null,
+    pinLocked: booking.trip?.pinLocked ?? false,
+    riderPhone: booking.trip?.riderPhone ?? null,
+    tripId: booking.trip?.tripId ?? booking.chosen?.tripId ?? null,
+    alreadyRated: booking.trip?.alreadyRated ?? false,
+    supportPhone: readSupportPhone(process.env.EXPO_PUBLIC_DROP_SUPPORT_PHONE),
   };
 
   async function locate() {
@@ -476,9 +575,17 @@ function LiveScreens({ api }: { api: V2Api }) {
     case 'rate':
       return <RateScreen {...api} />;
     case 'trips':
-      return <TripsScreen {...api} />;
+      return <LiveTripsScreen {...api} />;
     case 'account':
-      return <AccountScreen {...api} />;
+      return <LiveAccountScreen {...api} />;
+    case 'safety':
+      return <LiveSafetyScreen {...api} />;
+    case 'notifications':
+      return <LiveNotificationsScreen {...api} />;
+    case 'editProfile':
+      return <LiveEditProfileScreen {...api} />;
+    case 'report':
+      return <LiveReportScreen {...api} />;
     case 'rider':
       return <RiderScreen {...api} />;
     default:

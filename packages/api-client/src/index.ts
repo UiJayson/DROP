@@ -61,3 +61,22 @@ export {
 export type { AccountProfile, DropSupabase, RiderAccount, SessionUser } from './supabase';
 export { listServiceZones, loadOpenPassengerRequest } from './zones';
 export type { OpenPassengerRequest } from './zones';
+export {
+  createTripShare,
+  listMyReports,
+  listMyTrips,
+  loadNotificationState,
+  loadSharedTrip,
+  registerDevice,
+  revokeTripShare,
+  saveNotificationPreferences,
+  submitTripRating,
+  submitTripReport,
+} from './safety';
+export type {
+  NotificationState,
+  PassengerHistoryTrip,
+  PassengerReport,
+  SharedTripView,
+  TripShare,
+} from './safety';

@@ -201,6 +201,17 @@ export {
   zoneProblem,
 } from './zones';
 export type { ServiceZoneConfig, ZoneBounds } from './zones';
+export {
+  REPORT_CATEGORIES,
+  REPORT_CATEGORY_LABELS,
+  callUrl,
+  isReportCategory,
+  isShareToken,
+  readSupportPhone,
+  shareTokenFromSearch,
+  shareTripUrl,
+} from './safety';
+export type { ReportCategory } from './safety';
 export { isSentryDsnConfigured } from './sentry';
 export {
   PIN_LENGTH,

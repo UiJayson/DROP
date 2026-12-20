@@ -28,4 +28,9 @@ export type V2Api = {
   riderName: string | null;
   riderPlate: string | null;
   riderColour: string | null;
+  pinLocked?: boolean;
+  riderPhone?: string | null;
+  tripId?: string | null;
+  alreadyRated?: boolean;
+  supportPhone?: string | null;
 };

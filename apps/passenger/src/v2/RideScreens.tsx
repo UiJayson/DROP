@@ -64,6 +64,26 @@ export function HomeScreen({
           {mode === 'demo' ? ' · Demo' : ''}
         </Text>
         <Text style={styles.sub}>{zoneLabel}</Text>
+        {mode === 'live' ? (
+          <View style={styles.pair}>
+            <Pressable
+              accessibilityRole="button"
+              testID="v2-home-safety"
+              onPress={() => dispatch({ type: 'openSafety' })}
+              style={styles.searchPill}
+            >
+              <Text style={fontStyle('label', 'semibold')}>Safety</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              testID="v2-home-notifications"
+              onPress={() => dispatch({ type: 'openNotifications' })}
+              style={styles.searchPill}
+            >
+              <Text style={fontStyle('label', 'semibold')}>Notifications</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           testID="v2-where"
@@ -636,6 +656,9 @@ export function TripScreen({
   riderName,
   riderPlate,
   riderColour,
+  pinLocked,
+  riderPhone,
+  supportPhone,
 }: V2Api) {
   const offer = selectedOffer(state) ?? {
     name: riderName ?? (mode === 'demo' ? 'Sample rider' : 'Your rider'),
@@ -677,8 +700,16 @@ export function TripScreen({
         <Text style={styles.sub}>
           {mode === 'demo'
             ? 'Demo PIN. Not checked.'
-            : 'Show this PIN to the rider. It is checked before the trip starts.'}
+            : pinLocked
+              ? 'This boarding PIN is locked after three failed tries. Only DROP support can unlock it.'
+              : 'Show this PIN to the rider. It is checked before the trip starts.'}
         </Text>
+        {mode === 'live' && pinLocked ? (
+          <Text style={styles.sub} testID="v2-pin-locked">
+            Stay with the keke if it is safe. Submit a PIN lockout report or call support. This
+            screen cannot reset the lock.
+          </Text>
+        ) : null}
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -696,7 +727,23 @@ export function TripScreen({
           >
             <Text style={fontStyle('label', 'semibold')}>Share</Text>
           </Pressable>
+          {mode === 'live' ? (
+            <Pressable
+              accessibilityRole="button"
+              testID="v2-report"
+              onPress={() => dispatch({ type: 'openReport' })}
+              style={styles.action}
+            >
+              <Text style={fontStyle('label', 'semibold')}>Report</Text>
+            </Pressable>
+          ) : null}
         </View>
+        {mode === 'live' && pinLocked && supportPhone ? (
+          <Text style={styles.sub}>Support: {supportPhone}</Text>
+        ) : null}
+        {mode === 'live' && !riderPhone ? (
+          <Text style={styles.sub}>The rider phone is not available for this trip.</Text>
+        ) : null}
         <View style={{ paddingBottom: bottom }}>
           {mode === 'demo' && state.tripPhase === 'arriving' ? (
             <PrimaryButton
@@ -737,16 +784,18 @@ export function TripScreen({
   );
 }
 
-export function RateScreen({ state, dispatch, bottom, mode }: V2Api) {
+export function RateScreen({ state, dispatch, bottom, mode, alreadyRated }: V2Api) {
   const offer = selectedOffer(state);
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-rate">
       <Text style={fontStyle('title', 'semibold')}>
-        {mode === 'live' ? 'Trip finished' : 'How was the ride?'}
+        {mode === 'live' ? 'How was the ride?' : 'How was the ride?'}
       </Text>
       <Text style={styles.sub}>
         {mode === 'live'
-          ? 'Rating is not saved yet. Cash stays between you and the rider.'
+          ? alreadyRated
+            ? 'You already rated this trip. Cash stays between you and the rider.'
+            : 'Your rating is saved to this completed trip. Cash stays between you and the rider.'
           : `${offer?.name ?? 'Sample rider'} · not saved`}
       </Text>
       <View style={styles.stars}>

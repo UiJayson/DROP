@@ -46,7 +46,8 @@ export function HomeScreen() {
             Share trip, call, and report sit on the trip itself. Nothing here interrupts booking.
           </Text>
           <Text style={layout.secondary}>
-            Trusted contacts and emergency calling need a live DROP account.
+            Open the unified passenger app for live Account, Safety, Notifications, and trip
+            history. This legacy screen does not load those records.
           </Text>
           <SignedInLine />
           <Button label="Back to booking" onPress={() => setSafety(false)} testID="close-safety" />
