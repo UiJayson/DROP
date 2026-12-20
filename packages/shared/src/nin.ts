@@ -1,14 +1,22 @@
 /**
- * Provider-agnostic NIN check.
+ * Provider-agnostic NIN helpers.
  *
- * The full NIN is sent to the provider and is not stored. DROP keeps the last
- * four digits, a provider reference, and a hash so the same NIN cannot be
- * registered twice.
+ * The full NIN is sent to the server-side provider and is not stored. DROP keeps
+ * the last four digits, a provider reference, and a hash so the same NIN cannot
+ * be registered twice.
  *
- * The mock rules below are duplicated in
- * supabase/migrations/20261102170000_m2_auth_kyc.sql. Change both together.
- * No real provider is selected yet. See docs/06-signup-and-nin.md.
+ * Format checks live here. A real Nigerian provider is called only from the
+ * verify-nin Edge Function. See docs/06-signup-and-nin.md.
  */
+
+export const ninVerificationStatuses = [
+  'not_started',
+  'pending',
+  'verified',
+  'failed',
+  'manual_review',
+] as const;
+export type NinVerificationStatus = (typeof ninVerificationStatuses)[number];
 
 export type NinVerificationInput = {
   nin: string;
@@ -26,7 +34,7 @@ export type NinVerification =
   | {
       ok: false;
       provider: string;
-      code: 'invalid_nin' | 'name_mismatch' | 'unavailable';
+      code: 'invalid_nin' | 'name_mismatch' | 'unavailable' | 'unconfigured';
       message: string;
     };
 
@@ -39,48 +47,21 @@ export function ninLast4(nin: string): string {
   return nin.slice(-4);
 }
 
-/** Same decisions the database mock uses. */
-export function verifyWithMockRules(input: NinVerificationInput): NinVerification {
-  const provider = 'mock';
-  if (!/^\d{11}$/.test(input.nin)) {
-    return {
-      ok: false,
-      provider,
-      code: 'invalid_nin',
-      message: 'Enter the 11-digit NIN.',
-    };
-  }
-  if (input.nin === '00000000000') {
-    return {
-      ok: false,
-      provider,
-      code: 'unavailable',
-      message: 'NIN check is unavailable. Try again shortly.',
-    };
-  }
-  if (input.nin.endsWith('0000')) {
-    return {
-      ok: false,
-      provider,
-      code: 'name_mismatch',
-      message: 'The name does not match this NIN.',
-    };
-  }
-  const last4 = ninLast4(input.nin);
-  return {
-    ok: true,
-    provider,
-    reference: `mock_${last4}`,
-    last4,
-  };
+export function isElevenDigitNin(nin: string): boolean {
+  return /^\d{11}$/.test(nin);
 }
 
-export const mockNinProvider: NinVerificationProvider = {
-  id: 'mock',
-  verify(input) {
-    return Promise.resolve(verifyWithMockRules(input));
-  },
-};
+/** Client-side format check only. This never treats a NIN as verified. */
+export function ninFormatError(nin: string): string | null {
+  if (!isElevenDigitNin(nin)) {
+    return 'Enter the 11-digit NIN.';
+  }
+  return null;
+}
+
+export function ninApprovalAllowed(status: NinVerificationStatus | null | undefined): boolean {
+  return status === 'verified' || status === 'manual_review';
+}
 
 export function needsProfileName(fullName: string | null | undefined): boolean {
   const trimmed = fullName?.trim() ?? '';

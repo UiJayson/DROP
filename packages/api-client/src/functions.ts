@@ -26,6 +26,8 @@ export const edgeFunctionNames = [
   'public-trip',
   'kyc-submit',
   'admin-review-rider',
+  'verify-nin',
+  'sms-otp-readiness',
 ] as const;
 
 export type EdgeFunctionName = (typeof edgeFunctionNames)[number];

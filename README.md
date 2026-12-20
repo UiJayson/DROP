@@ -81,7 +81,7 @@ pnpm db:apply
 
 Run those two commands only on the database on your computer, or on a Supabase project you created for practice. Do not point them at a live database that already has real people in it.
 
-Rider photos are stored in a private bucket named `rider-documents`. A rider can open only their own files. An admin opens a link that expires after one minute. The full NIN is not stored. See `docs/06-signup-and-nin.md` for the sign-in setup and the NIN companies still to choose from.
+Rider photos are stored in a private bucket named `rider-documents`. The bucket accepts JPEG, PNG, and WebP up to 8 MB. A rider can open only their own files. An admin opens a link that expires after one minute. The full NIN is not stored. See `docs/06-signup-and-nin.md` for the sign-in setup and the NIN companies still to choose from, and `docs/07-production-sms-otp.md` for SMS OTP readiness. Phase 1 progress is tracked in `DROP-IMPLEMENTATION-PROGRESS.md`.
 
 The database on your computer uses the password `postgres`. That password is only for this local copy. Do not reuse it anywhere real.
 

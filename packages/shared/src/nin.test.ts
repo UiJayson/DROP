@@ -1,40 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  mockNinProvider,
+  isElevenDigitNin,
   needsProfileName,
+  ninApprovalAllowed,
+  ninFormatError,
+  ninLast4,
   normalizeLicenceNumber,
   normalizePersonName,
   normalizePlate,
   reviewReasonError,
-  verifyWithMockRules,
 } from './nin';
 
-describe('mock NIN provider', () => {
-  const base = { fullName: 'Ada Okonkwo', phoneE164: '+2348012345678' };
-
-  it('returns a reference and the last four digits', async () => {
-    const result = await mockNinProvider.verify({ ...base, nin: '12345678901' });
-    expect(mockNinProvider.id).toBe('mock');
-    expect(result).toEqual({
-      ok: true,
-      provider: 'mock',
-      reference: 'mock_8901',
-      last4: '8901',
-    });
-  });
-
-  it('rejects a bad number, a name mismatch, and an outage', () => {
-    expect(verifyWithMockRules({ ...base, nin: '123' }).ok).toBe(false);
-    expect(verifyWithMockRules({ ...base, nin: '12345670000' })).toMatchObject({
-      ok: false,
-      code: 'name_mismatch',
-      message: 'The name does not match this NIN.',
-    });
-    expect(verifyWithMockRules({ ...base, nin: '00000000000' })).toMatchObject({
-      ok: false,
-      code: 'unavailable',
-    });
+describe('NIN format', () => {
+  it('accepts only 11 digits and never treats a number as verified', () => {
+    expect(isElevenDigitNin('12345678901')).toBe(true);
+    expect(ninLast4('12345678901')).toBe('8901');
+    expect(ninFormatError('12345678901')).toBeNull();
+    expect(ninFormatError('123')).toBe('Enter the 11-digit NIN.');
+    expect(ninFormatError('12345670000')).toBeNull();
+    expect(ninApprovalAllowed('pending')).toBe(false);
+    expect(ninApprovalAllowed('failed')).toBe(false);
+    expect(ninApprovalAllowed('verified')).toBe(true);
+    expect(ninApprovalAllowed('manual_review')).toBe(true);
   });
 });
 

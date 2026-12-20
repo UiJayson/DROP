@@ -45,6 +45,7 @@ export {
   createDropSupabase,
   loadProfile,
   loadRiderAccount,
+  markNinManualReview,
   reviewRider,
   saveProfileName,
   sendPhoneCode,
@@ -55,5 +56,6 @@ export {
   submitRiderApplication,
   uploadRiderPhoto,
   verifyPhoneCode,
+  verifyRiderNin,
 } from './supabase';
 export type { AccountProfile, DropSupabase, RiderAccount, SessionUser } from './supabase';
