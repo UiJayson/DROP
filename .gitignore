@@ -39,5 +39,9 @@ android/
 .netlify
 .vercel
 
+# Generated from packages/ui/assets/maplibre/maplibre-gl-worker.js
+apps/passenger/public/maplibre-gl-worker.js
+apps/rider/public/maplibre-gl-worker.js
+
 supabase/.branches
 supabase/.temp

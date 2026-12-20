@@ -1,12 +1,17 @@
+import type { RoadRouteResult } from '@drop/shared';
+
 export type LngLat = { lng: number; lat: number };
 
 export type DrivingRoute = {
   line: [number, number][];
   kind: 'road' | 'straight';
+  fallbackReason: string | null;
 };
 
-/** Public OSRM demo. No key. A failure falls back to a straight line. */
-const OSRM = 'https://router.project-osrm.org/route/v1/driving';
+export type RoadRouteRequester = (
+  from: LngLat,
+  to: LngLat,
+) => Promise<Pick<RoadRouteResult, 'kind' | 'line' | 'fallbackReason'> | null>;
 
 export function straightLine(from: LngLat, to: LngLat): [number, number][] {
   return [
@@ -21,7 +26,7 @@ function samePoint(point: [number, number], at: LngLat): boolean {
 
 /**
  * Pin the polyline ends to the exact markers so the stroke starts on the
- * origin glyph. OSRM's snapped road vertices are kept (dropping the ones
+ * origin glyph. Provider-snapped road vertices are kept (dropping the ones
  * near the markers made the first segment cut across from the pin to a
  * farther vertex, so the line left the marker a few pixels off the road).
  * Only exact duplicates of the ends are skipped.
@@ -73,23 +78,42 @@ export function parseOsrm(body: unknown): [number, number][] | null {
   return line;
 }
 
+function honestStraight(from: LngLat, to: LngLat, reason: string): DrivingRoute {
+  return { line: straightLine(from, to), kind: 'straight', fallbackReason: reason };
+}
+
 export async function drivingRoute(
   from: LngLat,
   to: LngLat,
-  fetchImpl: typeof fetch = fetch,
+  requestRoadRoute?: RoadRouteRequester,
 ): Promise<DrivingRoute> {
-  const url = `${OSRM}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+  if (!requestRoadRoute) {
+    return honestStraight(
+      from,
+      to,
+      'Road routing is unavailable. This line is a straight-line fallback.',
+    );
+  }
   try {
-    const response = await fetchImpl(url);
-    if (!response.ok) {
-      throw new Error(`osrm ${response.status}`);
+    const result = await requestRoadRoute(from, to);
+    if (!result || result.kind !== 'road' || result.line.length < 2) {
+      return honestStraight(
+        from,
+        to,
+        result?.fallbackReason ??
+          'Road routing was unavailable. This line is a straight-line fallback.',
+      );
     }
-    const line = parseOsrm(await response.json());
-    if (!line) {
-      throw new Error('osrm empty');
-    }
-    return { line: snapRouteEnds(line, from, to), kind: 'road' };
+    return {
+      line: snapRouteEnds(result.line, from, to),
+      kind: 'road',
+      fallbackReason: null,
+    };
   } catch {
-    return { line: straightLine(from, to), kind: 'straight' };
+    return honestStraight(
+      from,
+      to,
+      'Road routing was unavailable. This line is a straight-line fallback.',
+    );
   }
 }

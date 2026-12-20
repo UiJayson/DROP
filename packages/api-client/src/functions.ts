@@ -28,6 +28,7 @@ export const edgeFunctionNames = [
   'admin-review-rider',
   'verify-nin',
   'sms-otp-readiness',
+  'route-proxy',
 ] as const;
 
 export type EdgeFunctionName = (typeof edgeFunctionNames)[number];

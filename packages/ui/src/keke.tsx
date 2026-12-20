@@ -5,7 +5,7 @@ import { vanta } from '@drop/ui-tokens';
 import { Image, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import kekeSource from '../assets/keke/keke.png';
+import kekeSource from '../assets/keke/keke.webp';
 const kekeAspect = 279 / 260;
 
 /** Cut-out Bajaj RE photograph. See docs/reference/CREDITS.md. */

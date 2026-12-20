@@ -4,8 +4,8 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "dev": "expo start --port 8081",
-    "export:web": "expo export --platform web",
+    "dev": "node ../../scripts/sync-map-assets.mjs && expo start --port 8081",
+    "export:web": "node ../../scripts/sync-map-assets.mjs && expo export --platform web",
     "android": "expo start --android --port 8081",
     "ios": "expo start --ios --port 8081",
     "lint": "expo lint",

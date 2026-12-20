@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { v2MapStyle } from './map-style';
 import { drivingRoute, parseOsrm, snapRouteEnds, straightLine } from './route';
 import { v2Color, v2Font } from './tokens';
+
+const routeSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'route.ts'), 'utf8');
 
 describe('v2 map and route', () => {
   it('keeps the light style on OpenFreeMap and off the live yellow', () => {
@@ -24,7 +30,12 @@ describe('v2 map and route', () => {
     expect(v2Color.accent).not.toBe('#DE7E2B');
   });
 
-  it('parses an OSRM line and falls back when the router fails', async () => {
+  it('does not call the public OSRM demo server from the passenger client', () => {
+    expect(routeSource).not.toContain('router.project-osrm.org');
+    expect(routeSource).not.toContain('project-osrm.org');
+  });
+
+  it('parses an OSRM line and falls back honestly when routing is unavailable', async () => {
     const line = parseOsrm({
       routes: [
         {
@@ -40,9 +51,9 @@ describe('v2 map and route', () => {
     });
     expect(line).toHaveLength(3);
     expect(parseOsrm({ routes: [] })).toBeNull();
-    const failed = await drivingRoute({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 }, (() =>
-      Promise.reject(new Error('offline'))) as typeof fetch);
+    const failed = await drivingRoute({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 });
     expect(failed.kind).toBe('straight');
+    expect(failed.fallbackReason).toMatch(/straight-line fallback/);
     expect(failed.line).toEqual(straightLine({ lng: 3.28, lat: 6.46 }, { lng: 3.19, lat: 6.46 }));
     const snapped = snapRouteEnds(
       [
@@ -61,5 +72,23 @@ describe('v2 map and route', () => {
     // farther vertex.
     expect(snapped[1]).toEqual([3.281, 6.461]);
     expect(snapped.some((point) => point[0] === 3.29 && point[1] === 6.465)).toBe(true);
+  });
+
+  it('uses a proxy road line when the requester returns one', async () => {
+    const road = await drivingRoute(
+      { lng: 3.28, lat: 6.46 },
+      { lng: 3.3, lat: 6.47 },
+      async () => ({
+        kind: 'road',
+        fallbackReason: null,
+        line: [
+          [3.281, 6.461],
+          [3.29, 6.465],
+          [3.299, 6.469],
+        ],
+      }),
+    );
+    expect(road.kind).toBe('road');
+    expect(road.line[0]).toEqual([3.28, 6.46]);
   });
 });

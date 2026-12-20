@@ -227,6 +227,17 @@ export {
   shareTripUrl,
 } from './safety';
 export type { ReportCategory } from './safety';
+export {
+  haversineDistanceM,
+  parseGoogleRoute,
+  parseOsrmRoute,
+  parseRoadRouteResult,
+  roadDistanceLooksPlausible,
+  straightLineEstimateM,
+  validRoutePoint,
+  withinLagosBounds,
+} from './routing';
+export type { RoadRouteResult, RoutePoint } from './routing';
 export { isSentryDsnConfigured } from './sentry';
 export {
   PIN_LENGTH,

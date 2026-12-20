@@ -1,7 +1,7 @@
 # DROP implementation progress
 
 Canonical tracker for the 17 December 18 audit findings.  
-Baseline: `main` @ `700a97e`. Phase 1 work lives on `cursor/phase-1-p0-security-kyc-58f9`. Phase 2 work lives on `cursor/phase-2-passenger-unification-8024`. Phase 3 work lives on `cursor/phase-3-passenger-safety-account-b63a`. Phase 4 work lives on `cursor/phase-4-rider-admin-ops-f273` and is not merged.
+Baseline: `main` @ `700a97e`. Phase 1 work lives on `cursor/phase-1-p0-security-kyc-58f9`. Phase 2 work lives on `cursor/phase-2-passenger-unification-8024`. Phase 3 work lives on `cursor/phase-3-passenger-safety-account-b63a`. Phase 4 work lives on `cursor/phase-4-rider-admin-ops-f273`. Phase 5 work lives on `cursor/phase-5-infra-performance-e6e4` and is not merged.
 
 Status values: **not started**, **in progress**, **blocked on vendor**, **done in this branch**, **needs owner decision**.
 
@@ -21,7 +21,7 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 | ---- | --------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1-1 | Four passenger modes; Design v2 unwired | **done in this branch**                                             | Default live route is Design v2 on `PassengerSession` + `BookingProvider`. `?legacy=1` keeps v1. `?prototype=v2` is a labelled demo. Demo OTP is rejected in live mode. v1, DemoApp, and FlowPrototype remain. |
 | P1-4 | Ikeja seed zone vs Festac UI            | **done in this branch**, launch zone still **needs owner decision** | Ikeja stays the primary active zone. Festac is added inactive/configurable. Passenger defaults, samples, and client checks match the live Ikeja polygon. See `docs/remediation/phase-2-service-zones.md`.      |
-| P2-5 | Design tokens and duplicated assets     | **partial — passenger, rider, and admin visual direction done**     | Passenger, Rider, and Admin now use black/white with restrained blue `#1D4ED8`. Orange `#DE7E2B` and the old yellow accent are not used as the brand primary. Shared asset dedupe stays in Phase 5.            |
+| P2-5 | Design tokens and duplicated assets     | **done in this branch**                                             | Shared brand tokens are black/white with restrained blue `#1D4ED8`. The MapLibre worker lives once under `packages/ui`. Keke art is WebP only. See Phase 5 notes below.                                        |
 
 ## Phase 3 — Passenger safety, account, and recovery
 
@@ -38,13 +38,19 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 | P1-6 | Admin deploy and operations tools         | **done in this branch** | Admin now covers KYC, trips and PIN unlock, reports, user suspension, zones/fares, and the audit log. Vercel root directory and env names are documented in `docs/remediation/phase-4-admin-vercel.md`. Live Vercel projects were not changed.                  |
 | P2-4 | Admin security headers and server session | **done in this branch** | `next.config.ts` sends CSP, HSTS, frame, MIME, referrer, and permissions headers. Next.js proxy plus a server layout require an active admin profile before protected pages render. Database RLS remains the write authority.                                   |
 
+## Phase 5 — Infrastructure, performance, and asset hygiene
+
+| ID   | Finding                                  | Status                                                          | Notes                                                                                                                                                                                                                                                                                  |
+| ---- | ---------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P2-1 | Client-written `route_cache` distances   | **done in this branch**                                         | `authenticated` can no longer execute `cache_road_distance()`. Trusted distances are stored only by `cache_trusted_road_distance()` for `service_role`. `fare_quote()` still falls back to the straight-line estimate. SQL tests prove a client cannot poison the shared cache.        |
+| P2-2 | Public OSRM demo routing                 | **done in this branch**, live provider **needs owner decision** | `route-proxy` Edge Function accepts a configured OSRM base URL or Google Routes key, rejects `router.project-osrm.org`, and returns an honest straight-line fallback when unconfigured. Design v2 no longer hardcodes the public demo endpoint. Hosted deploy waits on owner approval. |
+| P2-3 | RLS initplan warnings and unindexed FKs  | **done in this branch**                                         | Affected policies wrap `auth.uid()` as `(select auth.uid())`. Covering indexes exist for the 12 advisor foreign keys. RLS semantics are unchanged.                                                                                                                                     |
+| P2-5 | Remaining asset dedupe and token hygiene | **done in this branch**                                         | Shared `packages/ui-tokens` brand tokens feed Passenger v2 and Admin. MapLibre worker is copied from one source. Heavy keke PNGs are removed. Passenger web `themeColor` is `#1D4ED8`.                                                                                                 |
+
 ## Later phases — not started
 
 | ID   | Finding                                      | Status          | Notes                                                                       |
 | ---- | -------------------------------------------- | --------------- | --------------------------------------------------------------------------- |
-| P2-1 | Client-written `route_cache` distances       | **not started** | Phase 5. `cache_road_distance` remains callable; Phase 1 did not revoke it. |
-| P2-2 | Public OSRM demo routing                     | **not started** | Phase 5. Needs routing-provider decision.                                   |
-| P2-3 | RLS initplan warnings and unindexed FKs      | **not started** | Phase 5.                                                                    |
 | P3-1 | Placeholder / missing integration tests      | **not started** | Phase 6. Phase 4 replaced the Admin placeholder with header and auth tests. |
 | P3-2 | Stale branches, PR #12, duplicate audit docs | **not started** | Phase 6. No cleanup without owner approval.                                 |
 
@@ -58,7 +64,9 @@ Status values: **not started**, **in progress**, **blocked on vendor**, **done i
 - Hosted apply of the new additive migrations to `drop-practice` after review. This branch does not push to production.
 - Masked calling remains unconfigured; live Call uses the rider's real phone only during an active assigned trip.
 - Owner confirmation of the canonical Admin Vercel project (`drop` vs `drop-j5ro`) and domain before any Preview or production deploy.
+- Routing provider choice and Edge Function secrets (`ROUTING_PROVIDER`, `OSRM_BASE_URL` or `GOOGLE_ROUTES_API_KEY`) before live road routing. The public OSRM demo server is not used.
+- Hosted deploy of `route-proxy` after review. This branch does not deploy Edge Functions.
 
 ## Out of scope for this branch
 
-Phase 5–6 product work, production deploys, vendor purchases, and merges to `main`.
+Phase 6 release-readiness and repo-cleanup work, production deploys, vendor purchases, and merges to `main`.

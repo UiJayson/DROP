@@ -18,7 +18,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
 
-const kekeArt = require('../../../../packages/ui/assets/keke/keke.png');
+const kekeArt = require('../../../../packages/ui/assets/keke/keke.webp');
 
 export function fontStyle(
   role: keyof typeof v2Type,

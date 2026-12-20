@@ -12,6 +12,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "assets:sync": "node scripts/sync-map-assets.mjs",
+    "postinstall": "node scripts/sync-map-assets.mjs",
     "env:init": "node scripts/env-init.mjs",
     "db:up": "bash scripts/start-database.sh",
     "db:apply": "bash scripts/apply-database.sh",

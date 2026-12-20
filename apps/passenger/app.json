@@ -26,7 +26,7 @@
       "shortName": "DROP",
       "description": "Preview a DROP Keke ride.",
       "lang": "en",
-      "themeColor": "#FFE14A",
+      "themeColor": "#1D4ED8",
       "backgroundColor": "#000000",
       "display": "standalone",
       "favicon": "./public/icons/icon-192.png"

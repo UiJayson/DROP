@@ -1,5 +1,4 @@
 import {
-  cacheRoadDistance,
   cancelRideRequest,
   cancelTrip,
   createRideRequest,
@@ -7,13 +6,13 @@ import {
   fareQuote,
   googlePlaceDetail,
   googlePlaceSuggestions,
-  googleRoadDistanceM,
   listRideOffers,
   listServiceZones,
   loadOpenPassengerRequest,
   loadTrip,
   raiseRideOffer,
   readGoogleMapsKey,
+  requestRoadRoute as fetchRoadRoute,
   selectRideOffer,
   watchRequest,
   watchTrip,
@@ -28,6 +27,7 @@ import {
   sampleDestinationById,
   tripZoneProblem,
   type LiveOffer,
+  type RoadRouteResult,
   type LiveTrip,
   type ServerFareQuote,
   type ServiceZoneConfig,
@@ -109,6 +109,10 @@ type BookingApi = {
   trip: LiveTrip | null;
   setQuery: (query: string) => void;
   pick: (id: string) => Promise<ServerFareQuote | null>;
+  requestRoadRoute: (
+    origin: { lat: number; lng: number },
+    destination: { lat: number; lng: number },
+  ) => Promise<RoadRouteResult | null>;
   requestDrop: (offerKobo: number, note: string) => Promise<boolean>;
   confirmSamplePickup: () => void;
   setPickupPoint: (point: { lat: number; lng: number }, label?: string) => void;
@@ -141,6 +145,7 @@ const disabledBooking: BookingApi = {
   trip: null,
   setQuery: () => undefined,
   pick: async () => null,
+  requestRoadRoute: async () => null,
   requestDrop: async () => false,
   confirmSamplePickup: () => undefined,
   setPickupPoint: () => undefined,
@@ -375,15 +380,10 @@ export function BookingProvider({
       if (!client) {
         return null;
       }
-      if (mapsKey) {
-        const road = await googleRoadDistanceM(mapsKey, from, dropoff);
-        if (road != null) {
-          try {
-            await cacheRoadDistance(client, from, dropoff, road);
-          } catch {
-            // The server keeps its own estimate when the road distance looks wrong.
-          }
-        }
+      try {
+        await fetchRoadRoute(client, from, dropoff);
+      } catch {
+        // fare_quote keeps the deterministic straight-line estimate.
       }
       return fareQuote(client, from, dropoff);
     }
@@ -413,6 +413,12 @@ export function BookingProvider({
       setQuery: (value) => {
         setQuery(value);
         setError(null);
+      },
+      requestRoadRoute: async (origin, destination) => {
+        if (!client) {
+          return null;
+        }
+        return fetchRoadRoute(client, origin, destination);
       },
       pick: async (id) => {
         setBusy(true);

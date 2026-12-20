@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { brand } from './brand';
 import { colors, lightColors, yellowMetallic, yellowSheen } from './colors';
 import { metalCta, surfaceGlow, vanta } from './vanta';
 import { darkCssVariables } from './css';
@@ -20,6 +21,11 @@ describe('design tokens', () => {
     expect(colors.warning).toBe('#FF9F0A');
     expect(colors.primary).not.toBe('#FFE14A');
     expect(colors.primary).not.toBe('#DE7E2B');
+    expect(brand.accent).toBe('#1D4ED8');
+    expect(brand.ink).toBe('#0A0A0A');
+    expect(brand.bg).toBe('#FFFFFF');
+    expect(brand.accent).not.toBe('#DE7E2B');
+    expect(brand.accent).not.toBe('#FFE14A');
   });
 
   it('keeps one flat canvas and three distinct surface levels', () => {
