@@ -9,6 +9,7 @@ import {
 import { type RiderInboxItem } from '@drop/shared';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { incomingInboxRequest, inboxOutcome, keepInboxRow } from './board-inbox';
 import { readRiderLocation } from './location';
 import { matchingPing } from './matching-fix';
 import { useRider } from './rider-context';
@@ -74,15 +75,7 @@ export function BoardProvider({
         const next = await listRiderInbox(client);
         const now = Date.now();
         if (active) {
-          setRows(
-            next.filter(
-              (row) =>
-                row.myOfferStatus === 'selected' ||
-                row.myOfferStatus === 'rejected' ||
-                row.myOfferStatus === 'expired' ||
-                Date.parse(row.expiresAt) > now,
-            ),
-          );
+          setRows(next.filter((row) => keepInboxRow(row, now)));
         }
       } catch (loadError) {
         if (active) {
@@ -135,17 +128,8 @@ export function BoardProvider({
     };
   }, [client, state.online]);
 
-  const incoming =
-    rows.find((row) => !skippedIds.includes(row.requestId) && row.myOfferStatus == null) ?? null;
-  const watched = rows.find(
-    (row) => row.myOfferId && row.myOfferStatus && row.myOfferStatus !== 'withdrawn',
-  );
-  const outcome =
-    watched?.myOfferStatus === 'selected'
-      ? 'selected'
-      : watched?.myOfferStatus === 'rejected' || watched?.myOfferStatus === 'expired'
-        ? 'lost'
-        : null;
+  const incoming = incomingInboxRequest(rows, skippedIds);
+  const outcome = inboxOutcome(rows);
 
   const api = useMemo<BoardApi>(() => {
     const current = incoming;

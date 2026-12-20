@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { readAdminSession } from './lib/admin-session';
+import { adminProxyRedirect } from './lib/proxy-decision';
 import { readAdminSupabase } from './lib/supabase/env';
 
 export async function proxy(request: NextRequest) {
@@ -30,15 +31,10 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const session = await readAdminSession(supabase);
-  if (path.startsWith('/login')) {
-    if (session.decision === 'allow') {
-      return NextResponse.redirect(new URL('/kyc', request.url));
-    }
-    return response;
-  }
-  if (session.decision === 'sign-in' || session.decision === 'blocked') {
-    const login = new URL('/login', request.url);
-    if (session.decision === 'blocked') {
+  const redirectTo = adminProxyRedirect(path, session.decision);
+  if (redirectTo) {
+    const login = new URL(redirectTo.pathname, request.url);
+    if (redirectTo.blocked) {
       login.searchParams.set('blocked', '1');
     }
     return NextResponse.redirect(login);

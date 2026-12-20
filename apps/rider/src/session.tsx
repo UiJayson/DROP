@@ -25,7 +25,6 @@ import {
   normalizePlate,
   phoneFromNational,
   resendWaitSeconds,
-  riderAccountEntry,
   signInReducer,
   validateRiderDocument,
   type OnboardingStep,
@@ -39,6 +38,7 @@ import { BoardProvider } from './board';
 import { RiderProvider } from './rider-context';
 import { OnboardingFlow } from './screens/OnboardingScreens';
 import { RiderSwitch } from './screens/RiderScreens';
+import { riderSessionView } from './session-gate';
 import { TripProvider } from './trip';
 
 const previewScreens = [
@@ -158,7 +158,17 @@ export function RiderSession() {
     }
   }
 
-  if (!supabase) {
+  const view = riderSessionView({
+    configured: Boolean(supabase),
+    ready,
+    signedIn: Boolean(user),
+    profile,
+    riderStatus: rider === undefined ? undefined : (rider?.status ?? null),
+    signInError: Boolean(signIn.error),
+    editing,
+  });
+
+  if (view === 'preview' || !supabase) {
     return (
       <PreviewRider
         screen={shown}
@@ -177,7 +187,7 @@ export function RiderSession() {
     );
   }
 
-  if (!ready || (user && (rider === undefined || profile === undefined) && !signIn.error)) {
+  if (view === 'loading') {
     return (
       <StatusMessage
         testID="screen-loading"
@@ -187,7 +197,7 @@ export function RiderSession() {
     );
   }
 
-  if (!user) {
+  if (view === 'sign-in' || !user) {
     return (
       <PhoneSteps
         signIn={signIn}
@@ -204,7 +214,7 @@ export function RiderSession() {
     );
   }
 
-  if (user && profile === null) {
+  if (view === 'account-error') {
     return (
       <StatusMessage
         testID="screen-account-error"
@@ -216,9 +226,7 @@ export function RiderSession() {
     );
   }
 
-  const entry = editing
-    ? 'details'
-    : riderAccountEntry(profile?.status ?? null, rider?.status ?? null);
+  const entry = view;
   if (entry === 'details') {
     return (
       <OnboardingFlow

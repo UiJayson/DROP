@@ -1,5 +1,7 @@
 # DROP audit
 
+> **Archived historical snapshot (8 Nov 2026).** This file is kept for history. It is not the current product status. Read [`DROP-IMPLEMENTATION-PROGRESS.md`](./DROP-IMPLEMENTATION-PROGRESS.md) and [`docs/remediation/release-readiness.md`](./docs/remediation/release-readiness.md).
+
 **Date:** 8 Nov 2026. **Investigation only.** No hosted database was opened or changed. Practice project `lgqmujzumzppyirtsmbm` is not verified from this repo.
 
 ## Stage
