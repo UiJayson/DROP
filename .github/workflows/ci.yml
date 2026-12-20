@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Postgres client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Confirm SQL suites 01-10 are present
+      - name: Confirm SQL suites 01-11 are present
         run: |
           for suite in \
             01_foundation.sql \
@@ -60,7 +60,8 @@ jobs:
             07_p1_service_zones.sql \
             08_p1_passenger_safety.sql \
             09_p1_rider_admin_ops.sql \
-            10_p2_route_performance.sql
+            10_p2_route_performance.sql \
+            11_final_review.sql
           do
             test -f "supabase/tests/${suite}"
           done

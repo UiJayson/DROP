@@ -72,6 +72,9 @@ describe('PassengerSession gate', () => {
     expect(liveAuthSource).not.toContain(DEMO_OTP);
     expect(liveSource).toContain('submitTripRating');
     expect(liveSource).toContain('createTripShare');
+    expect(liveSource).toContain('booking.raise');
+    expect(liveSource).toContain('booking.keepWaiting');
+    expect(liveSource).toContain('hiddenOfferIds');
   });
 });
 

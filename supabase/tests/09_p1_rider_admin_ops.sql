@@ -164,14 +164,12 @@ select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222
 select set_config('request.jwt.claim.role', 'authenticated', true);
 set local role authenticated;
 
-select throws_ok(
+select lives_ok(
   $$select public.update_trip_location(
     (select (v ->> 'tripId')::uuid from p4_state where k = 'picked'),
     6.601, 3.351, null, null, 12, 'device'
   )$$,
-  '42501',
-  'This account is paused.',
-  'a suspended rider cannot update trip location'
+  'a suspended rider can still share location on the open trip'
 );
 
 reset role;

@@ -34,6 +34,7 @@ import {
 } from '@drop/shared';
 
 import { bookingRequestBlocker } from './booking-gate';
+import { readDeviceFix } from './map/location';
 import { canRequestPickup, type PickupSource } from './pickup';
 import {
   createContext,
@@ -119,7 +120,7 @@ type BookingApi = {
   setPickupPoint: (point: { lat: number; lng: number }, label?: string) => void;
   raise: (offerKobo: number) => Promise<boolean>;
   keepWaiting: () => Promise<boolean>;
-  cancel: () => Promise<void>;
+  cancel: () => Promise<boolean>;
   select: (offerId: string) => Promise<boolean>;
   cancelLive: (reason: string, confirmStarted: boolean) => Promise<string | null>;
   clearTrip: () => void;
@@ -152,7 +153,7 @@ const disabledBooking: BookingApi = {
   setPickupPoint: () => undefined,
   raise: async () => false,
   keepWaiting: async () => false,
-  cancel: async () => undefined,
+  cancel: async () => false,
   select: async () => false,
   cancelLive: async () => null,
   clearTrip: () => undefined,
@@ -170,23 +171,12 @@ function problem(error: unknown): string {
     : 'Something went wrong. Try again.';
 }
 
-function readCoords(): Promise<Pickup | null> {
-  const geo = globalThis.navigator?.geolocation;
-  if (!geo) {
-    return Promise.resolve(null);
+async function readCoords(): Promise<Pickup | null> {
+  const fix = await readDeviceFix();
+  if (!fix) {
+    return null;
   }
-  return new Promise((resolve) => {
-    geo.getCurrentPosition(
-      (position) =>
-        resolve({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          label: 'Your location',
-        }),
-      () => resolve(null),
-      { enableHighAccuracy: false, maximumAge: 30_000, timeout: 8_000 },
-    );
-  });
+  return { lat: fix.lat, lng: fix.lng, label: 'Your location' };
 }
 
 export function BookingProvider({
@@ -586,16 +576,17 @@ export function BookingProvider({
       },
       cancel: async () => {
         if (!requestId) {
-          return;
+          return true;
         }
         try {
           await cancelRideRequest(client, requestId);
-        } catch (cancelError) {
-          setError(problem(cancelError));
-        } finally {
           setRequestId(null);
           setOffers([]);
           setChosen(null);
+          return true;
+        } catch (cancelError) {
+          setError(problem(cancelError));
+          return false;
         }
       },
       select: async (offerId) => {

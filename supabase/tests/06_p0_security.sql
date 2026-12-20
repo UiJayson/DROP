@@ -162,11 +162,12 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$insert into storage.objects (bucket_id, name, owner)
+  $$insert into storage.objects (bucket_id, name, owner, metadata)
     values (
       'rider-documents',
       '11111111-1111-4111-8111-111111111111/selfie.jpg',
-      '11111111-1111-4111-8111-111111111111'
+      '11111111-1111-4111-8111-111111111111',
+      '{"mimetype":"image/jpeg"}'::jsonb
     )$$,
   'a JPEG in the rider''s own folder is accepted'
 );

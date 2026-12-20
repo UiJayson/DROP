@@ -34,8 +34,9 @@ Repo files added after the original practice schema:
 7. `supabase/migrations/20261219150000_p1_rider_admin_ops.sql`
 8. `supabase/migrations/20261219160000_p2_route_cache_hardening.sql`
 9. `supabase/migrations/20261219161000_p2_rls_initplan_fk_indexes.sql`
+10. `supabase/migrations/20261220120000_final_review_hardening.sql`
 
-Phase 6 adds no migration.
+Phase 6 adds no migration. The independent review adds the tenth additive file.
 
 Local check, on the database on your computer only:
 
