@@ -31,6 +31,15 @@
       "display": "standalone",
       "favicon": "./public/icons/icon-192.png"
     },
-    "plugins": ["expo-font", "@maplibre/maplibre-react-native"]
+    "plugins": [
+      "expo-font",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DROP uses your location to set the pickup pin. Location is not tracked in the background."
+        }
+      ]
+    ]
   }
 }

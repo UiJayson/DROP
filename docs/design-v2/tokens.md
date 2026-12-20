@@ -1,5 +1,7 @@
 # DROP design v2 — tokens and components
 
+> Historical Round 1–8 notes. Live Passenger, Rider, and Admin now share `packages/ui-tokens` brand values: black and white with restrained blue `#1D4ED8`. Do not reintroduce `#DE7E2B` or the old yellow chrome from this file.
+
 The live tokens in `packages/ui-tokens` are unchanged. This set lives in `apps/passenger/src/v2/tokens.ts` and is only loaded when the URL has `?prototype=v2`.
 
 ## Font

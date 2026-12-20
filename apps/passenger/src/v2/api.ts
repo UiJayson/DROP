@@ -33,4 +33,6 @@ export type V2Api = {
   tripId?: string | null;
   alreadyRated?: boolean;
   supportPhone?: string | null;
+  onRaiseFare?: () => void;
+  onKeepWaiting?: () => void;
 };

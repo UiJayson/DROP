@@ -68,7 +68,7 @@ function livePlaces(bookingPlaces: { id: string; name: string; detail: string }[
       recent: true,
       restricted: false,
     }));
-  return extras.length > 0 ? extras : [...canonicalPlaces];
+  return extras.length > 0 ? [...canonicalPlaces, ...extras] : [...canonicalPlaces];
 }
 
 function toPrototypeOffer(offer: LiveOffer): PrototypeOffer {
@@ -121,7 +121,7 @@ function LiveShell() {
   const mapRef = useRef<V2MapHandle | null>(null);
   const places = useMemo(() => livePlaces(booking.results), [booking.results]);
   const liveOffers = booking.offers
-    .filter((offer) => offer.status === 'open')
+    .filter((offer) => offer.status === 'open' && !state.hiddenOfferIds.includes(offer.id))
     .map(toPrototypeOffer);
 
   useEffect(() => {
@@ -283,7 +283,14 @@ function LiveShell() {
         return;
       }
       if (booking.requestId && (state.route === 'finding' || state.route === 'offers')) {
-        await booking.cancel();
+        const cancelled = await booking.cancel();
+        if (!cancelled) {
+          dispatch({
+            type: 'notice',
+            message: booking.error ?? 'Could not cancel this request.',
+          });
+          return;
+        }
         dispatch({ type: 'hydrate', patch: { route: 'choose' } });
         return;
       }
@@ -434,6 +441,31 @@ function LiveShell() {
     tripId: booking.trip?.tripId ?? booking.chosen?.tripId ?? null,
     alreadyRated: booking.trip?.alreadyRated ?? false,
     supportPhone: readSupportPhone(process.env.EXPO_PUBLIC_DROP_SUPPORT_PHONE),
+    onRaiseFare: () => {
+      void booking.raise(liveState.offerKobo + FARE_STEP_KOBO).then((ok) => {
+        if (!ok) {
+          dispatch({
+            type: 'notice',
+            message: booking.error ?? 'Could not raise this fare.',
+          });
+          return;
+        }
+        dispatch({
+          type: 'hydrate',
+          patch: { offerKobo: liveState.offerKobo + FARE_STEP_KOBO, fareTouched: true },
+        });
+      });
+    },
+    onKeepWaiting: () => {
+      void booking.keepWaiting().then((ok) => {
+        dispatch({
+          type: 'notice',
+          message: ok
+            ? 'Still looking. Nearby riders can send a new offer.'
+            : (booking.error ?? 'Could not extend this search.'),
+        });
+      });
+    },
   };
 
   async function locate() {
@@ -557,12 +589,12 @@ const sheetCopy = {
     body: 'You pay the rider in cash when you arrive. DROP does not charge a card or hold a fare.',
   },
   call: {
-    title: 'Call is not connected yet',
-    body: 'A verified call path is not configured. This button does not place a call.',
+    title: 'Call the rider',
+    body: 'DROP opens your phone app with the assigned rider number when that number is available.',
   },
   share: {
-    title: 'Share is not connected yet',
-    body: 'Trip sharing is not live on this screen yet. Nothing is sent from here.',
+    title: 'Share this trip',
+    body: 'DROP copies a time-limited share link. Phone numbers, PIN, and fare stay hidden.',
   },
   services: {
     title: 'Keke only',

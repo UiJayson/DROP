@@ -57,6 +57,18 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(supabaseUrl, serviceKey);
+  const { data: profile, error: profileError } = await admin
+    .from('profiles')
+    .select('status')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError || !profile) {
+    return jsonResponse({ error: 'Finish sign-up first.' }, 400);
+  }
+  if (profile.status !== 'active') {
+    return jsonResponse({ error: 'This account is paused.' }, 403);
+  }
+
   const ninHash = await sha256Hex(nin);
 
   const { data: rider, error: riderError } = await admin

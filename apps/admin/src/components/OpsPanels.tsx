@@ -73,7 +73,7 @@ export function TripsPanel() {
 function TripsBody({ client }: { client: DropSupabase }) {
   const [rows, setRows] = useState<AdminTripRow[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
 
   async function reload() {
@@ -123,14 +123,17 @@ function TripsBody({ client }: { client: DropSupabase }) {
                 </label>
                 <textarea
                   id={`unlock-${trip.id}`}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
+                  value={reasons[trip.id] ?? ''}
+                  onChange={(event) =>
+                    setReasons((current) => ({ ...current, [trip.id]: event.target.value }))
+                  }
                   style={adminStyles.textarea}
                 />
                 <button
                   type="button"
                   style={adminStyles.primary}
                   onClick={() => {
+                    const reason = reasons[trip.id] ?? '';
                     const problem = adminReasonError(reason);
                     if (problem) {
                       setError(problem);
@@ -144,7 +147,7 @@ function TripsBody({ client }: { client: DropSupabase }) {
                     void adminUnlockTripPin(client, trip.id, reason.trim())
                       .then(async () => {
                         setNote('PIN unlocked.');
-                        setReason('');
+                        setReasons((current) => ({ ...current, [trip.id]: '' }));
                         await reload();
                       })
                       .catch((unlockError: unknown) =>

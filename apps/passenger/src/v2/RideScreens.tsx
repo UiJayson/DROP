@@ -549,7 +549,14 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom, places, mode 
   );
 }
 
-export function FindingScreen({ dispatch, onSheet, bottom, mode }: V2Api) {
+export function FindingScreen({
+  dispatch,
+  onSheet,
+  bottom,
+  mode,
+  onRaiseFare,
+  onKeepWaiting,
+}: V2Api) {
   useEffect(() => {
     if (mode !== 'demo') {
       return undefined;
@@ -574,11 +581,23 @@ export function FindingScreen({ dispatch, onSheet, bottom, mode }: V2Api) {
               onPress={() => dispatch({ type: 'showOffers' })}
             />
           ) : (
-            <PrimaryButton
-              label="Cancel request"
-              testID="v2-cancel-request"
-              onPress={() => dispatch({ type: 'reviseFare' })}
-            />
+            <>
+              <PrimaryButton
+                label="Raise fare by ₦50"
+                testID="v2-raise-fare"
+                onPress={() => onRaiseFare?.()}
+              />
+              <PrimaryButton
+                label="Keep looking"
+                testID="v2-keep-waiting"
+                onPress={() => onKeepWaiting?.()}
+              />
+              <PrimaryButton
+                label="Cancel request"
+                testID="v2-cancel-request"
+                onPress={() => dispatch({ type: 'reviseFare' })}
+              />
+            </>
           )}
         </View>
       </Sheet>
@@ -586,8 +605,20 @@ export function FindingScreen({ dispatch, onSheet, bottom, mode }: V2Api) {
   );
 }
 
-export function OffersScreen({ state, dispatch, onSheet, bottom, mode, liveOffers }: V2Api) {
-  const offers = mode === 'live' ? liveOffers : visibleOffers(state);
+export function OffersScreen({
+  state,
+  dispatch,
+  onSheet,
+  bottom,
+  mode,
+  liveOffers,
+  onRaiseFare,
+  onKeepWaiting,
+}: V2Api) {
+  const offers =
+    mode === 'live'
+      ? liveOffers.filter((offer) => !state.hiddenOfferIds.includes(offer.id))
+      : visibleOffers(state);
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-offers" onLayout={onSheet}>
@@ -597,7 +628,23 @@ export function OffersScreen({ state, dispatch, onSheet, bottom, mode, liveOffer
         </Text>
         {offers.length === 0 ? (
           <View style={{ paddingBottom: bottom }}>
-            <Text style={[styles.sub, styles.center]}>No sample offers left.</Text>
+            <Text style={[styles.sub, styles.center]}>
+              {mode === 'live' ? 'No open offers left.' : 'No sample offers left.'}
+            </Text>
+            {mode === 'live' ? (
+              <>
+                <PrimaryButton
+                  label="Raise fare by ₦50"
+                  testID="v2-raise-fare"
+                  onPress={() => onRaiseFare?.()}
+                />
+                <PrimaryButton
+                  label="Keep looking"
+                  testID="v2-keep-waiting"
+                  onPress={() => onKeepWaiting?.()}
+                />
+              </>
+            ) : null}
             <PrimaryButton
               label="Change the fare"
               testID="v2-revise"
@@ -912,7 +959,7 @@ const styles = StyleSheet.create({
   },
   block: { marginTop: 14 },
   tabPad: { height: 10 },
-  footerPad: { paddingHorizontal: v2Space.lg, paddingBottom: v2Space.sm },
+  footerPad: { paddingHorizontal: v2Space.lg, paddingBottom: v2Space.sm, gap: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

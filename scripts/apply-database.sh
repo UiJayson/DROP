@@ -33,6 +33,7 @@ required_tests=(
   08_p1_passenger_safety.sql
   09_p1_rider_admin_ops.sql
   10_p2_route_performance.sql
+  11_final_review.sql
 )
 for suite in "${required_tests[@]}"; do
   if [[ ! -f "$root/supabase/tests/$suite" ]]; then
@@ -45,7 +46,7 @@ for test in "$root"/supabase/tests/*.sql; do
   echo "Running $(basename "$test")"
   output="$(psql -v ON_ERROR_STOP=1 -f "$test")"
   printf '%s\n' "$output"
-  if printf '%s\n' "$output" | grep -q "Looks like you failed"; then
+  if printf '%s\n' "$output" | grep -Eq "Looks like you failed|Looks like you planned"; then
     echo "Database test failed: $(basename "$test")"
     exit 1
   fi
