@@ -133,9 +133,27 @@ export function riderEntry(status: VerificationStatus | null): RiderEntry {
   }
 }
 
+/** profiles.status = suspended blocks the rider even when KYC is approved. */
+export function riderAccountEntry(
+  profileStatus: 'active' | 'suspended' | null,
+  riderStatus: VerificationStatus | null,
+): RiderEntry {
+  if (profileStatus === 'suspended') {
+    return 'suspended';
+  }
+  return riderEntry(riderStatus);
+}
+
 /** Server trigger uses the same rule: only an approved rider may be online. */
 export function riderMayGoOnline(status: VerificationStatus | null): boolean {
   return status === 'approved';
+}
+
+export function riderMayOperate(
+  profileStatus: 'active' | 'suspended' | null,
+  riderStatus: VerificationStatus | null,
+): boolean {
+  return profileStatus === 'active' && riderMayGoOnline(riderStatus);
 }
 
 export function documentPath(

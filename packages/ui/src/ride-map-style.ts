@@ -8,9 +8,9 @@ export const rideMapColors = {
   buildingEdge: '#BDBFC1',
   label: '#616262',
   water: '#E4E7EB',
-  pickup: '#F5C42E',
-  pickupHighlight: '#FFE07A',
-  pickupBase: '#E09600',
+  pickup: '#1D4ED8',
+  pickupHighlight: '#3B82F6',
+  pickupBase: '#1E40AF',
   dropoff: '#1F1F1F',
 } as const;
 

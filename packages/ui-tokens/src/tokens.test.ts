@@ -7,17 +7,19 @@ import { radii, spacing, tapTarget } from './spacing';
 import { fontFace, fontFallback, typeScale } from './typography';
 
 describe('design tokens', () => {
-  it('uses the dark base and Keke Yellow from the UI doc', () => {
+  it('uses the dark base and restrained blue accent', () => {
     expect(colors.bg).toBe('#09090B');
-    expect(colors.primary).toBe('#FFE14A');
-    expect(colors.onPrimary).toBe('#101012');
-    expect(colors.gradAccentTop).toBe('#FFE07A');
-    expect(colors.gradAccentBottom).toBe('#E09600');
+    expect(colors.primary).toBe('#1D4ED8');
+    expect(colors.onPrimary).toBe('#FFFFFF');
+    expect(colors.gradAccentTop).toBe('#3B82F6');
+    expect(colors.gradAccentBottom).toBe('#1D4ED8');
     expect(colors.textPrimary).toBe('#F5F5F7');
     expect(colors.textSecondary).toBe('#A9A9B2');
     expect(colors.success).toBe('#70DDA0');
     expect(colors.danger).toBe('#FF756B');
     expect(colors.warning).toBe('#FF9F0A');
+    expect(colors.primary).not.toBe('#FFE14A');
+    expect(colors.primary).not.toBe('#DE7E2B');
   });
 
   it('keeps one flat canvas and three distinct surface levels', () => {
@@ -35,10 +37,10 @@ describe('design tokens', () => {
     expect(lightColors.surface).toBe('#F4F5F7');
     expect(lightColors.textPrimary).toBe('#111214');
     expect(lightColors.textSecondary).toBe('#5F6368');
-    expect(lightColors.primary).toBe('#FFE14A');
-    expect(lightColors.onPrimary).toBe('#101012');
-    expect(yellowMetallic).toEqual(['#FFE07A', '#F5C42E', '#E8A800', '#E09600']);
-    expect(yellowSheen[0]).toBe('rgba(255,255,255,0.36)');
+    expect(lightColors.primary).toBe('#1D4ED8');
+    expect(lightColors.onPrimary).toBe('#FFFFFF');
+    expect(yellowMetallic[0]).toBe('#1D4ED8');
+    expect(yellowSheen[0]).toBe('rgba(255,255,255,0.18)');
   });
 
   it('matches the type scale, spacing grid, radii, and tap targets', () => {
@@ -85,6 +87,6 @@ describe('design tokens', () => {
   it('exposes the dark colours as CSS variables', () => {
     const css = darkCssVariables();
     expect(css['--drop-bg']).toBe('#09090B');
-    expect(css['--drop-primary']).toBe('#FFE14A');
+    expect(css['--drop-primary']).toBe('#1D4ED8');
   });
 });

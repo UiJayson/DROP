@@ -1,5 +1,6 @@
 import {
   createDropSupabase,
+  listRiderEarnings,
   loadProfile,
   loadRiderAccount,
   readPublicSupabase,
@@ -12,9 +13,11 @@ import {
   verifyRiderNin,
   type DropSupabase,
   type RiderAccount,
+  type AccountProfile,
   type SessionUser,
 } from '@drop/api-client';
 import {
+  emptyRiderEarnings,
   initialSignInState,
   isCompleteOtp,
   normalizeLicenceNumber,
@@ -22,7 +25,7 @@ import {
   normalizePlate,
   phoneFromNational,
   resendWaitSeconds,
-  riderEntry,
+  riderAccountEntry,
   signInReducer,
   validateRiderDocument,
   type OnboardingStep,
@@ -93,6 +96,7 @@ export function RiderSession() {
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [rider, setRider] = useState<RiderAccount | null | undefined>(undefined);
+  const [profile, setProfile] = useState<AccountProfile | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   const [ready, setReady] = useState(!supabase);
   const now = useNow(signIn.step === 'code');
@@ -105,6 +109,7 @@ export function RiderSession() {
       setUser(session?.user ? { id: session.user.id, phone: session.user.phone ?? null } : null);
       if (!session?.user) {
         setRider(undefined);
+        setProfile(undefined);
       }
       setReady(true);
     });
@@ -118,13 +123,14 @@ export function RiderSession() {
     let active = true;
     void (async () => {
       try {
-        await loadProfile(supabase, user.id);
+        const nextProfile = await loadProfile(supabase, user.id);
         let next = await loadRiderAccount(supabase, user.id);
         if (!next) {
           await new Promise((resolve) => setTimeout(resolve, 400));
           next = await loadRiderAccount(supabase, user.id);
         }
         if (active) {
+          setProfile(nextProfile);
           setRider(next);
         }
       } catch (error) {
@@ -133,6 +139,7 @@ export function RiderSession() {
             type: 'fail',
             message: error instanceof Error ? error.message : 'Could not load your rider profile.',
           });
+          setProfile(null);
           setRider(null);
         }
       }
@@ -170,7 +177,7 @@ export function RiderSession() {
     );
   }
 
-  if (!ready || (user && rider === undefined && !signIn.error)) {
+  if (!ready || (user && (rider === undefined || profile === undefined) && !signIn.error)) {
     return (
       <StatusMessage
         testID="screen-loading"
@@ -197,7 +204,21 @@ export function RiderSession() {
     );
   }
 
-  const entry = editing ? 'details' : riderEntry(rider?.status ?? null);
+  if (user && profile === null) {
+    return (
+      <StatusMessage
+        testID="screen-account-error"
+        title="Account not ready"
+        body={signIn.error ?? 'We could not open your profile.'}
+        actionLabel="Sign out"
+        onAction={() => void signOut()}
+      />
+    );
+  }
+
+  const entry = editing
+    ? 'details'
+    : riderAccountEntry(profile?.status ?? null, rider?.status ?? null);
   if (entry === 'details') {
     return (
       <OnboardingFlow
@@ -283,7 +304,9 @@ export function RiderSession() {
     <RiderAccessProvider
       value={{
         banner: null,
+        live: true,
         signOut: () => void signOut(),
+        loadEarnings: async () => listRiderEarnings(supabase),
         changeOnline: async (online, seats = 0) => {
           try {
             await setRiderStatus(supabase, online, seats);
@@ -338,6 +361,8 @@ function PreviewRider({
       <RiderAccessProvider
         value={{
           banner: 'Preview of an approved rider. This does not go online for real.',
+          live: false,
+          loadEarnings: async () => emptyRiderEarnings,
           changeOnline: async () => null,
           changeSeats: async () => null,
           signOut: onSignOut,

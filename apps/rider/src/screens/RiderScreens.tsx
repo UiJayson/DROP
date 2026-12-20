@@ -1,10 +1,13 @@
 import {
   defaultQuote,
   earlierTrips,
+  earningsForPeriod,
+  emptyRiderEarnings,
   formatNaira,
   riderProfile,
   riderRequest,
   weekExtraKobo,
+  type RiderEarnings,
 } from '@drop/shared';
 import {
   Button,
@@ -18,7 +21,6 @@ import {
   ProgressLine,
   Segmented,
   typeStyle,
-  YellowFill,
   Notice,
   PinDigits,
   PinPad,
@@ -33,6 +35,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRiderAccess } from '../access';
 import { useBoard } from '../board';
+import { readRiderLocation } from '../location';
 import type { Seats } from '../flow';
 import { layout } from '../layout';
 import { useRider } from '../rider-context';
@@ -111,12 +114,33 @@ function RiderRoute({ route }: { route: ReturnType<typeof useRider>['state']['ro
 function Home() {
   const { state, dispatch } = useRider();
   const access = useRiderAccess();
+  const { live, loadEarnings } = access;
   const board = useBoard();
   const [gateError, setGateError] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
-  const today = earlierTrips.reduce((sum, trip) => sum + trip.fareKobo, 0);
-  const shown = state.completed ? today + offerKobo : today;
+  const [liveEarnings, setLiveEarnings] = useState<RiderEarnings>(emptyRiderEarnings);
+  const previewToday = earlierTrips.reduce((sum, trip) => sum + trip.fareKobo, 0);
+  const shown = live
+    ? liveEarnings.todayKobo
+    : state.completed
+      ? previewToday + offerKobo
+      : previewToday;
   const seats: Seats[] = [0, 1, 2, 3];
+
+  useEffect(() => {
+    if (!live) {
+      return undefined;
+    }
+    let active = true;
+    void loadEarnings().then((next) => {
+      if (active) {
+        setLiveEarnings(next);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [live, loadEarnings, state.completed]);
 
   return (
     <Screen testID={state.online ? 'screen-home' : 'screen-offline'}>
@@ -145,7 +169,9 @@ function Home() {
           <View style={layout.grow}>
             <Text style={layout.headline}>{riderProfile.name}</Text>
             <Text style={layout.label}>
-              {riderProfile.rating.toFixed(2)} · {riderProfile.rides.toLocaleString('en-NG')} rides
+              {live
+                ? `${liveEarnings.totalTrips} completed ${liveEarnings.totalTrips === 1 ? 'trip' : 'trips'}`
+                : `${riderProfile.rating.toFixed(2)} · ${riderProfile.rides.toLocaleString('en-NG')} rides`}
             </Text>
           </View>
         </View>
@@ -157,6 +183,13 @@ function Home() {
             void tapHaptic('medium');
             void (async () => {
               const next = !state.online;
+              if (next && live) {
+                const located = await readRiderLocation(false);
+                if (!located.ok) {
+                  setGateError(located.message);
+                  return;
+                }
+              }
               const message = await access.changeOnline(next, state.seats);
               if (message) {
                 setGateError(message);
@@ -170,9 +203,9 @@ function Home() {
           testID="online-toggle"
         >
           {state.online ? (
-            <YellowFill style={layout.online}>
+            <View style={[layout.online, { backgroundColor: colors.primary }]}>
               <Text style={layout.onlineLabelOn}>Online</Text>
-            </YellowFill>
+            </View>
           ) : (
             <Text style={layout.onlineLabelOff}>Offline · tap to go online</Text>
           )}
@@ -716,16 +749,50 @@ function Rate() {
 
 function Earnings() {
   const { state, dispatch } = useRider();
+  const { live: liveAccount, loadEarnings } = useRiderAccess();
   const insets = useSafeAreaInsets();
   const [week, setWeek] = useState(false);
   const [tripNote, setTripNote] = useState<string | null>(null);
-  const trips = state.completed
+  const [live, setLive] = useState<RiderEarnings>(emptyRiderEarnings);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!liveAccount) {
+      return undefined;
+    }
+    let active = true;
+    void loadEarnings()
+      .then((next) => {
+        if (active) {
+          setLive(next);
+          setLoadError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load earnings.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [liveAccount, loadEarnings, state.completed]);
+
+  const previewTrips = state.completed
     ? [
         { id: 'now', route: 'Festac → Alaba International', fareKobo: offerKobo, when: 'Now' },
         ...earlierTrips,
       ]
     : [...earlierTrips];
-  const today = trips.reduce((sum, trip) => sum + trip.fareKobo, 0);
+  const previewToday = previewTrips.reduce((sum, trip) => sum + trip.fareKobo, 0);
+  const livePeriod = earningsForPeriod(live, week ? 'week' : 'today');
+  const liveTrips = live.trips;
+  const shownKobo = liveAccount
+    ? livePeriod.kobo
+    : week
+      ? previewToday + weekExtraKobo
+      : previewToday;
+  const shownTrips = liveAccount ? livePeriod.trips : previewTrips.length;
 
   return (
     <Screen testID="screen-earnings">
@@ -746,22 +813,54 @@ function Earnings() {
         contentContainerStyle={[layout.pad, { paddingBottom: insets.bottom + spacing.lg }]}
       >
         <View style={{ gap: 2, paddingTop: spacing.xs }}>
-          <Text style={layout.bigFare}>{formatNaira(week ? today + weekExtraKobo : today)}</Text>
+          <Text style={layout.bigFare}>{formatNaira(shownKobo)}</Text>
           <Text style={layout.label}>
-            {week ? 'Today plus earlier days this week.' : `${trips.length} trips · cash`}
+            {liveAccount
+              ? `${shownTrips} completed ${shownTrips === 1 ? 'trip' : 'trips'} · cash`
+              : week
+                ? 'Preview totals. This is not a live account.'
+                : `${previewTrips.length} preview trips · cash`}
           </Text>
         </View>
-        {week ? (
+        {loadError ? <Notice message={loadError} /> : null}
+        {liveAccount ? (
+          live.trips.length === 0 ? (
+            <Text style={layout.secondary} testID="earnings-empty">
+              No completed trips yet. Earnings stay at ₦0 until a cash trip is finished.
+            </Text>
+          ) : (
+            <ListGroup>
+              {liveTrips.map((trip) => (
+                <ListRow
+                  key={trip.tripId}
+                  label={trip.dropoffLabel}
+                  detail={
+                    trip.counted
+                      ? new Date(trip.completedAt).toLocaleString('en-NG')
+                      : `${trip.paymentStatus} · not counted`
+                  }
+                  value={formatNaira(trip.fareKobo)}
+                  onPress={() =>
+                    setTripNote(
+                      `${trip.dropoffLabel} · ${formatNaira(trip.fareKobo)} · ${trip.paymentStatus}`,
+                    )
+                  }
+                  testID={`earnings-trip-${trip.tripId}`}
+                />
+              ))}
+            </ListGroup>
+          )
+        ) : week ? (
           <Text style={layout.secondary} testID="earnings-week-empty">
             Week detail is a summary only. Open Today for each trip.
           </Text>
-        ) : trips.length === 0 ? (
+        ) : previewTrips.length === 0 ? (
           <Text style={layout.secondary} testID="earnings-empty">
             No trips yet today.
           </Text>
         ) : (
           <ListGroup>
-            {trips.map((trip) => (
+            {previewTrips.map((trip) => (
               <ListRow
                 key={trip.id}
                 label={trip.route}
@@ -769,7 +868,7 @@ function Earnings() {
                 value={formatNaira(trip.fareKobo)}
                 onPress={() =>
                   setTripNote(
-                    `${trip.route} · ${trip.when} · ${formatNaira(trip.fareKobo)}. Full receipts need a live DROP account.`,
+                    `${trip.route} · ${trip.when} · ${formatNaira(trip.fareKobo)}. Preview only.`,
                   )
                 }
                 testID={`earnings-trip-${trip.id}`}
@@ -778,7 +877,11 @@ function Earnings() {
           </ListGroup>
         )}
         {tripNote ? <Notice message={tripNote} /> : null}
-        <Text style={layout.footnote}>Commission is not set yet. Totals are the cash fares.</Text>
+        <Text style={layout.footnote}>
+          {liveAccount
+            ? 'Totals are confirmed cash fares from completed trips. Cancelled trips are not counted.'
+            : 'Preview earnings. Connect Supabase to see live cash totals.'}
+        </Text>
       </ScrollView>
     </Screen>
   );

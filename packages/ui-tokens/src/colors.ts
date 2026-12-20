@@ -17,12 +17,12 @@ export const colors = {
   gradBottom: '#09090B',
   gradSheetTop: '#141416',
   gradSheetBottom: '#141416',
-  gradAccentTop: '#FFE07A',
-  gradAccentBottom: '#E09600',
-  /** Brighter solid for small dots and text. Large fills use yellowMetallic. */
-  primary: '#FFE14A',
-  primaryPressed: '#E0B000',
-  onPrimary: '#101012',
+  gradAccentTop: '#3B82F6',
+  gradAccentBottom: '#1D4ED8',
+  /** Restrained blue accent. Large fills use accentFill. */
+  primary: '#1D4ED8',
+  primaryPressed: '#1E40AF',
+  onPrimary: '#FFFFFF',
   textPrimary: '#F5F5F7',
   textSecondary: '#A9A9B2',
   textTertiary: '#80808A',
@@ -40,19 +40,18 @@ export const lightColors = {
   surface: '#F4F5F7',
   textPrimary: '#111214',
   textSecondary: '#5F6368',
-  primary: '#FFE14A',
-  onPrimary: '#101012',
+  primary: '#1D4ED8',
+  onPrimary: '#FFFFFF',
 } as const;
 
 /**
- * Glossy keke yellow. A rich gold highlight, a warm middle, and an amber base.
- * The top stop stays luminous without going cream-white. Text on these fills
- * stays #101012 so it meets WCAG AA.
+ * Solid blue accent fill. Kept under the yellowMetallic export so existing
+ * button fills keep working after the approved black, white, and blue shift.
  */
-export const yellowMetallic = ['#FFE07A', '#F5C42E', '#E8A800', '#E09600'] as const;
+export const yellowMetallic = ['#1D4ED8', '#1D4ED8', '#1E40AF', '#1E3A8A'] as const;
 
-/** Soft inner sheen. Kept lighter than the gold, not a white cap. */
-export const yellowSheen = ['rgba(255,255,255,0.36)', 'rgba(255,255,255,0)'] as const;
+/** Soft inner sheen on the blue fill. */
+export const yellowSheen = ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)'] as const;
 
 export const gradients = {
   screen: { top: colors.gradTop, mid: colors.gradMid, bottom: colors.gradBottom },

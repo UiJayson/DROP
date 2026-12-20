@@ -9,6 +9,7 @@ import {
 import { type RiderInboxItem } from '@drop/shared';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { readRiderLocation } from './location';
 import { matchingPing } from './matching-fix';
 import { useRider } from './rider-context';
 
@@ -46,20 +47,6 @@ function problem(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
     : 'Something went wrong. Try again.';
-}
-
-function readCoords(): Promise<{ lat: number; lng: number } | null> {
-  const geo = globalThis.navigator?.geolocation;
-  if (!geo) {
-    return Promise.resolve(null);
-  }
-  return new Promise((resolve) => {
-    geo.getCurrentPosition(
-      (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
-      () => resolve(null),
-      { enableHighAccuracy: false, maximumAge: 20_000, timeout: 8_000 },
-    );
-  });
 }
 
 export function BoardProvider({
@@ -119,10 +106,15 @@ export function BoardProvider({
     }
     let active = true;
     const send = async () => {
-      const decision = matchingPing(await readCoords());
+      const located = await readRiderLocation(false);
       if (!active) {
         return;
       }
+      if (!located.ok) {
+        setError(located.message);
+        return;
+      }
+      const decision = matchingPing({ lat: located.fix.lat, lng: located.fix.lng });
       if (!decision.send) {
         setError(decision.message);
         return;

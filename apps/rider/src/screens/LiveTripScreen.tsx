@@ -1,11 +1,5 @@
 import { readGoogleMapsKey } from '@drop/api-client';
-import {
-  formatNaira,
-  googleDirectionsUrl,
-  locationAgeLabel,
-  stepToward,
-  tripStatusLabel,
-} from '@drop/shared';
+import { formatNaira, googleDirectionsUrl, locationAgeLabel, tripStatusLabel } from '@drop/shared';
 import {
   Button,
   Field,
@@ -24,23 +18,10 @@ import { Linking, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout } from '../layout';
+import { readRiderLocation } from '../location';
 import { useTrip } from '../trip';
 
 const reasons = ['Passenger not here', "Can't find the pickup", 'Keke problem'];
-
-function readCoords(): Promise<{ lat: number; lng: number } | null> {
-  const geo = globalThis.navigator?.geolocation;
-  if (!geo) {
-    return Promise.resolve(null);
-  }
-  return new Promise((resolve) => {
-    geo.getCurrentPosition(
-      (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
-      () => resolve(null),
-      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 8_000 },
-    );
-  });
-}
 
 export function LiveRiderTrip() {
   const tripApi = useTrip();
@@ -49,7 +30,7 @@ export function LiveRiderTrip() {
   const [pin, setPin] = useState('');
   const now = useNow(true);
   const [gps, setGps] = useState<boolean | null>(null);
-  const [testStep, setTestStep] = useState(0);
+  const [gpsMessage, setGpsMessage] = useState<string | null>(null);
   const [confirmCash, setConfirmCash] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
@@ -70,16 +51,18 @@ export function LiveRiderTrip() {
     }
     let active = true;
     const send = async () => {
-      const point = await readCoords();
+      const located = await readRiderLocation(true);
       if (!active) {
         return;
       }
-      if (!point) {
+      if (!located.ok) {
         setGps(false);
+        setGpsMessage(located.message);
         return;
       }
       setGps(true);
-      await sendRef.current(point, 'device');
+      setGpsMessage(null);
+      await sendRef.current({ lat: located.fix.lat, lng: located.fix.lng }, 'device');
     };
     void send();
     const timer = setInterval(() => void send(), 5_000);
@@ -161,22 +144,12 @@ export function LiveRiderTrip() {
             />
           ) : null}
           {gps === false && trip.status !== 'completed' && trip.status !== 'cancelled' ? (
-            <>
-              <Notice message="Phone location is off. A test pin is not your GPS and is not used to find new passengers." />
-              <Button
-                label="Send test location"
-                variant="secondary"
-                onPress={() => {
-                  const next = Math.min(1, testStep + 0.25);
-                  setTestStep(next);
-                  void tripApi.sendLocation(
-                    stepToward(trip.pickup, trip.dropoff, next),
-                    'simulated',
-                  );
-                }}
-                testID="test-location"
-              />
-            </>
+            <Notice
+              message={
+                gpsMessage ??
+                'Phone location is off. DROP will not send a sample pin in place of GPS.'
+              }
+            />
           ) : null}
           {trip.status === 'assigned' ? (
             <Button

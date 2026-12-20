@@ -26,6 +26,12 @@
     },
     "plugins": [
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DROP uses your location while you are online or on a trip so passengers can find your Keke. Location is not tracked in the background."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "DROP uses photos of you, your licence, and your Keke so passengers can confirm the ride.",
