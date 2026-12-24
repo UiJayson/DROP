@@ -278,6 +278,16 @@ for (const viewport of [
     await page.goto('/');
     await expect(page.getByTestId('v2-screen-home')).toBeVisible();
     await expect(page.getByTestId('v2-tabbar')).toBeVisible();
+    const cluster = page.getByTestId('v2-tab-cluster');
+    await expect(cluster).toBeVisible();
+    const glass = await cluster.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        bg: style.backgroundColor,
+        filter: style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter'),
+      };
+    });
+    expect(glass.bg === 'rgba(255, 255, 255, 0.72)' || glass.bg === 'rgb(255, 255, 255)').toBe(true);
     await expect(page.getByTestId('v2-tab-home')).toContainText('Home');
     await expect(page.getByTestId('v2-tab-trips')).toContainText('Activity');
     await expect(page.getByTestId('v2-tab-account')).toContainText('Account');

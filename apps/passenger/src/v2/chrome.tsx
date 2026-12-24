@@ -12,6 +12,7 @@ import {
   Easing,
   Image,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,6 +29,78 @@ import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function prefersReducedTransparency(): boolean {
+  return (
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-transparency: reduce)').matches
+  );
+}
+
+function supportsBackdropFilter(): boolean {
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') {
+    return false;
+  }
+  return CSS.supports('backdrop-filter', 'blur(18px)') || CSS.supports('-webkit-backdrop-filter', 'blur(18px)');
+}
+
+function useWebNavGlass(): boolean {
+  const [glass, setGlass] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return undefined;
+    }
+    const sync = () => setGlass(supportsBackdropFilter() && !prefersReducedTransparency());
+    sync();
+    if (typeof matchMedia !== 'function') {
+      return undefined;
+    }
+    const media = matchMedia('(prefers-reduced-transparency: reduce)');
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+  return glass;
+}
+
+const WEB_NAV_GLASS_CSS = `
+[data-testid="v2-tab-cluster"][data-glass="on"] {
+  background: rgba(255,255,255,.72) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(33,37,41,.12) !important;
+  box-shadow: 0 4px 16px rgba(33,37,41,.10);
+}
+[data-testid="v2-tab-cluster"][data-glass="off"],
+[data-testid="v2-tab-cluster"] {
+  background: #ffffff;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-testid="v2-tab-cluster"] {
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  [data-testid="v2-tab-cluster"] {
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+`;
+
+function ensureWebNavGlassCss() {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') {
+    return;
+  }
+  if (document.getElementById('drop-nav-glass')) {
+    return;
+  }
+  const style = document.createElement('style');
+  style.id = 'drop-nav-glass';
+  style.textContent = WEB_NAV_GLASS_CSS;
+  document.head.appendChild(style);
 }
 
 /** Desktop web shell: sheets fill the side panel instead of overlaying the map. */
@@ -313,9 +386,18 @@ export function TabBar({
     { id: 'trips' as const, label: 'Activity', icon: 'clock' as const },
     { id: 'account' as const, label: 'Account', icon: 'person' as const },
   ];
+  const glass = useWebNavGlass();
+  useEffect(() => {
+    ensureWebNavGlassCss();
+  }, []);
   return (
     <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]} testID="v2-tabbar">
-      <View style={styles.tabCluster}>
+      <View
+        testID="v2-tab-cluster"
+        // @ts-expect-error web data attribute for the glass stylesheet
+        dataSet={Platform.OS === 'web' ? { glass: glass ? 'on' : 'off' } : undefined}
+        style={[styles.tabCluster, glass ? styles.tabClusterGlass : null]}
+      >
         {items.map((item) => {
           const on = tab === item.id;
           return (
@@ -331,7 +413,9 @@ export function TabBar({
               {item.icon === 'home' ? <HomeIcon on={on} /> : null}
               {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
               {item.icon === 'person' ? <PersonIcon on={on} /> : null}
-              <Text style={[styles.tabLabel, on && styles.tabLabelOn]}>{item.label}</Text>
+              <Text style={[styles.tabLabel, glass && styles.tabLabelGlass, on && styles.tabLabelOn]}>
+                {item.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -754,7 +838,14 @@ const styles = StyleSheet.create({
     backgroundColor: v2Color.bg,
     borderWidth: 1,
     borderColor: v2Color.line,
+    overflow: 'hidden',
     ...v2Shadow.float,
+  },
+  tabClusterGlass: {
+    backgroundColor: 'rgba(255,255,255,0.72)',
+    borderColor: 'rgba(33,37,41,0.12)',
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
   },
   tab: {
     width: 76,
@@ -765,6 +856,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
+  tabLabelGlass: { color: '#3D444B' },
   tabLabelOn: { color: v2Color.ink },
   notice: {
     position: 'absolute',
