@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   Easing,
@@ -17,6 +25,9 @@ import {
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
+
+/** Desktop web shell: sheets fill the side panel instead of overlaying the map. */
+export const V2PanelContext = createContext(false);
 
 const kekeArt = require('../../../../packages/ui/assets/keke/keke.webp');
 
@@ -56,9 +67,10 @@ export function PrimaryButton({
       testID={testID}
       disabled={loading}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.primary,
-        pressed && styles.pressed,
+        'hovered' in state && state.hovered && !state.pressed && !loading ? styles.hoverLift : null,
+        state.pressed && styles.pressed,
         loading && styles.primaryLoading,
       ]}
     >
@@ -168,6 +180,7 @@ export function Sheet({
   testID: string;
   footer?: ReactNode;
 }) {
+  const panel = useContext(V2PanelContext);
   const natural = useRef(0);
   const [heightAnim] = useState(() => new Animated.Value(0));
   const [snapped, setSnapped] = useState<number | null>(null);
@@ -228,6 +241,27 @@ export function Sheet({
       }),
     );
   }, [springTo, heightAnim]);
+
+  if (panel) {
+    return (
+      <View
+        pointerEvents="auto"
+        testID={testID}
+        onLayout={(event) => onLayout?.(event.nativeEvent.layout.height)}
+        style={styles.sheetPanel}
+      >
+        <ScrollView
+          style={styles.sheetScroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.sheetBody}
+        >
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+      </View>
+    );
+  }
 
   return (
     <Animated.View
@@ -623,6 +657,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.86 },
   pressedSoft: { opacity: 0.8 },
+  hoverLift: { transform: [{ translateY: -2 }] },
   circle: {
     width: v2Size.circle,
     height: v2Size.circle,
@@ -641,6 +676,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...v2Shadow.sheet,
   },
+  sheetPanel: {
+    flex: 1,
+    backgroundColor: v2Color.bg,
+    minHeight: 0,
+    flexDirection: 'column',
+    overflow: 'hidden',
+  },
   sheetScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   handleZone: {
     paddingTop: 8,
@@ -655,7 +697,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#C8C8CC',
+    backgroundColor: v2Color.lineStrong,
   },
   sheetBody: {
     paddingHorizontal: v2Space.lg,

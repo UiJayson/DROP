@@ -16,6 +16,7 @@ import { initSentry } from './src/sentry';
 import { DesignV2Gate } from './src/v2/gate';
 import { LiveDesignV2Gate } from './src/v2/live-gate';
 import { ShareTripScreen } from './src/v2/ShareTripScreen';
+import { WebFirstGate } from './src/web/gate';
 
 export default function App() {
   useEffect(() => {
@@ -51,8 +52,14 @@ export default function App() {
     );
   }
 
-  if (isIsolatedV2Demo() || !passengerSupabaseConfigured()) {
+  if (isIsolatedV2Demo()) {
     return <DesignV2Gate demo />;
+  }
+
+  // GitHub Pages and local web without keys open the web-first product.
+  // Live Supabase stays behind LiveDesignV2Gate when keys are present.
+  if (!passengerSupabaseConfigured()) {
+    return <WebFirstGate />;
   }
 
   return <LiveDesignV2Gate />;

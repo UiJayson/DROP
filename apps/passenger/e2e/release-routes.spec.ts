@@ -14,7 +14,8 @@ test('a GitHub Pages build without keys opens the labelled demo, not a live acco
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByTestId('v2-screen-welcome')).toBeVisible();
+  await expect(page.getByTestId('web-demo-banner')).toBeVisible();
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await expect(page.getByText('Live DROP needs Supabase keys')).toHaveCount(0);
 });
 
@@ -26,7 +27,7 @@ test('legacy live v1 remains reachable for rollback', async ({ page }) => {
 
 test('an invalid share token does not open a live trip', async ({ page }) => {
   await page.goto('/?share=not-a-token');
-  await expect(page.getByTestId('v2-screen-welcome')).toBeVisible();
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
 });
 
 test('demo OTP rejects a wrong code and does not open a live account', async ({ page }) => {

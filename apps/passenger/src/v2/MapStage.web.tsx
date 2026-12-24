@@ -91,8 +91,8 @@ function element(html: string, label: string): HTMLDivElement {
 /** Ink origin disc with a white centre dot and a restrained blue halo. */
 function originNode(): HTMLDivElement {
   const root = element(
-    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(29,78,216,.22);display:flex;align-items:center;justify-content:center">
-      <div style="width:17px;height:17px;border-radius:50%;background:#0A0A0A;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center">
+    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(92,103,112,.22);display:flex;align-items:center;justify-content:center">
+      <div style="width:17px;height:17px;border-radius:50%;background:#212529;box-shadow:0 2px 8px rgba(33,37,41,.35);display:flex;align-items:center;justify-content:center">
         <div style="width:6px;height:6px;border-radius:50%;background:#fff"></div>
       </div>
     </div>`,
@@ -652,11 +652,11 @@ export function MapStage({
             ['linear'],
             ['line-progress'],
             0,
-            '#1D4ED8',
+            '#5C6770',
             0.45,
-            '#1E3A8A',
+            '#495057',
             1,
-            '#111111',
+            '#212529',
           ],
           'line-width': 4.2,
           'line-opacity': 1,

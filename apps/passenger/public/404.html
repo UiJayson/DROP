@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DROP</title>
+    <script>
+      // GitHub Pages has no SPA rewrite. Keep /rider and /admin, then boot the app.
+      sessionStorage.setItem('drop-spa-path', location.pathname + location.search + location.hash);
+      var base =
+        location.pathname === '/DROP' || location.pathname.indexOf('/DROP/') === 0 ? '/DROP/' : '/';
+      location.replace(base);
+    </script>
+  </head>
+  <body>
+    <p>Opening DROP…</p>
+  </body>
+</html>

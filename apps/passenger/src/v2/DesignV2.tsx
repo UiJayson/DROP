@@ -46,6 +46,12 @@ import {
 } from './chrome';
 import { initialV2State, showsMap, v2Reducer } from './flow';
 import { readDeviceFix } from '../map/location';
+import {
+  WebEditProfileScreen,
+  WebNotificationsScreen,
+  WebReportScreen,
+  WebSafetyScreen,
+} from '../web/PassengerExtras';
 import { v2Color, v2Font, v2Shadow } from './tokens';
 
 export function DesignV2({ demo = true }: { demo?: boolean }) {
@@ -287,6 +293,14 @@ function Screens({ api }: { api: V2Api }) {
       return <AccountScreen {...api} />;
     case 'rider':
       return <RiderScreen {...api} />;
+    case 'safety':
+      return <WebSafetyScreen {...api} />;
+    case 'notifications':
+      return <WebNotificationsScreen {...api} />;
+    case 'editProfile':
+      return <WebEditProfileScreen {...api} />;
+    case 'report':
+      return <WebReportScreen {...api} />;
     default:
       return <HomeScreen {...api} />;
   }
