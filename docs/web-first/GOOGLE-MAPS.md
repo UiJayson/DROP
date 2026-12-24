@@ -101,6 +101,8 @@ Suggested website referrers (add the real preview host when it exists):
 
 Never commit the key. Put it only in local env or the host's secret store.
 
+The GitHub Pages export reads the browser key from GitHub repo Settings > Secrets and variables > Actions > `GOOGLE_MAPS_API_KEY`.
+
 ## Google Cloud Console steps
 
 1. Create or pick a Google Cloud project and enable billing.
