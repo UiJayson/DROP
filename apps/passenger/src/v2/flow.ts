@@ -2,7 +2,6 @@ import {
   FARE_STEP_KOBO,
   KEKE_SPEED_MPS,
   canonicalPickup,
-  canonicalPlaceById,
   digitsOnly,
   estimateRoadM,
   formatNaira,
@@ -13,6 +12,8 @@ import {
   type Place,
   type PrototypeOffer,
 } from '@drop/shared';
+
+import { catalogPlaceById } from './place-catalog';
 
 /** Shown on the OTP screen. Nothing is texted. */
 export const DEMO_OTP = '482913';
@@ -208,7 +209,7 @@ function push(state: V2State, route: V2Route, patch: Partial<V2State> = {}): V2S
 }
 
 export function quoteForCanonicalPlace(id: string) {
-  const place = canonicalPlaceById(id);
+  const place = catalogPlaceById(id);
   if (!place || place.restricted) {
     return undefined;
   }
@@ -273,7 +274,7 @@ export function selectedOffer(state: V2State): PrototypeOffer | undefined {
 }
 
 export function placeFromCatalog(id: string | null): Place | undefined {
-  return id ? canonicalPlaceById(id) : undefined;
+  return id ? catalogPlaceById(id) : undefined;
 }
 
 export function tierPrice(state: V2State, tier: TierId): number {
@@ -394,7 +395,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     case 'search':
       return { ...state, query: action.query };
     case 'pickPlace': {
-      const place = canonicalPlaceById(action.id);
+      const place = catalogPlaceById(action.id);
       if (!place) {
         return state;
       }
@@ -531,7 +532,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       if (state.stars < 1) {
         return { ...state, notice: 'Choose a star first. This rating is not saved.' };
       }
-      const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
+      const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
       const trip: EarningTrip = {
         id: `sample-${state.past.length + 1}`,
         route: `${canonicalPickup.area} → ${place?.name ?? 'Destination'}`,

@@ -19,7 +19,7 @@ export function DesignV2Gate({ demo = true }: { demo?: boolean }) {
   }, []);
 
   if (!Screen) {
-    return <View style={{ flex: 1, backgroundColor: '#F4F4F5' }} />;
+    return <View style={{ flex: 1, backgroundColor: '#F8F9FA' }} />;
   }
   return <Screen demo={demo} />;
 }

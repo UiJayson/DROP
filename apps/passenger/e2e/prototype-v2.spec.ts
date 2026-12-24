@@ -242,8 +242,9 @@ for (const viewport of viewports) {
 test('the default route is the labelled demo when live keys are absent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByTestId('v2-demo-banner')).toBeVisible();
-  await expect(page.getByText('Lagos, one tap away')).toBeVisible();
+  await expect(page.getByTestId('web-demo-banner')).toBeVisible();
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+  await expect(page.getByText('Lagos, one tap away')).toHaveCount(0);
 
   await page.goto('/?preview=prototype');
   await expect(page.getByText('DROP demo')).toBeVisible();

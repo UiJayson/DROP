@@ -2,12 +2,7 @@ import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grot
 import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
 import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
 import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
-import {
-  activeZoneSummary,
-  canonicalPickup,
-  canonicalPlaceById,
-  canonicalPlaces,
-} from '@drop/shared';
+import { activeZoneSummary, canonicalPickup, canonicalPlaces } from '@drop/shared';
 import { useFonts } from 'expo-font';
 import { useReducer, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -21,7 +16,9 @@ import {
   TripsScreen,
   WelcomeScreen,
 } from './AccountScreens';
+import { GoogleMapsRoot } from './GoogleMapsRoot';
 import { MapStage } from './MapStage';
+import { catalogPlaceById } from './place-catalog';
 import type { V2MapHandle } from './MapStage.types';
 import {
   ChooseScreen,
@@ -46,6 +43,12 @@ import {
 } from './chrome';
 import { initialV2State, showsMap, v2Reducer } from './flow';
 import { readDeviceFix } from '../map/location';
+import {
+  WebEditProfileScreen,
+  WebNotificationsScreen,
+  WebReportScreen,
+  WebSafetyScreen,
+} from '../web/PassengerExtras';
 import { v2Color, v2Font, v2Shadow } from './tokens';
 
 export function DesignV2({ demo = true }: { demo?: boolean }) {
@@ -60,7 +63,9 @@ export function DesignV2({ demo = true }: { demo?: boolean }) {
   }
   return (
     <SafeAreaProvider>
-      <V2Shell demo={demo} />
+      <GoogleMapsRoot>
+        <V2Shell demo={demo} />
+      </GoogleMapsRoot>
     </SafeAreaProvider>
   );
 }
@@ -72,7 +77,7 @@ function V2Shell({ demo }: { demo: boolean }) {
   const [sheetHeight, setSheetHeight] = useState(Math.round(height * 0.46));
   const [routeKind, setRouteKind] = useState<RouteKind>('none');
   const mapRef = useRef<V2MapHandle | null>(null);
-  const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
+  const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
   const mapped = showsMap(state.route);
   const rooted =
     state.route === 'welcome' ||
@@ -108,7 +113,6 @@ function V2Shell({ demo }: { demo: boolean }) {
       state.route === 'finding' ||
       state.route === 'offers' ||
       state.route === 'trip');
-  const showKekes = state.route === 'home' || state.route === 'pickup' || state.route === 'finding';
   const showRadar = state.route === 'finding';
   /** Match the reference: zoom only on browse/home. Booking screens keep locate + back. */
   const showZoom = state.route === 'home' || state.route === 'search';
@@ -141,7 +145,7 @@ function V2Shell({ demo }: { demo: boolean }) {
             sheetHeight={sheetHeight}
             showWalk={state.route === 'pickup'}
             showRoute={showRoute}
-            showKekes={showKekes}
+            showKekes={false}
             showRadar={showRadar}
             dimmed={state.route === 'schedule'}
             onCenter={(point) => dispatch({ type: 'setPickup', lat: point.lat, lng: point.lng })}
@@ -287,6 +291,14 @@ function Screens({ api }: { api: V2Api }) {
       return <AccountScreen {...api} />;
     case 'rider':
       return <RiderScreen {...api} />;
+    case 'safety':
+      return <WebSafetyScreen {...api} />;
+    case 'notifications':
+      return <WebNotificationsScreen {...api} />;
+    case 'editProfile':
+      return <WebEditProfileScreen {...api} />;
+    case 'report':
+      return <WebReportScreen {...api} />;
     default:
       return <HomeScreen {...api} />;
   }

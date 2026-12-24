@@ -150,8 +150,10 @@ export function SearchScreen({
   pickupArea,
 }: V2Api) {
   const matches = state.query.trim()
-    ? places.filter((place) =>
-        `${place.name} ${place.detail}`.toLowerCase().includes(state.query.trim().toLowerCase()),
+    ? places.filter(
+        (place) =>
+          place.id.startsWith('g:') ||
+          `${place.name} ${place.detail}`.toLowerCase().includes(state.query.trim().toLowerCase()),
       )
     : places.filter((place) => place.recent);
   return (
@@ -198,6 +200,9 @@ export function SearchScreen({
           </Text>
           {matches.length === 0 ? (
             <Text style={styles.sub}>Nothing in the {pickupArea} list matches that.</Text>
+          ) : null}
+          {matches.some((place) => place.id.startsWith('g:')) ? (
+            <Text style={styles.sub}>Google Maps</Text>
           ) : null}
           {matches.map((place) => (
             <Pressable
@@ -897,7 +902,7 @@ const styles = StyleSheet.create({
   sub: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 4, marginBottom: 12 },
   center: { textAlign: 'center' },
   demo: {
-    ...fontStyle('caption', 'regular', v2Color.textTertiary),
+    ...fontStyle('caption', 'regular', v2Color.textSecondary),
     marginTop: 8,
     marginBottom: 4,
   },

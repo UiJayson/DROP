@@ -37,6 +37,7 @@ import {
   LiveSafetyScreen,
   LiveTripsScreen,
 } from './LiveAccountScreens';
+import { GoogleMapsRoot } from './GoogleMapsRoot';
 import { MapStage } from './MapStage';
 import type { V2MapHandle } from './MapStage.types';
 import {
@@ -99,9 +100,11 @@ export function LiveDesignV2() {
   }
   return (
     <SafeAreaProvider>
-      <PassengerSession unified>
-        <LiveShell />
-      </PassengerSession>
+      <GoogleMapsRoot>
+        <PassengerSession unified>
+          <LiveShell />
+        </PassengerSession>
+      </GoogleMapsRoot>
     </SafeAreaProvider>
   );
 }

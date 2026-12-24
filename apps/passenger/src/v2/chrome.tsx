@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   Easing,
@@ -17,6 +25,13 @@ import {
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
+
+function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Desktop web shell: sheets fill the side panel instead of overlaying the map. */
+export const V2PanelContext = createContext(false);
 
 const kekeArt = require('../../../../packages/ui/assets/keke/keke.webp');
 
@@ -56,9 +71,12 @@ export function PrimaryButton({
       testID={testID}
       disabled={loading}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.primary,
-        pressed && styles.pressed,
+        'hovered' in state && state.hovered && !state.pressed && !loading && !prefersReducedMotion()
+          ? styles.hoverLift
+          : null,
+        state.pressed && styles.pressed,
         loading && styles.primaryLoading,
       ]}
     >
@@ -168,6 +186,7 @@ export function Sheet({
   testID: string;
   footer?: ReactNode;
 }) {
+  const panel = useContext(V2PanelContext);
   const natural = useRef(0);
   const [heightAnim] = useState(() => new Animated.Value(0));
   const [snapped, setSnapped] = useState<number | null>(null);
@@ -228,6 +247,27 @@ export function Sheet({
       }),
     );
   }, [springTo, heightAnim]);
+
+  if (panel) {
+    return (
+      <View
+        pointerEvents="auto"
+        testID={testID}
+        onLayout={(event) => onLayout?.(event.nativeEvent.layout.height)}
+        style={styles.sheetPanel}
+      >
+        <ScrollView
+          style={styles.sheetScroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.sheetBody}
+        >
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+      </View>
+    );
+  }
 
   return (
     <Animated.View
@@ -307,7 +347,12 @@ export function NoticeBanner({
   onDismiss: () => void;
 }) {
   return (
-    <View style={[styles.notice, { top }]} testID="v2-notice">
+    <View
+      style={[styles.notice, { top }]}
+      testID="v2-notice"
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+    >
       <Text style={styles.noticeText}>{message}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onDismiss}>
         <Text style={styles.noticeDismiss}>OK</Text>
@@ -327,6 +372,19 @@ export function ModalSheet({
   action?: string;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return undefined;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <View style={styles.modalWrap} testID="v2-modal">
       <Pressable style={styles.modalDim} onPress={onClose} accessibilityLabel="Close sheet" />
@@ -506,7 +564,7 @@ export function MinusIcon() {
 }
 
 function HomeIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Path
@@ -521,7 +579,7 @@ function HomeIcon({ on }: { on: boolean }) {
 }
 
 function ClockIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
@@ -536,7 +594,7 @@ function ClockIcon({ on }: { on: boolean }) {
 }
 
 function PersonIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Circle cx={11} cy={8} r={3} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
@@ -557,7 +615,7 @@ export function StarIcon({ on }: { on: boolean }) {
       <Path
         d="M14 4.2 L16.7 10.4 L23.4 11.1 L18.4 15.6 L19.8 22.2 L14 18.8 L8.2 22.2 L9.6 15.6 L4.6 11.1 L11.3 10.4 Z"
         fill={on ? v2Color.ink : 'none'}
-        stroke={on ? v2Color.ink : v2Color.textTertiary}
+        stroke={on ? v2Color.ink : v2Color.textSecondary}
         strokeWidth={1.4}
         strokeLinejoin="round"
       />
@@ -623,6 +681,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.86 },
   pressedSoft: { opacity: 0.8 },
+  hoverLift: { transform: [{ translateY: -2 }] },
   circle: {
     width: v2Size.circle,
     height: v2Size.circle,
@@ -641,6 +700,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...v2Shadow.sheet,
   },
+  sheetPanel: {
+    flex: 1,
+    backgroundColor: v2Color.bg,
+    minHeight: 0,
+    flexDirection: 'column',
+    overflow: 'hidden',
+  },
   sheetScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   handleZone: {
     paddingTop: 8,
@@ -655,7 +721,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#C8C8CC',
+    backgroundColor: v2Color.lineStrong,
   },
   sheetBody: {
     paddingHorizontal: v2Space.lg,
@@ -675,7 +741,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   tab: { flex: 1, alignItems: 'center', gap: 4, minHeight: v2Size.tab },
-  tabLabel: { ...fontStyle('caption', 'medium', v2Color.textTertiary) },
+  tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
   tabLabelOn: { color: v2Color.ink },
   notice: {
     position: 'absolute',

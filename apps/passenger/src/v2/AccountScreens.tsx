@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   lead: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 8, marginBottom: 16 },
-  demo: { ...fontStyle('caption', 'regular', v2Color.textTertiary), marginBottom: 12 },
+  demo: { ...fontStyle('caption', 'regular', v2Color.textSecondary), marginBottom: 12 },
   label: { ...fontStyle('label', 'medium', v2Color.textSecondary), marginBottom: 8 },
   kicker: { ...fontStyle('caption', 'semibold', v2Color.textSecondary), marginBottom: 4 },
   grow: { flex: 1 },

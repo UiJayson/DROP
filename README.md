@@ -110,7 +110,7 @@ When you have a Supabase project, paste its URL and anon key into those files. T
 
 The apps also start without a Sentry address. Sentry is optional error reporting. Add `EXPO_PUBLIC_SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN` only when you have one.
 
-Google Maps is optional. Leave `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` blank and the passenger app uses a few Ikeja sample places, with the fare based on a straight line. Paste a key to search real places and use the road distance. In Google Cloud, turn on Places API (New) and Routes API, then restrict the key to the DROP apps. Do not put the key in git.
+Google Maps is optional. Leave `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` blank and the passenger app uses a few Ikeja sample places, with the fare based on a straight line, and the web map stays on MapLibre. Paste a browser key to show Google Maps and search with Places Autocomplete. Optional `EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID` applies cloud styling. Restrict the browser key by HTTP referrer. Road distance still goes through the route-proxy Edge Function. See `docs/web-first/GOOGLE-MAPS.md`. Do not put the key in git.
 
 ## Check that the project is healthy
 
