@@ -1,7 +1,3 @@
-import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grotesque/400Regular';
-import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
 import { activeZoneSummary, canonicalPickup, canonicalPlaces } from '@drop/shared';
 import { useFonts } from 'expo-font';
 import { useReducer, useRef, useState } from 'react';
@@ -49,15 +45,11 @@ import {
   WebReportScreen,
   WebSafetyScreen,
 } from '../web/PassengerExtras';
+import { v2FontFaces } from './fonts';
 import { v2Color, v2Font, v2Shadow } from './tokens';
 
 export function DesignV2({ demo = true }: { demo?: boolean }) {
-  const [ready] = useFonts({
-    BricolageGrotesque_400Regular,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold,
-  });
+  const [ready] = useFonts(v2FontFaces);
   if (!ready) {
     return <View style={styles.boot} />;
   }

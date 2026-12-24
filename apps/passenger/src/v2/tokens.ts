@@ -2,29 +2,29 @@
  * Unified passenger tokens. Web-first Phase 2 uses the owner palette
  * (#F8F9FA / #FFFFFF / #212529 / #ADB5BD) with Quick Smile structure.
  *
- * Font: one family, Bricolage Grotesque. Every screen, heading, paragraph,
- * button, nav item, input and label resolves through v2Font and v2Type.
- * Weights below are files of this one family. fontWeight stays normal so
- * the browser does not synthesize a second bold.
+ * Font: one family, Inter. bolt.eu loads Inter as a variable face
+ * (font-weight 100–900). DROP ships the 400/500/600/700 files already
+ * used by the type scale. Every screen, heading, paragraph, button, nav
+ * item, input and label resolves through v2Font and v2Type. fontWeight
+ * stays normal so the browser does not synthesize a second bold.
  *
  * Accent: ONE swappable pair. Change `accent` and `accentTint` here only.
- * Temporary neutral until the owner picks a rich primary colour.
  */
 export const v2Font = {
-  family: 'Bricolage Grotesque',
-  regular: 'BricolageGrotesque_400Regular',
-  medium: 'BricolageGrotesque_500Medium',
-  semibold: 'BricolageGrotesque_600SemiBold',
-  bold: 'BricolageGrotesque_700Bold',
+  family: 'Inter',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
 } as const;
 
 /**
- * Temporary accent. Neutral slate so selection and focus stay visible
- * without inventing a brand colour. Swap both values in this object.
+ * Refined blue, used sparingly for focus, selection, and the primary orb.
+ * Black and white stay the foundation.
  */
 export const v2Accent = {
-  accent: '#5C6770',
-  accentTint: '#EEF1F3',
+  accent: '#1F5EFF',
+  accentTint: '#E8EFFF',
 } as const;
 
 export const v2Color = {
@@ -48,7 +48,7 @@ export const v2Color = {
   warning: '#8A6A2F',
   danger: '#9B3A32',
   onInk: '#FFFFFF',
-  halo: 'rgba(92, 103, 112, 0.18)',
+  halo: 'rgba(31, 94, 255, 0.18)',
   shadow: 'rgba(33, 37, 41, 0.10)',
 } as const;
 
@@ -84,17 +84,17 @@ export const v2Size = {
 } as const;
 
 /**
- * Bricolage Grotesque is wider than a neo-grotesque, so tracking is tight
- * but a little gentler than Quick Smile’s Roobert values.
+ * Inter is a neo-grotesque with a tall x-height. Tracking stays slightly
+ * tight at display sizes, matching bolt.eu’s -0.011em body tracking.
  */
 export const v2Type = {
-  display: { fontSize: 40, lineHeight: 42, letterSpacing: -1.6 },
-  title: { fontSize: 22, lineHeight: 26, letterSpacing: -0.7 },
-  headline: { fontSize: 18, lineHeight: 24, letterSpacing: -0.4 },
-  body: { fontSize: 16, lineHeight: 24, letterSpacing: 0 },
+  display: { fontSize: 40, lineHeight: 42, letterSpacing: -1.2 },
+  title: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
+  headline: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
+  body: { fontSize: 16, lineHeight: 24, letterSpacing: -0.1 },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
-  price: { fontSize: 22, lineHeight: 26, letterSpacing: -0.6 },
+  price: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
   button: { fontSize: 15, lineHeight: 20, letterSpacing: 0 },
 } as const;
 

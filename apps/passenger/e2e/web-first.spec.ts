@@ -268,3 +268,29 @@ test('home stays free of console errors at tablet width', async ({ page }) => {
   await noOverflow(page);
   expect(errors).toEqual([]);
 });
+
+for (const viewport of [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const) {
+  test(`passenger bottom nav reaches every destination at ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/');
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+    await expect(page.getByTestId('v2-tabbar')).toBeVisible();
+    await expect(page.getByTestId('v2-tab-home')).toContainText('Home');
+    await expect(page.getByTestId('v2-tab-trips')).toContainText('Activity');
+    await expect(page.getByTestId('v2-tab-account')).toContainText('Account');
+    await page.getByTestId('v2-tab-trips').click();
+    await expect(page.getByTestId('v2-screen-trips')).toBeVisible();
+    await page.getByTestId('v2-tab-account').click();
+    await expect(page.getByTestId('v2-screen-account')).toBeVisible();
+    await page.getByTestId('v2-tab-home').click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+    await noOverflow(page);
+    await page.screenshot({
+      path: `/opt/cursor/artifacts/nav-${viewport.width}.png`,
+      fullPage: false,
+    });
+  });
+}

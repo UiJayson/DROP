@@ -310,29 +310,32 @@ export function TabBar({
 }) {
   const items = [
     { id: 'home' as const, label: 'Home', icon: 'home' as const },
-    { id: 'trips' as const, label: 'Trips', icon: 'clock' as const },
+    { id: 'trips' as const, label: 'Activity', icon: 'clock' as const },
     { id: 'account' as const, label: 'Account', icon: 'person' as const },
   ];
   return (
-    <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]}>
-      {items.map((item) => {
-        const on = tab === item.id;
-        return (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            testID={`v2-tab-${item.id}`}
-            onPress={() => onTab(item.id)}
-            style={styles.tab}
-          >
-            {item.icon === 'home' ? <HomeIcon on={on} /> : null}
-            {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
-            {item.icon === 'person' ? <PersonIcon on={on} /> : null}
-            <Text style={[styles.tabLabel, on && styles.tabLabelOn]}>{item.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]} testID="v2-tabbar">
+      <View style={styles.tabCluster}>
+        {items.map((item) => {
+          const on = tab === item.id;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: on }}
+              testID={`v2-tab-${item.id}`}
+              onPress={() => onTab(item.id)}
+              style={styles.tab}
+            >
+              {item.icon === 'home' ? <HomeIcon on={on} /> : null}
+              {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
+              {item.icon === 'person' ? <PersonIcon on={on} /> : null}
+              <Text style={[styles.tabLabel, on && styles.tabLabelOn]}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -734,13 +737,33 @@ const styles = StyleSheet.create({
     backgroundColor: v2Color.bg,
   },
   tabs: {
-    flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: v2Color.line,
-    backgroundColor: v2Color.bg,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
     paddingTop: 8,
+    paddingHorizontal: 16,
   },
-  tab: { flex: 1, alignItems: 'center', gap: 4, minHeight: v2Size.tab },
+  tabCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 28,
+    minWidth: 248,
+    backgroundColor: v2Color.bg,
+    borderWidth: 1,
+    borderColor: v2Color.line,
+    ...v2Shadow.float,
+  },
+  tab: {
+    width: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minHeight: 48,
+    paddingVertical: 4,
+  },
   tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
   tabLabelOn: { color: v2Color.ink },
   notice: {

@@ -1,7 +1,3 @@
-import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grotesque/400Regular';
-import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
 import {
   FARE_STEP_KOBO,
   activeZoneSummary,
@@ -54,6 +50,7 @@ import {
 import type { RouteKind, V2Api } from './api';
 import { BackIcon, CircleButton, LocateIcon, ModalSheet, NoticeBanner } from './chrome';
 import { initialV2State, showsMap, v2Reducer, type V2Action, type V2State } from './flow';
+import { v2FontFaces } from './fonts';
 import { v2Color, v2Font, v2Shadow } from './tokens';
 
 function livePlaces(bookingPlaces: { id: string; name: string; detail: string }[]): Place[] {
@@ -89,12 +86,7 @@ function toPrototypeOffer(offer: LiveOffer): PrototypeOffer {
 }
 
 export function LiveDesignV2() {
-  const [ready] = useFonts({
-    BricolageGrotesque_400Regular,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold,
-  });
+  const [ready] = useFonts(v2FontFaces);
   if (!ready) {
     return <View style={styles.boot} />;
   }
