@@ -1,15 +1,13 @@
-import {
-  activeZoneSummary,
-  canonicalPickup,
-  canonicalPlaceById,
-  canonicalPlaces,
-} from '@drop/shared';
-import { useReducer, useRef, useState } from 'react';
+import { activeZoneSummary, canonicalPickup, canonicalPlaces, type Place } from '@drop/shared';
+import { useEffect, useReducer, useRef, useState, type MutableRefObject } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoogleMapsRoot } from '../v2/GoogleMapsRoot';
 import { MapStage } from '../v2/MapStage';
 import type { V2MapHandle } from '../v2/MapStage.types';
+import { readGoogleMapsBrowserKey } from '../v2/google-maps-config';
+import { catalogPlaceById, isGooglePlaceId, rememberedPlaces } from '../v2/place-catalog';
 import {
   ChooseScreen,
   FindingScreen,
@@ -44,6 +42,7 @@ import {
   WebTripsScreen,
 } from './PassengerExtras';
 import { PassengerDesktopScreens } from './PassengerDesktop';
+import { useGooglePlaces } from './useGooglePlaces';
 
 function webInitialState(): V2State {
   return { ...initialV2State(), route: 'home', stack: [] };
@@ -61,6 +60,25 @@ function webPassengerReducer(state: V2State, action: V2Action): V2State {
 }
 
 export function PassengerWeb() {
+  return (
+    <GoogleMapsRoot>
+      <PassengerWebBody mapsOn={Boolean(readGoogleMapsBrowserKey())} />
+    </GoogleMapsRoot>
+  );
+}
+
+function PassengerWebBody({ mapsOn }: { mapsOn: boolean }) {
+  if (mapsOn) {
+    return <PassengerWebWithPlaces />;
+  }
+  return <PassengerWebCore google={null} />;
+}
+
+function PassengerWebWithPlaces() {
+  return <PassengerWebCore google="pending" />;
+}
+
+function PassengerWebCore({ google }: { google: 'pending' | null }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = width >= v2Layout.bpTablet;
@@ -69,19 +87,46 @@ export function PassengerWeb() {
   const [sheetHeight, setSheetHeight] = useState(Math.round(height * 0.46));
   const [routeKind, setRouteKind] = useState<RouteKind>('none');
   const mapRef = useRef<V2MapHandle | null>(null);
-  const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
+  const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
+  const [googleSuggestions, setGoogleSuggestions] = useState<readonly Place[]>([]);
+  const resolveGooglePlace = useRef<((id: string) => Promise<Place | null>) | null>(null);
+
+  function dispatchPlace(action: V2Action) {
+    if (action.type === 'pickPlace' && isGooglePlaceId(action.id)) {
+      void (async () => {
+        const resolved = await resolveGooglePlace.current?.(action.id);
+        if (!resolved) {
+          dispatch({
+            type: 'notice',
+            message: 'Could not open that place. Try another search.',
+          });
+          return;
+        }
+        dispatch(action);
+      })();
+      return;
+    }
+    dispatch(action);
+  }
   const mapped = showsMap(state.route) || (width >= 1100 && state.route === 'rate');
   const rooted = state.route === 'home' || state.route === 'trips' || state.route === 'account';
   const showBack = !rooted && state.stack.length > 0;
+  const topInset = Math.max(insets.top, 12);
+  const bottomInset = Math.max(insets.bottom, 12);
   const api: V2Api = {
     state,
-    dispatch,
+    dispatch: dispatchPlace,
     routeKind,
     onSheet: setSheetHeight,
-    top: Math.max(insets.top, 12),
-    bottom: Math.max(insets.bottom, 12),
+    top: topInset,
+    bottom: bottomInset,
     mode: 'demo',
-    places: canonicalPlaces,
+    places:
+      google === 'pending' && state.route === 'search' && state.query.trim().length >= 3
+        ? googleSuggestions.length > 0
+          ? googleSuggestions
+          : canonicalPlaces
+        : [...canonicalPlaces, ...rememberedPlaces()],
     pickupTitle: canonicalPickup.title,
     pickupArea: canonicalPickup.area,
     pin: '4821',
@@ -100,7 +145,6 @@ export function PassengerWeb() {
       state.route === 'finding' ||
       state.route === 'offers' ||
       state.route === 'trip');
-  const showKekes = state.route === 'home' || state.route === 'pickup' || state.route === 'finding';
   const showRadar = state.route === 'finding';
   const showZoom = state.route === 'home' || state.route === 'search';
   const mapSheet = desktop ? 0 : sheetHeight;
@@ -123,7 +167,7 @@ export function PassengerWeb() {
       sheetHeight={mapSheet}
       showWalk={state.route === 'pickup'}
       showRoute={showRoute}
-      showKekes={showKekes}
+      showKekes={false}
       showRadar={showRadar}
       dimmed={state.route === 'schedule'}
       onCenter={(point) => dispatch({ type: 'setPickup', lat: point.lat, lng: point.lng })}
@@ -199,7 +243,7 @@ export function PassengerWeb() {
       style={[
         styles.stage,
         !mapped && styles.stagePlain,
-        !mapped && { paddingTop: api.top + (showBack ? 52 : 8) },
+        !mapped && { paddingTop: topInset + (showBack ? 52 : 8) },
       ]}
     >
       <PassengerScreens api={api} />
@@ -225,9 +269,21 @@ export function PassengerWeb() {
     </>
   );
 
+  const placesBridge =
+    google === 'pending' ? (
+      <PlacesBridge
+        query={state.query}
+        bias={{ lat: state.pickupLat, lng: state.pickupLng }}
+        enabled={state.route === 'search'}
+        onSuggestions={setGoogleSuggestions}
+        resolveRef={resolveGooglePlace}
+      />
+    ) : null;
+
   if (desktop) {
     return (
       <View style={styles.desktop} testID="web-passenger">
+        {placesBridge}
         <V2PanelContext.Provider value={polishedDesktop ? false : mapped}>
           <View style={[styles.panel, polishedDesktop && styles.panelWide]}>
             {polishedDesktop ? (
@@ -339,6 +395,7 @@ export function PassengerWeb() {
 
   return (
     <View style={styles.mobile} testID="web-passenger">
+      {placesBridge}
       {map}
       <View style={styles.overlay} pointerEvents="box-none">
         {chrome}
@@ -347,6 +404,29 @@ export function PassengerWeb() {
       </View>
     </View>
   );
+}
+
+function PlacesBridge({
+  query,
+  bias,
+  enabled,
+  onSuggestions,
+  resolveRef,
+}: {
+  query: string;
+  bias: { lat: number; lng: number };
+  enabled: boolean;
+  onSuggestions: (places: readonly Place[]) => void;
+  resolveRef: MutableRefObject<((id: string) => Promise<Place | null>) | null>;
+}) {
+  const { suggestions, resolvePlace } = useGooglePlaces(query, bias, enabled);
+  useEffect(() => {
+    resolveRef.current = resolvePlace;
+  }, [resolvePlace, resolveRef]);
+  useEffect(() => {
+    onSuggestions(suggestions);
+  }, [onSuggestions, suggestions]);
+  return null;
 }
 
 const sheetCopy = {

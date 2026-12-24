@@ -22,4 +22,6 @@ Every surface is labelled DEMO. Sample riders, trips, cash, SMS, calls, and earn
 
 Accent colour is swapped in one place: `v2Accent` in `apps/passenger/src/v2/tokens.ts`.
 
+Passenger maps use Google Maps when `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` is set. Without that key the MapLibre fallback stays, and search stays on the Ikeja sample places. Setup, pricing, and key restrictions are in `docs/web-first/GOOGLE-MAPS.md`.
+
 Do not put secrets in the web build or public env.

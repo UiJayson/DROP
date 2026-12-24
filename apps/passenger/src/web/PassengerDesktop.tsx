@@ -170,10 +170,12 @@ function DesktopHome({ api }: { api: V2Api }) {
 
 function DesktopSearch({ api }: { api: V2Api }) {
   const matches = api.state.query.trim()
-    ? api.places.filter((place) =>
-        `${place.name} ${place.detail}`
-          .toLowerCase()
-          .includes(api.state.query.trim().toLowerCase()),
+    ? api.places.filter(
+        (place) =>
+          place.id.startsWith('g:') ||
+          `${place.name} ${place.detail}`
+            .toLowerCase()
+            .includes(api.state.query.trim().toLowerCase()),
       )
     : api.places.filter((place) => place.recent);
   return (
@@ -181,7 +183,15 @@ function DesktopSearch({ api }: { api: V2Api }) {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Step label="Step 1 of 6" />
         <Text style={styles.heading}>Choose a destination</Text>
-        <Text style={styles.lead}>Pickup stays at {api.pickupTitle}. Demo places only.</Text>
+        <Text style={styles.lead}>
+          Pickup stays at {api.pickupTitle}.{' '}
+          {api.places.some((place) => place.id.startsWith('g:'))
+            ? 'Google Maps suggestions.'
+            : 'Demo places only.'}
+        </Text>
+        {api.places.some((place) => place.id.startsWith('g:')) ? (
+          <Text style={styles.meta}>Google Maps</Text>
+        ) : null}
         <TextInput
           accessibilityLabel="Destination"
           testID="v2-search-input"

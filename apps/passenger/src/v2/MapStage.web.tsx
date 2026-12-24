@@ -3,44 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { V2MapHandle, V2MapProps } from './MapStage.types';
-import { kekeMarkerSvg } from './chrome';
+import { GoogleMapView } from './GoogleMapView.web';
+import { readGoogleMapsBrowserKey } from './google-maps-config';
 import { v2MapStyle } from './map-style';
 import { drivingRoute, straightLine, type LngLat } from './route';
 
 let workerReady = false;
-
-type KekeSpot = { id: string; dLat: number; dLng: number; rot: number };
-
-/**
- * Home: fleet scattered across the strip above the sheet, ZEOVA-style —
- * spread ~150–350m out in mixed directions so they read as separate kekes
- * on nearby streets, not one bunched cluster.
- * Finding: scattered 160–240m out so they never sit on the radar/origin.
- */
-const homeKekes: KekeSpot[] = [
-  { id: 'keke-a', dLat: 0.0009, dLng: -0.0014, rot: 18 },
-  { id: 'keke-b', dLat: 0.001, dLng: 0.0011, rot: 140 },
-  { id: 'keke-c', dLat: 0.0002, dLng: -0.0019, rot: -30 },
-  { id: 'keke-d', dLat: 0.001, dLng: -0.0002, rot: 75 },
-  { id: 'keke-e', dLat: 0.0005, dLng: 0.0011, rot: -110 },
-  { id: 'keke-f', dLat: -0.0006, dLng: -0.0009, rot: 200 },
-  { id: 'keke-g', dLat: -0.0004, dLng: 0.0008, rot: 45 },
-  { id: 'keke-h', dLat: 0.0007, dLng: -0.0022, rot: -160 },
-];
-
-/** ~160–240m offsets so icons sit outside the radar wash and apart from each other. */
-const findingKekes: KekeSpot[] = [
-  { id: 'keke-a', dLat: 0.00195, dLng: -0.00175, rot: 18 },
-  { id: 'keke-b', dLat: 0.00225, dLng: 0.00085, rot: 140 },
-  { id: 'keke-c', dLat: 0.00115, dLng: -0.00225, rot: -30 },
-  { id: 'keke-d', dLat: 0.00165, dLng: 0.00215, rot: 75 },
-  { id: 'keke-e', dLat: -0.00105, dLng: 0.00205, rot: -110 },
-  { id: 'keke-f', dLat: 0.00055, dLng: 0.00235, rot: 200 },
-  { id: 'keke-g', dLat: -0.00095, dLng: -0.00195, rot: 45 },
-  { id: 'keke-h', dLat: 0.00215, dLng: -0.00055, rot: -160 },
-];
-
-const allKekeIds = homeKekes.map((keke) => keke.id);
 
 let radarCssReady = false;
 
@@ -126,21 +94,6 @@ function puckNode(): HTMLDivElement {
   return root;
 }
 
-function kekeNode(rot: number): HTMLDivElement {
-  const root = element(kekeMarkerSvg(), 'Demo keke nearby');
-  root.style.transform = `rotate(${rot}deg)`;
-  root.style.width = '26px';
-  root.style.height = '34px';
-  root.style.opacity = '1';
-  root.style.filter = 'drop-shadow(0 1px 2px rgba(17,17,17,.28))';
-  const svg = root.querySelector('svg');
-  if (svg) {
-    svg.setAttribute('width', '26');
-    svg.setAttribute('height', '34');
-  }
-  return root;
-}
-
 /**
  * Restrained blue radar: a filled wash with a defined rim, an inner disc,
  * and one expanding pulse ring. The origin marker is remounted after the
@@ -223,7 +176,14 @@ function clearLine(target: MapLibreMap, id: string) {
   }
 }
 
-export function MapStage({
+export function MapStage(props: V2MapProps) {
+  if (readGoogleMapsBrowserKey()) {
+    return <GoogleMapView {...props} />;
+  }
+  return <MapLibreStage {...props} />;
+}
+
+function MapLibreStage({
   mode,
   user,
   pickup,
@@ -232,7 +192,6 @@ export function MapStage({
   sheetHeight,
   showWalk,
   showRoute,
-  showKekes,
   showRadar,
   dimmed,
   onCenter,
@@ -252,7 +211,6 @@ export function MapStage({
   const sheetRef = useRef(sheetHeight);
   const showWalkRef = useRef(showWalk);
   const showRouteRef = useRef(showRoute);
-  const showKekesRef = useRef(showKekes);
   const showRadarRef = useRef(showRadar);
   const dimmedRef = useRef(dimmed);
   const onCenterRef = useRef(onCenter);
@@ -274,7 +232,6 @@ export function MapStage({
     sheetRef.current = sheetHeight;
     showWalkRef.current = showWalk;
     showRouteRef.current = showRoute;
-    showKekesRef.current = showKekes;
     showRadarRef.current = showRadar;
     dimmedRef.current = dimmed;
     onCenterRef.current = onCenter;
@@ -431,24 +388,6 @@ export function MapStage({
       }
     }
 
-    const anchor = modeRef.current === 'pickup' || showRadarRef.current ? from : here;
-    const spots = showRadarRef.current ? findingKekes : homeKekes;
-    if (showKekesRef.current) {
-      for (const keke of spots) {
-        upsert(
-          target,
-          keke.id,
-          { lat: anchor.lat + keke.dLat, lng: anchor.lng + keke.dLng },
-          () => kekeNode(keke.rot),
-          'center',
-        );
-      }
-    } else {
-      for (const id of allKekeIds) {
-        drop(id);
-      }
-    }
-
     if (modeRef.current === 'pickup') {
       drop('origin');
     } else if (modeRef.current === 'trip' || showRouteRef.current) {
@@ -576,9 +515,7 @@ export function MapStage({
       });
       return;
     }
-    // Bias slightly south so the rider puck and the scattered kekes sit in
-    // the strip above the sheet; a touch wider than street zoom so the
-    // fleet reads spread out like the reference.
+    // Bias slightly south so the rider puck sits in the strip above the sheet.
     target.easeTo({
       center: [userRef.current.lng, userRef.current.lat - 0.00028],
       zoom: 15.85,
@@ -592,7 +529,7 @@ export function MapStage({
     });
   }
 
-  const anchor = `${mode}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user.lat.toFixed(4)}|${user.lng.toFixed(4)}|${showWalk}|${showRoute}|${showKekes}|${showRadar}|${Math.round(sheetHeight / 24)}`;
+  const anchor = `${mode}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user.lat.toFixed(4)}|${user.lng.toFixed(4)}|${showWalk}|${showRoute}|${showRadar}|${Math.round(sheetHeight / 24)}`;
 
   useEffect(() => {
     const target = map.current;
