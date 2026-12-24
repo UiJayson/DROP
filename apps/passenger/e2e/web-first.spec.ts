@@ -287,7 +287,9 @@ for (const viewport of [
         filter: style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter'),
       };
     });
-    expect(glass.bg === 'rgba(255, 255, 255, 0.72)' || glass.bg === 'rgb(255, 255, 255)').toBe(true);
+    expect(glass.bg === 'rgba(255, 255, 255, 0.72)' || glass.bg === 'rgb(255, 255, 255)').toBe(
+      true,
+    );
     await expect(page.getByTestId('v2-tab-home')).toContainText('Home');
     await expect(page.getByTestId('v2-tab-trips')).toContainText('Activity');
     await expect(page.getByTestId('v2-tab-account')).toContainText('Account');

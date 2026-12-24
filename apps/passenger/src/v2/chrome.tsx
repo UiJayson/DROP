@@ -41,7 +41,10 @@ function supportsBackdropFilter(): boolean {
   if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') {
     return false;
   }
-  return CSS.supports('backdrop-filter', 'blur(18px)') || CSS.supports('-webkit-backdrop-filter', 'blur(18px)');
+  return (
+    CSS.supports('backdrop-filter', 'blur(18px)') ||
+    CSS.supports('-webkit-backdrop-filter', 'blur(18px)')
+  );
 }
 
 function useWebNavGlass(): boolean {
@@ -413,7 +416,9 @@ export function TabBar({
               {item.icon === 'home' ? <HomeIcon on={on} /> : null}
               {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
               {item.icon === 'person' ? <PersonIcon on={on} /> : null}
-              <Text style={[styles.tabLabel, glass && styles.tabLabelGlass, on && styles.tabLabelOn]}>
+              <Text
+                style={[styles.tabLabel, glass && styles.tabLabelGlass, on && styles.tabLabelOn]}
+              >
                 {item.label}
               </Text>
             </Pressable>
