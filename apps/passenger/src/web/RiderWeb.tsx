@@ -19,8 +19,8 @@ export function RiderWeb() {
   return (
     <View style={styles.root} testID="web-rider">
       <ScrollView contentContainerStyle={[styles.page, wide && styles.pageWide]}>
-        <Text style={styles.kicker}>RIDER · DEMO</Text>
-        <Text style={fontStyle('display', 'semibold')}>Drive when you are ready.</Text>
+        <Text style={styles.kicker}>Rider demo</Text>
+        <Text style={fontStyle('display', 'semibold')}>Drive when you are ready</Text>
         <Text style={styles.lead}>
           Sample requests, cash, and earnings stay on this device. Going online does not put a live
           keke on the road.
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   pageWide: { paddingHorizontal: 32 },
   kicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
-    letterSpacing: 1.6,
+    letterSpacing: 0,
   },
   lead: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 4 },
   meta: { ...fontStyle('caption', 'regular', v2Color.textSecondary) },

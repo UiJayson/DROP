@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   lead: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 8, marginBottom: 16 },
-  demo: { ...fontStyle('caption', 'regular', v2Color.textTertiary), marginBottom: 12 },
+  demo: { ...fontStyle('caption', 'regular', v2Color.textSecondary), marginBottom: 12 },
   grow: { flex: 1 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
   avatar: {

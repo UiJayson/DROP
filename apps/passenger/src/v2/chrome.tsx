@@ -26,6 +26,10 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
 
+function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Desktop web shell: sheets fill the side panel instead of overlaying the map. */
 export const V2PanelContext = createContext(false);
 
@@ -69,7 +73,9 @@ export function PrimaryButton({
       onPress={onPress}
       style={(state) => [
         styles.primary,
-        'hovered' in state && state.hovered && !state.pressed && !loading ? styles.hoverLift : null,
+        'hovered' in state && state.hovered && !state.pressed && !loading && !prefersReducedMotion()
+          ? styles.hoverLift
+          : null,
         state.pressed && styles.pressed,
         loading && styles.primaryLoading,
       ]}
@@ -341,7 +347,12 @@ export function NoticeBanner({
   onDismiss: () => void;
 }) {
   return (
-    <View style={[styles.notice, { top }]} testID="v2-notice">
+    <View
+      style={[styles.notice, { top }]}
+      testID="v2-notice"
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+    >
       <Text style={styles.noticeText}>{message}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onDismiss}>
         <Text style={styles.noticeDismiss}>OK</Text>
@@ -361,6 +372,19 @@ export function ModalSheet({
   action?: string;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return undefined;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <View style={styles.modalWrap} testID="v2-modal">
       <Pressable style={styles.modalDim} onPress={onClose} accessibilityLabel="Close sheet" />
@@ -540,7 +564,7 @@ export function MinusIcon() {
 }
 
 function HomeIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Path
@@ -555,7 +579,7 @@ function HomeIcon({ on }: { on: boolean }) {
 }
 
 function ClockIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
@@ -570,7 +594,7 @@ function ClockIcon({ on }: { on: boolean }) {
 }
 
 function PersonIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textTertiary;
+  const color = on ? v2Color.ink : v2Color.textSecondary;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Circle cx={11} cy={8} r={3} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
@@ -591,7 +615,7 @@ export function StarIcon({ on }: { on: boolean }) {
       <Path
         d="M14 4.2 L16.7 10.4 L23.4 11.1 L18.4 15.6 L19.8 22.2 L14 18.8 L8.2 22.2 L9.6 15.6 L4.6 11.1 L11.3 10.4 Z"
         fill={on ? v2Color.ink : 'none'}
-        stroke={on ? v2Color.ink : v2Color.textTertiary}
+        stroke={on ? v2Color.ink : v2Color.textSecondary}
         strokeWidth={1.4}
         strokeLinejoin="round"
       />
@@ -717,7 +741,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   tab: { flex: 1, alignItems: 'center', gap: 4, minHeight: v2Size.tab },
-  tabLabel: { ...fontStyle('caption', 'medium', v2Color.textTertiary) },
+  tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
   tabLabelOn: { color: v2Color.ink },
   notice: {
     position: 'absolute',

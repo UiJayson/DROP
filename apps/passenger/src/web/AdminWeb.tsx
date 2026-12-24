@@ -35,8 +35,8 @@ export function AdminWeb() {
   return (
     <View style={styles.root} testID="web-admin">
       <ScrollView contentContainerStyle={[styles.page, wide && styles.pageWide]}>
-        <Text style={styles.kicker}>OPS · DEMO</Text>
-        <Text style={fontStyle('display', 'semibold')}>Operations, sample only.</Text>
+        <Text style={styles.kicker}>Ops demo</Text>
+        <Text style={fontStyle('display', 'semibold')}>Operations, sample only</Text>
         <Text style={styles.lead}>
           KYC, trips, zones, and reports here do not touch the live admin portal or the database.
         </Text>
@@ -246,7 +246,7 @@ export function AdminWeb() {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <WebCard>
-      <Text style={styles.kicker}>{label.toUpperCase()}</Text>
+      <Text style={styles.kicker}>{label}</Text>
       <Text style={fontStyle('display', 'semibold')}>{value}</Text>
     </WebCard>
   );
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   pageWide: { paddingHorizontal: 32 },
   kicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
-    letterSpacing: 1.6,
+    letterSpacing: 0,
   },
   lead: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 4 },
   meta: { ...fontStyle('caption', 'regular', v2Color.textSecondary) },

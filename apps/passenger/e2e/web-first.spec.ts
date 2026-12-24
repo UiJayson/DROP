@@ -154,3 +154,57 @@ test('path routes open rider and admin without a login gate', async ({ page }) =
   await expect(page.getByTestId('web-admin')).toBeVisible();
   await expect(page.getByText('Sign in')).toHaveCount(0);
 });
+
+test('escape closes a passenger sheet and keyboard focus is visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByTestId('v2-where').click();
+  await page.getByTestId('v2-search-input').fill('Mall');
+  await page.getByTestId('v2-place-ikeja-mall').click();
+  await page.getByTestId('v2-confirm-pickup').click();
+  await expect(page.getByTestId('v2-screen-choose')).toBeVisible();
+  await page.getByTestId('v2-cash-row').click();
+  await expect(page.getByTestId('v2-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('v2-modal')).toHaveCount(0);
+});
+
+test('keyboard focus shows a visible outline', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.getByTestId('web-root')).toBeVisible();
+  await page.keyboard.press('Tab');
+  const outline = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el) {
+      return { style: '', width: '' };
+    }
+    const computed = getComputedStyle(el);
+    return { style: computed.outlineStyle, width: computed.outlineWidth };
+  });
+  expect(outline.style).toBe('solid');
+  expect(outline.width).toBe('3px');
+});
+
+test('legacy demo route renders instead of a blank safe-area crash', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?demo=legacy');
+  await expect(page.getByText('Book a Keke in this demo')).toBeVisible();
+  expect(errors.join(' ')).not.toMatch(/SafeAreaProvider/);
+});
+
+test('home stays free of console errors at tablet width', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      errors.push(msg.text());
+    }
+  });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/');
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+  await noOverflow(page);
+  expect(errors).toEqual([]);
+});

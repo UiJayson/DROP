@@ -86,6 +86,7 @@ function WebShell() {
             <Pressable
               accessibilityRole="button"
               testID="web-menu"
+              accessibilityState={{ expanded: menuOpen }}
               onPress={() => setMenuOpen((open) => !open)}
               style={styles.menuBtn}
             >
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: v2Color.canvas },
   banner: {
     backgroundColor: v2Color.ink,
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: 16,
   },
   bannerText: {

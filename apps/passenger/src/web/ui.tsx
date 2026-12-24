@@ -43,7 +43,14 @@ export function WebPill({
         styles.pill,
         selected && styles.pillOn,
         tone === 'danger' && styles.pillDanger,
-        'hovered' in state && state.hovered && !state.pressed ? styles.lift : null,
+        'hovered' in state &&
+        state.hovered &&
+        !state.pressed &&
+        !(
+          typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          ? styles.lift
+          : null,
         state.pressed && styles.pressed,
       ]}
     >

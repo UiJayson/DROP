@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
   sub: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 4, marginBottom: 12 },
   center: { textAlign: 'center' },
   demo: {
-    ...fontStyle('caption', 'regular', v2Color.textTertiary),
+    ...fontStyle('caption', 'regular', v2Color.textSecondary),
     marginTop: 8,
     marginBottom: 4,
   },
