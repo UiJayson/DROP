@@ -31,9 +31,9 @@ describe('passenger service worker', () => {
 });
 
 describe('passenger offline page', () => {
-  it('uses Bricolage Grotesque with a system fallback on the #09090B background', () => {
+  it('uses Inter with a system fallback on the #09090B background', () => {
     const html = readFileSync(new URL('../public/offline.html', import.meta.url), 'utf8');
-    expect(html).toMatch(/Bricolage Grotesque/);
+    expect(html).toMatch(/Inter/);
     expect(html).toMatch(/system-ui/);
     expect(html.toLowerCase()).toMatch(/#09090b/);
   });

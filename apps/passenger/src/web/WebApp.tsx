@@ -1,13 +1,10 @@
-import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grotesque/400Regular';
-import { BricolageGrotesque_500Medium } from '@expo-google-fonts/bricolage-grotesque/500Medium';
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { fontStyle } from '../v2/chrome';
+import { v2FontFaces } from '../v2/fonts';
 import { v2Color, v2Font, v2Layout, v2Radius } from '../v2/tokens';
 import { AdminWeb } from './AdminWeb';
 import { PassengerWeb } from './PassengerWeb';
@@ -28,12 +25,7 @@ function restoreSpaPath() {
 }
 
 export function WebApp() {
-  const [ready] = useFonts({
-    BricolageGrotesque_400Regular,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold,
-  });
+  const [ready] = useFonts(v2FontFaces);
   if (!ready) {
     return <View style={styles.boot} />;
   }

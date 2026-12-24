@@ -68,7 +68,7 @@ function DestPin({ label }: { label: string | null }) {
             marginBottom: 7,
             background: '#fff',
             color: '#212529',
-            font: "600 11px/1.2 'Bricolage Grotesque', sans-serif",
+            font: "600 11px/1.2 'Inter', sans-serif",
             padding: '6px 11px',
             borderRadius: 14,
             whiteSpace: 'nowrap',
