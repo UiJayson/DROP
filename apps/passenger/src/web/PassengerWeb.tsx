@@ -43,6 +43,7 @@ import {
   WebSafetyScreen,
   WebTripsScreen,
 } from './PassengerExtras';
+import { PassengerDesktopScreens } from './PassengerDesktop';
 
 function webInitialState(): V2State {
   return { ...initialV2State(), route: 'home', stack: [] };
@@ -63,12 +64,13 @@ export function PassengerWeb() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = width >= v2Layout.bpTablet;
+  const polishedDesktop = width >= 1100;
   const [state, dispatch] = useReducer(webPassengerReducer, undefined, webInitialState);
   const [sheetHeight, setSheetHeight] = useState(Math.round(height * 0.46));
   const [routeKind, setRouteKind] = useState<RouteKind>('none');
   const mapRef = useRef<V2MapHandle | null>(null);
   const place = state.placeId ? canonicalPlaceById(state.placeId) : undefined;
-  const mapped = showsMap(state.route);
+  const mapped = showsMap(state.route) || (width >= 1100 && state.route === 'rate');
   const rooted = state.route === 'home' || state.route === 'trips' || state.route === 'account';
   const showBack = !rooted && state.stack.length > 0;
   const api: V2Api = {
@@ -226,34 +228,67 @@ export function PassengerWeb() {
   if (desktop) {
     return (
       <View style={styles.desktop} testID="web-passenger">
-        <V2PanelContext.Provider value={mapped}>
-          <View style={styles.panel}>
-            {showBack ? (
-              <View style={styles.panelBack}>
-                <CircleButton
-                  label="Back"
-                  testID="v2-back"
-                  onPress={() => dispatch({ type: 'back' })}
-                >
-                  <BackIcon />
-                </CircleButton>
-              </View>
-            ) : null}
-            {screens}
-            {state.notice ? (
-              <NoticeBanner
-                message={state.notice}
-                top={12}
-                onDismiss={() => dispatch({ type: 'notice', message: null })}
-              />
-            ) : null}
-            {state.sheet !== 'none' ? (
-              <ModalSheet
-                title={sheetCopy[state.sheet].title}
-                body={sheetCopy[state.sheet].body}
-                onClose={() => dispatch({ type: 'sheet', sheet: 'none' })}
-              />
-            ) : null}
+        <V2PanelContext.Provider value={polishedDesktop ? false : mapped}>
+          <View style={[styles.panel, polishedDesktop && styles.panelWide]}>
+            {polishedDesktop ? (
+              <>
+                {showBack ? (
+                  <View style={styles.panelBack}>
+                    <CircleButton
+                      label="Back"
+                      testID="v2-back"
+                      onPress={() => dispatch({ type: 'back' })}
+                    >
+                      <BackIcon />
+                    </CircleButton>
+                  </View>
+                ) : null}
+                <PassengerDesktopScreens api={api} />
+                {state.notice ? (
+                  <NoticeBanner
+                    message={state.notice}
+                    top={12}
+                    onDismiss={() => dispatch({ type: 'notice', message: null })}
+                  />
+                ) : null}
+                {state.sheet !== 'none' ? (
+                  <ModalSheet
+                    title={sheetCopy[state.sheet].title}
+                    body={sheetCopy[state.sheet].body}
+                    onClose={() => dispatch({ type: 'sheet', sheet: 'none' })}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <>
+                {showBack ? (
+                  <View style={styles.panelBack}>
+                    <CircleButton
+                      label="Back"
+                      testID="v2-back"
+                      onPress={() => dispatch({ type: 'back' })}
+                    >
+                      <BackIcon />
+                    </CircleButton>
+                  </View>
+                ) : null}
+                {screens}
+                {state.notice ? (
+                  <NoticeBanner
+                    message={state.notice}
+                    top={12}
+                    onDismiss={() => dispatch({ type: 'notice', message: null })}
+                  />
+                ) : null}
+                {state.sheet !== 'none' ? (
+                  <ModalSheet
+                    title={sheetCopy[state.sheet].title}
+                    body={sheetCopy[state.sheet].body}
+                    onClose={() => dispatch({ type: 'sheet', sheet: 'none' })}
+                  />
+                ) : null}
+              </>
+            )}
           </View>
         </V2PanelContext.Provider>
         <View style={styles.mapPane}>
@@ -381,6 +416,10 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: v2Color.line,
     overflow: 'hidden',
+  },
+  panelWide: {
+    width: 480,
+    maxWidth: 520,
   },
   panelBack: { paddingHorizontal: 16, paddingTop: 12 },
   mapPane: { flex: 1, backgroundColor: v2Color.canvas, overflow: 'hidden' },

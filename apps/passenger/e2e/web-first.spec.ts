@@ -194,6 +194,66 @@ test('legacy demo route renders instead of a blank safe-area crash', async ({ pa
   expect(errors.join(' ')).not.toMatch(/SafeAreaProvider/);
 });
 
+async function desktopBook(page: Page) {
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+  await expect(page.getByText('Saved places')).toBeVisible();
+  await page.getByTestId('v2-place-ikeja-mall').click();
+  await expect(page.getByTestId('v2-screen-pickup')).toBeVisible();
+  await page.getByTestId('v2-landmark').fill('Blue kiosk by the gate');
+  await page.getByTestId('v2-confirm-pickup').click();
+  await expect(page.getByTestId('v2-screen-choose')).toBeVisible();
+  await page.getByTestId('v2-fare-plus').click();
+  await page.getByTestId('v2-tier-shared').click();
+  await page.getByTestId('v2-tier-drop').click();
+  await page.getByTestId('v2-cash-row').click();
+  await expect(page.getByTestId('v2-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('v2-modal')).toHaveCount(0);
+  await page.getByTestId('v2-request').click();
+  await expect(page.getByTestId('v2-screen-finding')).toBeVisible();
+  const seeOffers = page.getByTestId('v2-see-offers');
+  if (await seeOffers.isVisible().catch(() => false)) {
+    await seeOffers.click({ timeout: 5_000 }).catch(() => {});
+  }
+  await expect(page.getByTestId('v2-screen-offers')).toBeVisible();
+  await page.getByTestId('v2-decline-chinedu').click();
+  await page.getByTestId('v2-accept-adaeze').click();
+  await expect(page.getByTestId('v2-screen-trip')).toBeVisible();
+  await page.getByTestId('v2-call').click();
+  await expect(page.getByTestId('v2-modal')).toBeVisible();
+  await page.getByTestId('v2-sheet-close').click();
+  await page.getByTestId('v2-boarded').click();
+  await page.getByTestId('v2-end').click();
+  await page.getByTestId('v2-paid').click();
+  await expect(page.getByTestId('v2-screen-rate')).toBeVisible();
+  await page.getByTestId('v2-star-5').click();
+  await page.getByTestId('v2-tag-Safe').click();
+  await page.getByTestId('v2-done').click();
+  await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+  await page.getByTestId('v2-tab-trips').click();
+  await expect(page.getByTestId('v2-screen-trips')).toBeVisible();
+  await page.getByTestId('v2-tab-account').click();
+  await page.getByTestId('v2-open-safety').click();
+  await expect(page.getByTestId('v2-screen-safety')).toBeVisible();
+}
+
+for (const viewport of [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'wide', width: 1440, height: 900 },
+] as const) {
+  test(`passenger desktop booking flow at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/');
+    await desktopBook(page);
+    await noOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('home stays free of console errors at tablet width', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
