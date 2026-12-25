@@ -6,9 +6,6 @@
  * (`listAdminTrips`, rider board, passenger history) behind the same shapes.
  */
 
-export const DEMO_BANNER =
-  'DEMO · sample riders, passengers, trips, fares, and earnings. Nothing is live.';
-
 export type MockTripStatus = 'matching' | 'arriving' | 'ontrip' | 'completed' | 'cancelled';
 
 export type MockTrip = {

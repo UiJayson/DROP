@@ -1,14 +1,13 @@
 import { BOARDING_PIN, canonicalPickup, ratingTags } from '@drop/shared';
 import { useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from './api';
 import { HomeBoard } from './HomeBoard';
 import {
   CashIcon,
   Chevron,
-  KekePhoto,
   PrimaryButton,
   Sheet,
   StarIcon,
@@ -32,6 +31,8 @@ import {
   visibleOffers,
 } from './flow';
 import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from './tokens';
+
+const rideArt = require('../../assets/home/keke.webp');
 
 function pickupTitle(lat: number, lng: number, title: string): string {
   const near =
@@ -318,7 +319,6 @@ export function ChooseScreen({
           </View>
         }
       >
-        <Text style={[fontStyle('title', 'semibold'), styles.center]}>Choose a keke</Text>
         <Text style={styles.chooseKicker}>Recommended</Text>
         {tiers.map((tier) => {
           const on = state.tier === tier.id;
@@ -332,7 +332,12 @@ export function ChooseScreen({
               style={[styles.option, on && styles.optionOn]}
             >
               <View style={styles.optionThumb}>
-                <KekePhoto style={styles.optionKeke} />
+                <Image
+                  accessibilityIgnoresInvertColors
+                  source={rideArt}
+                  style={styles.optionKeke}
+                  resizeMode="contain"
+                />
               </View>
               <View style={styles.rowCopy}>
                 <Text style={fontStyle('headline', 'semibold')}>{tier.name}</Text>
@@ -985,7 +990,7 @@ const styles = StyleSheet.create({
   },
   chooseKicker: {
     ...fontStyle('body', 'medium', v2Color.ink),
-    marginTop: 14,
+    marginTop: 4,
     marginBottom: 10,
     textAlign: 'left',
     alignSelf: 'stretch',
@@ -1007,13 +1012,12 @@ const styles = StyleSheet.create({
     ...v2Shadow.card,
   },
   optionThumb: {
-    width: 64,
-    height: 48,
+    width: 60,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  optionKeke: { width: 60, height: 44 },
+  optionKeke: { width: 60, height: 60 },
   optionPrice: { alignItems: 'flex-end', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: {

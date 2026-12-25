@@ -58,6 +58,14 @@ export function surfaceHref(
   return `${base}/${surface}`;
 }
 
+/** Switch passenger, rider, or ops without the removed top header. */
+export function goWebSurface(surface: WebSurface) {
+  if (typeof history !== 'undefined') {
+    history.pushState(null, '', surfaceHref(surface));
+  }
+  globalThis.dispatchEvent?.(new Event('popstate'));
+}
+
 /**
  * Future auth seam: live passenger/rider/admin sessions will gate these
  * surfaces. The web-first demo never calls this.
