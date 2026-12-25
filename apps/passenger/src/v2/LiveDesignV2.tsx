@@ -33,6 +33,7 @@ import {
   LiveSafetyScreen,
   LiveTripsScreen,
 } from './LiveAccountScreens';
+import { GlassProvider } from '../components/glassyui/glass-provider';
 import { GoogleMapsRoot } from './GoogleMapsRoot';
 import { MapStage } from './MapStage';
 import type { V2MapHandle } from './MapStage.types';
@@ -92,11 +93,13 @@ export function LiveDesignV2() {
   }
   return (
     <SafeAreaProvider>
-      <GoogleMapsRoot>
-        <PassengerSession unified>
-          <LiveShell />
-        </PassengerSession>
-      </GoogleMapsRoot>
+      <GlassProvider defaultTheme="light">
+        <GoogleMapsRoot>
+          <PassengerSession unified>
+            <LiveShell />
+          </PassengerSession>
+        </GoogleMapsRoot>
+      </GlassProvider>
     </SafeAreaProvider>
   );
 }
@@ -592,8 +595,8 @@ const sheetCopy = {
     body: 'DROP copies a time-limited share link. Phone numbers, PIN, and fare stay hidden.',
   },
   services: {
-    title: 'Keke only',
-    body: 'DROP is a keke ride, paid in cash.',
+    title: 'DEMO · Coming soon',
+    body: 'Send Items is not available yet. Nothing is booked or sent.',
   },
   none: { title: '', body: '' },
 } as const;

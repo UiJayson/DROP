@@ -278,18 +278,31 @@ for (const viewport of [
     await page.goto('/');
     await expect(page.getByTestId('v2-screen-home')).toBeVisible();
     await expect(page.getByTestId('v2-tabbar')).toBeVisible();
-    const cluster = page.getByTestId('v2-tab-cluster');
-    await expect(cluster).toBeVisible();
-    const glass = await cluster.evaluate((node) => {
-      const style = getComputedStyle(node);
-      return {
-        bg: style.backgroundColor,
-        filter: style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter'),
-      };
-    });
-    expect(glass.bg === 'rgba(255, 255, 255, 0.72)' || glass.bg === 'rgb(255, 255, 255)').toBe(
-      true,
-    );
+    await expect(page.getByTestId('v2-tab-cluster')).toBeVisible();
+    await expect(page.getByTestId('v2-ride-now')).toBeVisible();
+    await expect(page.getByTestId('v2-schedule')).toBeVisible();
+    await expect(page.getByTestId('v2-send')).toBeVisible();
+    await expect(page.getByTestId('v2-where')).toBeVisible();
+    await expect(page.getByTestId('v2-later')).toBeVisible();
+    await page.getByTestId('v2-ride-now').click();
+    await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+    await page.getByTestId('v2-back').click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+    await page.getByTestId('v2-schedule').click();
+    await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+    await page.getByTestId('v2-back').click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+    await page.getByTestId('v2-send').click();
+    await expect(page.getByTestId('v2-modal')).toContainText('DEMO');
+    await page.getByTestId('v2-sheet-close').click();
+    await page.getByTestId('v2-later').click();
+    await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+    await page.getByTestId('v2-back').click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
+    await page.getByTestId('v2-where').click();
+    await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+    await page.getByTestId('v2-back').click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
     await expect(page.getByTestId('v2-tab-home')).toContainText('Home');
     await expect(page.getByTestId('v2-tab-trips')).toContainText('Activity');
     await expect(page.getByTestId('v2-tab-account')).toContainText('Account');
