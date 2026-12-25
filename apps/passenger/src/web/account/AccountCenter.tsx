@@ -56,6 +56,7 @@ export function AccountCenter({
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tabs}
+          accessibilityRole="tablist"
         >
           {tabs.map((item) => {
             const on = tab === item.id;

@@ -24,8 +24,8 @@ describe('v2 map and route', () => {
     expect(style.layers.find((layer) => layer.id === 'label-minor')?.minzoom).toBe(14.5);
     expect(style.layers.find((layer) => layer.id === 'poi-label')?.minzoom).toBe(14);
     expect(v2Font.family).toBe('Inter');
-    expect(v2Color.ink).toBe('#212529');
-    expect(v2Color.canvas).toBe('#F8F9FA');
+    expect(v2Color.ink).toBe('#101010');
+    expect(v2Color.canvas).toBe('#F5F5F5');
     expect(v2Color.accent).toBe('#1F5EFF');
     expect(v2Color.accent).not.toBe('#FFE14A');
     expect(v2Color.accent).not.toBe('#DE7E2B');

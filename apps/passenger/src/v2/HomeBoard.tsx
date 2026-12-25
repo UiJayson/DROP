@@ -1,10 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { GlassSurface } from '../components/glassyui/glass-surface';
 import type { V2Api } from './api';
 import { SearchIcon, fontStyle } from './chrome';
-import { v2Color, v2Radius } from './tokens';
+import { v2Color, v2Radius, v2Shadow } from './tokens';
 
 const rideArt = require('../../assets/home/keke.webp');
 const scheduleArt = require('../../assets/home/clock.webp');
@@ -62,7 +61,7 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           </Pressable>
         ))}
       </View>
-      <GlassSurface preset="subtle" elevation="raised" style={styles.where}>
+      <View style={styles.where}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Where to?"
@@ -80,12 +79,12 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           onPress={() => dispatch({ type: 'openSchedule' })}
           style={({ pressed }) => [styles.laterHit, pressed && styles.pressed]}
         >
-          <GlassSurface preset="subtle" elevation="none" style={styles.later}>
+          <View style={styles.later}>
             <Feather name="calendar" size={16} color={v2Color.ink} />
             <Text style={fontStyle('label', 'semibold')}>Later</Text>
-          </GlassSurface>
+          </View>
         </Pressable>
-      </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -120,7 +119,10 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 6,
     gap: 8,
-    overflow: 'hidden',
+    backgroundColor: v2Color.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.line,
+    ...v2Shadow.float,
   },
   whereMain: {
     flex: 1,
@@ -137,6 +139,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    backgroundColor: v2Color.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.line,
   },
   pressed: { opacity: 0.86 },
 });

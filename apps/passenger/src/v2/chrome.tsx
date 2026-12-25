@@ -24,7 +24,6 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { GlassSurface } from '../components/glassyui/glass-surface';
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
 
 function prefersReducedMotion(): boolean {
@@ -284,7 +283,6 @@ export function Sheet({
       }}
       style={[styles.sheet, snapped !== null && { height: heightAnim }]}
     >
-      <GlassSurface preset="overlay" elevation="none" style={styles.sheetGlass} />
       <View style={styles.handleZone} {...(pan?.panHandlers ?? {})}>
         <View style={styles.handle} />
       </View>
@@ -317,12 +315,7 @@ export function TabBar({
   ];
   return (
     <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]} testID="v2-tabbar">
-      <GlassSurface
-        preset="subtle"
-        elevation="raised"
-        style={styles.tabCluster}
-        testID="v2-tab-cluster"
-      >
+      <View style={styles.tabCluster} testID="v2-tab-cluster">
         {items.map((item) => {
           const on = tab === item.id;
           return (
@@ -345,7 +338,7 @@ export function TabBar({
             </Pressable>
           );
         })}
-      </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -401,14 +394,14 @@ export function ModalSheet({
   return (
     <View style={styles.modalWrap} testID="v2-modal">
       <Pressable style={styles.modalDim} onPress={onClose} accessibilityLabel="Close sheet" />
-      <GlassSurface preset="overlay" elevation="raised" style={styles.modalCard}>
+      <View style={styles.modalCard}>
         <View style={styles.handle} />
         <Text style={fontStyle('title', 'semibold')}>{title}</Text>
         <Text style={[fontStyle('body', 'regular', v2Color.textSecondary), styles.modalBody]}>
           {body}
         </Text>
         <PrimaryButton label={action ?? 'Close'} onPress={onClose} testID="v2-sheet-close" />
-      </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -669,7 +662,7 @@ const styles = StyleSheet.create({
   primary: {
     height: v2Size.button,
     borderRadius: v2Radius.pill,
-    backgroundColor: v2Color.ink,
+    backgroundColor: '#0D0D0D',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -709,7 +702,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: v2Radius.xl,
   },
   sheet: {
-    backgroundColor: 'transparent',
+    backgroundColor: v2Color.bg,
     borderTopLeftRadius: v2Radius.xl,
     borderTopRightRadius: v2Radius.xl,
     maxHeight: '78%',
@@ -766,7 +759,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 28,
     minWidth: 248,
-    overflow: 'hidden',
+    backgroundColor: v2Color.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.line,
+    ...v2Shadow.float,
   },
   tab: {
     width: 76,
@@ -823,8 +819,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(17,17,17,0.28)',
   },
   modalCard: {
-    backgroundColor: 'transparent',
-    overflow: 'hidden',
+    backgroundColor: v2Color.bg,
     borderTopLeftRadius: v2Radius.xl,
     borderTopRightRadius: v2Radius.xl,
     paddingHorizontal: v2Space.lg,
