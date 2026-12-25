@@ -24,7 +24,6 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { GlassSurface } from '../components/glassyui/glass-surface';
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
 
 function prefersReducedMotion(): boolean {
@@ -316,12 +315,7 @@ export function TabBar({
   ];
   return (
     <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]} testID="v2-tabbar">
-      <GlassSurface
-        preset="subtle"
-        elevation="raised"
-        style={styles.tabCluster}
-        testID="v2-tab-cluster"
-      >
+      <View style={styles.tabCluster} testID="v2-tab-cluster">
         {items.map((item) => {
           const on = tab === item.id;
           return (
@@ -334,6 +328,7 @@ export function TabBar({
               onPress={() => onTab(item.id)}
               style={styles.tab}
             >
+              {on ? <View style={styles.tabOn} /> : null}
               {item.icon === 'home' ? <HomeIcon on={on} /> : null}
               {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
               {item.icon === 'person' ? <PersonIcon on={on} /> : null}
@@ -343,7 +338,7 @@ export function TabBar({
             </Pressable>
           );
         })}
-      </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -667,7 +662,7 @@ const styles = StyleSheet.create({
   primary: {
     height: v2Size.button,
     borderRadius: v2Radius.pill,
-    backgroundColor: v2Color.ink,
+    backgroundColor: '#0D0D0D',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -700,6 +695,11 @@ const styles = StyleSheet.create({
     backgroundColor: v2Color.bg,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sheetGlass: {
+    ...StyleSheet.absoluteFill,
+    borderTopLeftRadius: v2Radius.xl,
+    borderTopRightRadius: v2Radius.xl,
   },
   sheet: {
     backgroundColor: v2Color.bg,
@@ -759,7 +759,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 28,
     minWidth: 248,
-    overflow: 'hidden',
+    backgroundColor: v2Color.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.line,
+    ...v2Shadow.float,
   },
   tab: {
     width: 76,
@@ -768,6 +771,17 @@ const styles = StyleSheet.create({
     gap: 3,
     minHeight: 48,
     paddingVertical: 4,
+  },
+  tabOn: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 4,
+    right: 4,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.9)',
   },
   tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
   tabLabelGlass: { color: '#3D444B' },

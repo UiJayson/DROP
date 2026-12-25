@@ -226,12 +226,7 @@ export function PickupScreen({
           Select a pickup point
         </Text>
         <View style={[styles.sectionRow, { marginTop: 2 }]}>
-          <Text
-            style={[
-              fontStyle('title', 'semibold'),
-              { flex: 1, marginRight: 10, fontSize: 17, lineHeight: 22 },
-            ]}
-          >
+          <Text style={[fontStyle('title', 'semibold'), { flex: 1, marginRight: 10 }]}>
             {pickupTitle(state.pickupLat, state.pickupLng, title)}
           </Text>
           <Pressable
@@ -340,20 +335,13 @@ export function ChooseScreen({
                 <KekePhoto style={styles.optionKeke} />
               </View>
               <View style={styles.rowCopy}>
-                <Text style={[fontStyle('headline', 'semibold'), { fontSize: 17, lineHeight: 22 }]}>
-                  {tier.name}
-                </Text>
-                <Text
-                  style={[
-                    fontStyle('caption', 'regular', v2Color.textSecondary),
-                    { fontSize: 13, lineHeight: 17 },
-                  ]}
-                >
+                <Text style={fontStyle('headline', 'semibold')}>{tier.name}</Text>
+                <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
                   {tier.detail}
                 </Text>
               </View>
               <View style={styles.optionPrice}>
-                <Text style={[fontStyle('price', 'semibold'), { fontSize: 17, lineHeight: 22 }]}>
+                <Text style={fontStyle('headline', 'semibold')}>
                   {fareLabel(tierPrice(state, tier.id))}
                 </Text>
                 {tier.badge ? (
@@ -997,8 +985,6 @@ const styles = StyleSheet.create({
   },
   chooseKicker: {
     ...fontStyle('body', 'medium', v2Color.ink),
-    fontSize: 15,
-    lineHeight: 20,
     marginTop: 14,
     marginBottom: 10,
     textAlign: 'left',
@@ -1036,7 +1022,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  badgeText: { ...fontStyle('caption', 'semibold', v2Color.onInk), fontSize: 11, lineHeight: 14 },
+  badgeText: { ...fontStyle('caption', 'semibold', v2Color.onInk) },
   addressRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1055,7 +1041,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addressPinText: { ...fontStyle('caption', 'bold', v2Color.onInk), fontSize: 11, lineHeight: 14 },
+  addressPinText: { ...fontStyle('caption', 'bold', v2Color.onInk) },
   // Pill number field (coss pattern): one pill, minus/plus in end zones,
   // fare centered. Same ₦50 steps and testIDs as before.
   stepper: {

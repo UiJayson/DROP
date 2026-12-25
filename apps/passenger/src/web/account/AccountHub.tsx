@@ -14,13 +14,16 @@ import {
 import type { V2Api } from '../../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { fareLabel } from '../../v2/flow';
-import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from '../../v2/tokens';
+import { v2Color, v2Radius, v2Size, v2Space } from '../../v2/tokens';
 import { ACCOUNT_DEMO, demoFaqs, demoPromoCodes } from '../mock/account';
-import { loadAccount, saveAccount, type AccountData, type SavedPlace } from './store';
+import { AccountCenter, AppSettings } from './AccountCenter';
+import { readAccount, writeAccount } from './accountService';
+import { type AccountData, type SavedPlace } from './store';
 import { cardError, contactError, maskLast4, profileError, promoError } from './validate';
 
 type Screen =
   | 'home'
+  | 'center'
   | 'verify'
   | 'profile'
   | 'payment'
@@ -46,7 +49,7 @@ type Screen =
 type IconName = ComponentProps<typeof Feather>['name'];
 
 export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
-  const [data, setData] = useState<AccountData>(() => loadAccount());
+  const [data, setData] = useState<AccountData>(() => readAccount());
   const [stack, setStack] = useState<Screen[]>(() => {
     try {
       if (sessionStorage.getItem('drop.account.open') === 'support') {
@@ -62,7 +65,7 @@ export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
 
   function commit(next: AccountData) {
     setData(next);
-    saveAccount(next);
+    writeAccount(next);
   }
   function open(next: Screen) {
     setStack((current) => [...current, next]);
@@ -73,7 +76,21 @@ export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
 
   const body =
     screen === 'home' ? (
-      <Home data={data} onOpen={open} onPhoto={(photo) => commit({ ...data, photo })} />
+      <Home data={data} onOpen={open} onCenter={() => open('center')} />
+    ) : screen === 'center' ? (
+      <AccountCenter
+        data={data}
+        onCommit={commit}
+        onClose={back}
+        onDelete={() => {
+          try {
+            localStorage.removeItem('drop.account.v1');
+          } catch {
+            // Ignore storage failures.
+          }
+          dispatch({ type: 'hydrate', patch: { route: 'home', stack: [] } });
+        }}
+      />
     ) : (
       <Sub
         screen={screen}
@@ -99,17 +116,29 @@ export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
 function Home({
   data,
   onOpen,
-  onPhoto,
+  onCenter,
 }: {
   data: AccountData;
   onOpen: (screen: Screen) => void;
-  onPhoto: (photo: string) => void;
+  onCenter: () => void;
 }) {
   return (
     <ScrollView contentContainerStyle={styles.scroll} testID="v2-account-home">
-      <Text style={fontStyle('display', 'bold')}>Account</Text>
+      <Text style={fontStyle('title', 'semibold')}>Account</Text>
       <View style={styles.identity}>
-        <Avatar data={data} onPhoto={onPhoto} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open DROP Account"
+          testID="v2-avatar"
+          onPress={onCenter}
+          style={styles.avatar}
+        >
+          {data.photo ? (
+            <Image source={{ uri: data.photo }} style={styles.photo} />
+          ) : (
+            <Text style={fontStyle('title', 'semibold')}>{data.name.slice(0, 1)}</Text>
+          )}
+        </Pressable>
         <View style={styles.grow}>
           <Text style={fontStyle('title', 'semibold')}>{data.name}</Text>
           <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
@@ -138,12 +167,7 @@ function Home({
         </View>
       </Pressable>
       <Group>
-        <Row
-          icon="user"
-          label="Profile"
-          testID="v2-edit-profile"
-          onPress={() => onOpen('profile')}
-        />
+        <Row icon="user" label="Profile" testID="v2-edit-profile" onPress={onCenter} />
         <Row
           icon="credit-card"
           label="Payment"
@@ -259,7 +283,21 @@ function Sub({
         {screen === 'rideHelp' ? <RideHelp onOpen={onOpen} /> : null}
         {screen === 'safety' ? <Safety data={data} onCommit={onCommit} /> : null}
         {screen === 'places' ? <Places data={data} places={places} onCommit={onCommit} /> : null}
-        {screen === 'settings' ? <Settings onOpen={onOpen} onSignOut={onSignOut} /> : null}
+        {screen === 'settings' ? (
+          <AppSettings
+            data={data}
+            onCommit={onCommit}
+            onOpen={onOpen}
+            onDelete={() => {
+              try {
+                localStorage.removeItem('drop.account.v1');
+              } catch {
+                // Ignore storage failures.
+              }
+              onSignOut();
+            }}
+          />
+        ) : null}
         {screen === 'notifications' ? <Notifications data={data} onCommit={onCommit} /> : null}
         {screen === 'privacy' ? (
           <Copy text="Trip history and profile edits stay on this device. DROP does not upload them from this preview." />
@@ -824,66 +862,6 @@ function Places({
   );
 }
 
-function Settings({
-  onOpen,
-  onSignOut,
-}: {
-  onOpen: (screen: Screen) => void;
-  onSignOut: () => void;
-}) {
-  return (
-    <View style={styles.stack}>
-      <Group>
-        <Row
-          icon="bell"
-          label="Notifications"
-          testID="v2-open-notifications"
-          onPress={() => onOpen('notifications')}
-        />
-        <Row
-          icon="lock"
-          label="Privacy"
-          testID="v2-open-privacy"
-          onPress={() => onOpen('privacy')}
-        />
-        <Row
-          icon="globe"
-          label="Language"
-          testID="v2-open-language"
-          onPress={() => onOpen('language')}
-        />
-        <Row
-          icon="sun"
-          label="Appearance"
-          testID="v2-open-appearance"
-          onPress={() => onOpen('appearance')}
-        />
-        <Row
-          icon="smartphone"
-          label="Permissions"
-          testID="v2-open-permissions"
-          onPress={() => onOpen('permissions')}
-        />
-        <Row
-          icon="user"
-          label="Account management"
-          testID="v2-open-manage"
-          onPress={() => onOpen('manage')}
-          last
-        />
-      </Group>
-      <Pressable
-        accessibilityRole="button"
-        testID="v2-sign-out"
-        onPress={onSignOut}
-        style={styles.line}
-      >
-        <Text style={fontStyle('body', 'semibold', v2Color.danger)}>Sign out of this preview</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 function Notifications({
   data,
   onCommit,
@@ -1303,7 +1281,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: v2Color.bg },
   body: { flex: 1, minHeight: 0 },
   grow: { flex: 1 },
-  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 24, gap: 14 },
+  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 96, gap: 14 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 56,
@@ -1338,10 +1316,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: v2Color.line,
     overflow: 'hidden',
-    ...v2Shadow.card,
   },
   row: {
-    minHeight: 52,
+    minHeight: 56,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',

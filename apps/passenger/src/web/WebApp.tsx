@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   },
   nav: {
     backgroundColor: v2Color.bg,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: v2Color.line,
     zIndex: 20,
   },

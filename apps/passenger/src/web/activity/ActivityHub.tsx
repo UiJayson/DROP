@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { V2Api } from '../../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { dayChoices, fareLabel, formatClock, clockMinutes } from '../../v2/flow';
-import { v2Color, v2Radius, v2Shadow, v2Space } from '../../v2/tokens';
+import { v2Color, v2Radius, v2Space } from '../../v2/tokens';
 import { ACTIVITY_DEMO, demoCancelledTrip, destinationOf, pickupOf } from '../mock/activity';
 import { loadRatings, ratingError, saveRating } from './ratings';
 
@@ -78,7 +78,7 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
           />
         ) : (
           <ScrollView contentContainerStyle={styles.scroll} testID="v2-activity-home">
-            <Text style={fontStyle('display', 'bold')}>Activity</Text>
+            <Text style={fontStyle('title', 'semibold')}>Activity</Text>
             <Text style={styles.demo}>{ACTIVITY_DEMO}</Text>
             {phase === 'loading' ? (
               <Text style={styles.lead} testID="v2-activity-loading">
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: v2Color.bg },
   body: { flex: 1, minHeight: 0 },
   grow: { flex: 1 },
-  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 24, gap: 12 },
+  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 96, gap: 12 },
   demo: { ...fontStyle('caption', 'regular', v2Color.textSecondary) },
   lead: { ...fontStyle('body', 'regular', v2Color.textSecondary) },
   section: {
@@ -322,7 +322,6 @@ const styles = StyleSheet.create({
     borderColor: v2Color.line,
     overflow: 'hidden',
     backgroundColor: v2Color.bg,
-    ...v2Shadow.card,
   },
   row: { paddingHorizontal: 12, paddingVertical: 8 },
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: v2Color.line },
