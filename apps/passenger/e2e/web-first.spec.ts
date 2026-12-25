@@ -366,3 +366,25 @@ test('account rows open, go back, and validate a form', async ({ page }) => {
   await expect(page.getByTestId('v2-promo-error')).toContainText('promo');
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('activity opens a trip, goes back, and rebooks', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByTestId('v2-tab-trips').click();
+  await expect(page.getByTestId('v2-screen-trips')).toBeVisible();
+  await expect(page.getByTestId('v2-activity-home')).toBeVisible();
+  await expect(page.getByTestId('v2-tab-trips')).toBeVisible();
+  await page.getByTestId('v2-trip-t1').click();
+  await expect(page.getByTestId('v2-trip-detail')).toBeVisible();
+  await page.getByTestId('v2-back').click();
+  await expect(page.getByTestId('v2-activity-home')).toBeVisible();
+  await page.getByTestId('v2-rebook-t1').click();
+  await expect(page.getByTestId('v2-screen-search')).toBeVisible();
+  await expect(page.getByTestId('v2-search-input')).toHaveValue('Computer Village');
+  expect(errors, errors.join('\n')).toEqual([]);
+});

@@ -8,10 +8,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from '../v2/api';
-import { PrimaryButton, TabBar, fontStyle } from '../v2/chrome';
-import { fareLabel } from '../v2/flow';
+import { PrimaryButton, fontStyle } from '../v2/chrome';
 import { v2Color, v2Radius, v2Size, v2Space } from '../v2/tokens';
 import { AccountHub } from './account/AccountHub';
+import { ActivityHub } from './activity/ActivityHub';
 import { mockNotifications } from './mock/data';
 
 export function WebAccountScreen(api: V2Api) {
@@ -204,24 +204,8 @@ export function WebReportScreen({ dispatch, bottom }: V2Api) {
   );
 }
 
-export function WebTripsScreen({ state, dispatch, bottom }: V2Api) {
-  return (
-    <View pointerEvents="auto" style={styles.page} testID="v2-screen-trips">
-      <Text style={fontStyle('title', 'semibold')}>Trips</Text>
-      <Text style={styles.lead}>Sample rides. Not a receipt and not your history.</Text>
-      {state.past.map((trip) => (
-        <View key={trip.id} style={styles.tripRow} testID={`v2-trip-${trip.id}`}>
-          <View style={styles.grow}>
-            <Text style={fontStyle('body', 'semibold')}>{trip.route}</Text>
-            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>{trip.when}</Text>
-          </View>
-          <Text style={fontStyle('body', 'semibold')}>{fareLabel(trip.fareKobo)}</Text>
-        </View>
-      ))}
-      <View style={styles.grow} />
-      <TabBar tab="trips" bottom={bottom} onTab={(tab) => dispatch({ type: 'tab', tab })} />
-    </View>
-  );
+export function WebTripsScreen(api: V2Api) {
+  return <ActivityHub {...api} />;
 }
 
 const styles = StyleSheet.create({
