@@ -9,70 +9,13 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import type { V2Api } from '../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../v2/chrome';
-import { DEMO_NOTE, fareLabel } from '../v2/flow';
+import { fareLabel } from '../v2/flow';
 import { v2Color, v2Radius, v2Size, v2Space } from '../v2/tokens';
+import { AccountHub } from './account/AccountHub';
 import { mockNotifications } from './mock/data';
 
-export function WebAccountScreen({ state, dispatch, bottom }: V2Api) {
-  return (
-    <View pointerEvents="auto" style={styles.page} testID="v2-screen-account">
-      <View style={styles.profile}>
-        <View style={styles.avatar}>
-          <Text style={fontStyle('title', 'semibold')}>{passengerProfile.name.slice(0, 1)}</Text>
-        </View>
-        <View>
-          <Text style={fontStyle('title', 'semibold')}>{passengerProfile.name}</Text>
-          <Text style={fontStyle('body', 'regular', v2Color.textSecondary)}>
-            {passengerProfile.phoneMasked}
-          </Text>
-        </View>
-      </View>
-      <Text style={styles.demo}>{DEMO_NOTE}</Text>
-      <AccountLink
-        label="Trip history"
-        testID="v2-open-trips"
-        onPress={() => dispatch({ type: 'tab', tab: 'trips' })}
-      />
-      <AccountLink
-        label="Edit profile"
-        testID="v2-edit-profile"
-        onPress={() => dispatch({ type: 'openEditProfile' })}
-      />
-      <AccountLink
-        label="Safety"
-        testID="v2-open-safety"
-        onPress={() => dispatch({ type: 'openSafety' })}
-      />
-      <AccountLink
-        label="Notifications"
-        testID="v2-open-notifications"
-        onPress={() => dispatch({ type: 'openNotifications' })}
-      />
-      <AccountLink
-        label="Reset demo"
-        testID="v2-sign-out"
-        onPress={() => dispatch({ type: 'hydrate', patch: { route: 'home', stack: [] } })}
-      />
-      <View style={styles.grow} />
-      <TabBar tab="account" bottom={bottom} onTab={(tab) => dispatch({ type: 'tab', tab })} />
-    </View>
-  );
-}
-
-function AccountLink({
-  label,
-  testID,
-  onPress,
-}: {
-  label: string;
-  testID: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.link}>
-      <Text style={fontStyle('body', 'medium')}>{label}</Text>
-    </Pressable>
-  );
+export function WebAccountScreen(api: V2Api) {
+  return <AccountHub {...api} />;
 }
 
 export function WebSafetyScreen({ dispatch, bottom }: V2Api) {
