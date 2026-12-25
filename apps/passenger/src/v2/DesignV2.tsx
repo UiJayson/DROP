@@ -123,13 +123,6 @@ function V2Shell({ demo }: { demo: boolean }) {
   return (
     <View style={styles.canvas}>
       <View style={[styles.phone, { width: frame, height }]} testID="v2-root">
-        {demo ? (
-          <View style={styles.demoBanner} testID="v2-demo-banner">
-            <Text style={styles.demoBannerText}>
-              DEMO · sample riders, trips, and OTP. Not live.
-            </Text>
-          </View>
-        ) : null}
         {mapped ? (
           <MapStage
             mode={state.route === 'pickup' ? 'pickup' : showRoute ? 'trip' : 'browse'}
@@ -342,21 +335,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: v2Color.ink,
     marginTop: 2,
-  },
-  demoBanner: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 40,
-    backgroundColor: v2Color.ink,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  demoBannerText: {
-    color: v2Color.onInk,
-    textAlign: 'center',
-    fontSize: 12,
-    fontFamily: v2Font.semibold,
   },
 });

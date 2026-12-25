@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { PrimaryButton, fontStyle } from '../v2/chrome';
 import { v2Color, v2Layout, v2Radius } from '../v2/tokens';
 import { initialRiderDemo, riderDemoReducer } from './mock/rider';
+import { goWebSurface } from './surface';
 import { WebCard, WebPill } from './ui';
 
 type RiderTab = 'drive' | 'earnings' | 'documents';
@@ -19,6 +20,14 @@ export function RiderWeb() {
   return (
     <View style={styles.root} testID="web-rider">
       <ScrollView contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+        <Pressable
+          accessibilityRole="button"
+          testID="web-surface-passenger"
+          onPress={() => goWebSurface('passenger')}
+          style={styles.back}
+        >
+          <Text style={fontStyle('label', 'semibold')}>Passenger</Text>
+        </Pressable>
         <Text style={styles.kicker}>Rider demo</Text>
         <Text style={fontStyle('display', 'semibold')}>Drive when you are ready</Text>
         <Text style={styles.lead}>
@@ -272,6 +281,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   pageWide: { paddingHorizontal: 32 },
+  back: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   kicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
     letterSpacing: 0,

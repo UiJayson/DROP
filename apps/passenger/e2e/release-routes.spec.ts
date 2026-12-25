@@ -14,7 +14,7 @@ test('a GitHub Pages build without keys opens the labelled demo, not a live acco
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByTestId('web-demo-banner')).toBeVisible();
+  await expect(page.getByTestId('web-demo-banner')).toHaveCount(0);
   await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   await expect(page.getByText('Live DROP needs Supabase keys')).toHaveCount(0);
 });

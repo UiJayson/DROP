@@ -13,6 +13,7 @@ import {
 import { fontStyle } from '../v2/chrome';
 import { v2Color, v2Layout, v2Radius, v2Size } from '../v2/tokens';
 import { adminDemoReducer, adminOverview, initialAdminDemo, type AdminSection } from './mock/admin';
+import { goWebSurface } from './surface';
 import { WebCard, WebPill } from './ui';
 
 const SECTIONS: { id: AdminSection; label: string }[] = [
@@ -35,6 +36,14 @@ export function AdminWeb() {
   return (
     <View style={styles.root} testID="web-admin">
       <ScrollView contentContainerStyle={[styles.page, wide && styles.pageWide]}>
+        <Pressable
+          accessibilityRole="button"
+          testID="web-surface-passenger"
+          onPress={() => goWebSurface('passenger')}
+          style={styles.back}
+        >
+          <Text style={fontStyle('label', 'semibold')}>Passenger</Text>
+        </Pressable>
         <Text style={styles.kicker}>Ops demo</Text>
         <Text style={fontStyle('display', 'semibold')}>Operations, sample only</Text>
         <Text style={styles.lead}>
@@ -263,6 +272,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   pageWide: { paddingHorizontal: 32 },
+  back: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   kicker: {
     ...fontStyle('caption', 'semibold', v2Color.textSecondary),
     letterSpacing: 0,

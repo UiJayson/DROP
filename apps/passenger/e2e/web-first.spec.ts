@@ -13,10 +13,17 @@ async function noOverflow(page: Page) {
   expect(extra).toBeLessThanOrEqual(1);
 }
 
-async function openSurface(page: Page, surface: 'passenger' | 'rider' | 'admin', width: number) {
-  if (width < 900) {
-    await page.getByTestId('web-menu').click();
+async function openSurface(page: Page, surface: 'passenger' | 'rider' | 'admin') {
+  const back = page.getByTestId('web-surface-passenger');
+  if (await back.count()) {
+    await back.click();
+    await expect(page.getByTestId('v2-screen-home')).toBeVisible();
   }
+  if (surface === 'passenger') {
+    return;
+  }
+  await page.getByTestId('v2-tab-account').click();
+  await expect(page.getByTestId('v2-account-home')).toBeVisible();
   await page.getByTestId(`web-surface-${surface}`).click();
 }
 
@@ -24,7 +31,9 @@ for (const viewport of viewports) {
   test(`web-first passenger opens at home ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/');
-    await expect(page.getByTestId('web-demo-banner')).toBeVisible();
+    await expect(page.getByTestId('web-demo-banner')).toHaveCount(0);
+    await expect(page.getByTestId('web-wordmark')).toHaveCount(0);
+    await expect(page.getByTestId('web-menu')).toHaveCount(0);
     await expect(page.getByTestId('web-passenger')).toBeVisible();
     await expect(page.getByTestId('v2-screen-home')).toBeVisible();
     await expect(page.getByTestId('v2-screen-welcome')).toHaveCount(0);
@@ -40,7 +49,7 @@ for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/');
     await expect(page.getByTestId('web-root')).toBeVisible();
-    await openSurface(page, 'rider', viewport.width);
+    await openSurface(page, 'rider');
     await expect(page.getByTestId('web-rider')).toBeVisible();
     await expect(page.getByTestId('rider-online')).toBeVisible();
     await page.getByTestId('rider-online').click();
@@ -68,7 +77,7 @@ for (const viewport of viewports) {
       fullPage: false,
     });
 
-    await openSurface(page, 'admin', viewport.width);
+    await openSurface(page, 'admin');
     await expect(page.getByTestId('web-admin')).toBeVisible();
     await expect(page.getByTestId('admin-overview')).toBeVisible();
     await page.getByTestId('admin-nav-trips').click();

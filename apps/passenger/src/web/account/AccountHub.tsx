@@ -16,6 +16,7 @@ import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { fareLabel } from '../../v2/flow';
 import { v2Color, v2Radius, v2Size, v2Space } from '../../v2/tokens';
 import { ACCOUNT_DEMO, demoFaqs, demoPromoCodes } from '../mock/account';
+import { goWebSurface } from '../surface';
 import { AccountCenter, AppSettings } from './AccountCenter';
 import { readAccount, writeAccount } from './accountService';
 import { type AccountData, type SavedPlace } from './store';
@@ -228,6 +229,23 @@ function Home({
           sub="Work-related ride management"
           testID="v2-open-work"
           onPress={() => onOpen('work')}
+          last
+        />
+      </Group>
+      <Group>
+        <Row
+          icon="navigation"
+          label="Rider demo"
+          sub="Sample requests, cash, and earnings"
+          testID="web-surface-rider"
+          onPress={() => goWebSurface('rider')}
+        />
+        <Row
+          icon="monitor"
+          label="Ops demo"
+          sub="Sample trips, riders, and zones"
+          testID="web-surface-admin"
+          onPress={() => goWebSurface('admin')}
           last
         />
       </Group>
