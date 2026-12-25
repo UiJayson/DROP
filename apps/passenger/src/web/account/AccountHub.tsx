@@ -47,7 +47,17 @@ type IconName = ComponentProps<typeof Feather>['name'];
 
 export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
   const [data, setData] = useState<AccountData>(() => loadAccount());
-  const [stack, setStack] = useState<Screen[]>(['home']);
+  const [stack, setStack] = useState<Screen[]>(() => {
+    try {
+      if (sessionStorage.getItem('drop.account.open') === 'support') {
+        sessionStorage.removeItem('drop.account.open');
+        return ['home', 'support'];
+      }
+    } catch {
+      // Ignore storage failures and stay on Account home.
+    }
+    return ['home'];
+  });
   const screen = stack[stack.length - 1] ?? 'home';
 
   function commit(next: AccountData) {
