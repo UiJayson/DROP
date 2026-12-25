@@ -36,7 +36,7 @@ export const v2Color = {
   textTertiary: '#ADB5BD',
   fill: '#F1F3F5',
   fillStrong: '#E9ECEF',
-  line: '#DEE2E6',
+  line: '#E9ECEF',
   lineStrong: '#ADB5BD',
   accent: v2Accent.accent,
   accentSoft: v2Accent.accentTint,
@@ -88,12 +88,12 @@ export const v2Size = {
  * tight at display sizes, matching bolt.eu’s -0.011em body tracking.
  */
 export const v2Type = {
-  display: { fontSize: 40, lineHeight: 42, letterSpacing: -1.2 },
-  title: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
-  headline: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 24, letterSpacing: -0.1 },
+  display: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  headline: { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+  body: { fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
+  caption: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   price: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
   button: { fontSize: 15, lineHeight: 20, letterSpacing: 0 },
 } as const;

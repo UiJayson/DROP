@@ -128,7 +128,7 @@ function Home({
             <Feather name="user" size={36} color={v2Color.textSecondary} />
           )}
         </View>
-        <Text style={fontStyle('title', 'bold')}>{data.name}</Text>
+        <Text style={fontStyle('headline', 'semibold')}>{data.name}</Text>
         <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>{data.email}</Text>
       </View>
       <View style={styles.grid}>
@@ -179,7 +179,7 @@ function Home({
 function Personal({ data, onOpen }: { data: AccountData; onOpen: (kind: string) => void }) {
   return (
     <View testID="v2-center-personal">
-      <Text style={fontStyle('title', 'bold')}>Personal info</Text>
+      <Text style={fontStyle('title', 'semibold')}>Personal info</Text>
       <Pressable
         accessibilityRole="button"
         testID="v2-center-avatar"
@@ -246,7 +246,7 @@ function Security({
 }) {
   return (
     <View testID="v2-center-security">
-      <Text style={fontStyle('title', 'bold')}>Security</Text>
+      <Text style={fontStyle('title', 'semibold')}>Security</Text>
       <Text style={styles.group}>Logging in to DROP</Text>
       <InfoRow
         label="Passkeys"
@@ -368,7 +368,7 @@ function Privacy({
 }) {
   return (
     <View testID="v2-center-privacy">
-      <Text style={fontStyle('title', 'bold')}>Privacy & Data</Text>
+      <Text style={fontStyle('title', 'semibold')}>Privacy & Data</Text>
       <Text style={styles.group}>Privacy</Text>
       <InfoRow
         label="Privacy Center"
@@ -442,7 +442,7 @@ function Checkup({
   ];
   return (
     <View style={styles.stack} testID="v2-screen-checkup">
-      <Text style={fontStyle('title', 'bold')}>Account checkup</Text>
+      <Text style={fontStyle('title', 'semibold')}>Account checkup</Text>
       <Text style={styles.lead}>
         You have recommended account actions to improve your DROP experience and enhance your
         account security.
@@ -1070,7 +1070,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabOn: { backgroundColor: v2Color.fill, borderBottomColor: v2Color.ink },
-  scroll: { paddingHorizontal: v2Space.lg, paddingBottom: 28, gap: 8 },
+  scroll: { paddingHorizontal: v2Space.lg, paddingBottom: 96, gap: 8 },
   stack: { gap: 12 },
   hero: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   avatar: {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { GlassSurface } from '../components/glassyui/glass-surface';
 import { fontStyle } from '../v2/chrome';
 import { v2FontFaces } from '../v2/fonts';
 import { v2Color, v2Font, v2Layout, v2Radius } from '../v2/tokens';
@@ -64,7 +65,7 @@ function WebShell() {
       <View style={styles.banner} testID="web-demo-banner">
         <Text style={styles.bannerText}>{DEMO_BANNER}</Text>
       </View>
-      <View style={styles.nav}>
+      <GlassSurface preset="subtle" elevation="none" style={styles.nav}>
         <View style={styles.navInner}>
           <Pressable
             accessibilityRole="button"
@@ -133,7 +134,7 @@ function WebShell() {
             ))}
           </View>
         ) : null}
-      </View>
+      </GlassSurface>
       <View style={styles.body}>
         {surface === 'passenger' ? <PassengerWeb /> : null}
         {surface === 'rider' ? <RiderWeb /> : null}
@@ -158,10 +159,9 @@ const styles = StyleSheet.create({
     fontFamily: v2Font.semibold,
   },
   nav: {
-    backgroundColor: v2Color.bg,
-    borderBottomWidth: 1,
-    borderBottomColor: v2Color.line,
+    backgroundColor: 'transparent',
     zIndex: 20,
+    overflow: 'hidden',
   },
   navInner: {
     minHeight: 64,

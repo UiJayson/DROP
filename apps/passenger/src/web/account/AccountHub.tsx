@@ -14,7 +14,7 @@ import {
 import type { V2Api } from '../../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { fareLabel } from '../../v2/flow';
-import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from '../../v2/tokens';
+import { v2Color, v2Radius, v2Size, v2Space } from '../../v2/tokens';
 import { ACCOUNT_DEMO, demoFaqs, demoPromoCodes } from '../mock/account';
 import { AccountCenter, AppSettings } from './AccountCenter';
 import { readAccount, writeAccount } from './accountService';
@@ -124,7 +124,7 @@ function Home({
 }) {
   return (
     <ScrollView contentContainerStyle={styles.scroll} testID="v2-account-home">
-      <Text style={fontStyle('display', 'bold')}>Account</Text>
+      <Text style={fontStyle('title', 'semibold')}>Account</Text>
       <View style={styles.identity}>
         <Pressable
           accessibilityRole="button"
@@ -1281,7 +1281,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: v2Color.bg },
   body: { flex: 1, minHeight: 0 },
   grow: { flex: 1 },
-  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 24, gap: 14 },
+  scroll: { paddingHorizontal: v2Space.lg, paddingTop: 8, paddingBottom: 96, gap: 14 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 56,
@@ -1316,10 +1316,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: v2Color.line,
     overflow: 'hidden',
-    ...v2Shadow.card,
   },
   row: {
-    minHeight: 52,
+    minHeight: 56,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',

@@ -1,10 +1,10 @@
+import { Feather } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { GlassSurface } from '../components/glassyui/glass-surface';
 import type { V2Api } from './api';
 import { SearchIcon, fontStyle } from './chrome';
-import { v2Color, v2Radius, v2Shadow } from './tokens';
+import { v2Color, v2Radius } from './tokens';
 
 const rideArt = require('../../assets/home/keke.webp');
 const scheduleArt = require('../../assets/home/clock.webp');
@@ -62,7 +62,7 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           </Pressable>
         ))}
       </View>
-      <View style={styles.where}>
+      <GlassSurface preset="subtle" elevation="raised" style={styles.where}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Where to?"
@@ -81,68 +81,31 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           style={({ pressed }) => [styles.laterHit, pressed && styles.pressed]}
         >
           <GlassSurface preset="subtle" elevation="none" style={styles.later}>
-            <LaterIcon />
-            <Text style={fontStyle('caption', 'semibold')}>Later</Text>
+            <Feather name="calendar" size={16} color={v2Color.ink} />
+            <Text style={fontStyle('label', 'semibold')}>Later</Text>
           </GlassSurface>
         </Pressable>
-      </View>
+      </GlassSurface>
     </View>
   );
 }
 
-function LaterIcon() {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 16 16">
-      <Rect
-        x={2}
-        y={3.2}
-        width={9.2}
-        height={8.4}
-        rx={1.6}
-        stroke={v2Color.ink}
-        strokeWidth={1.3}
-        fill="none"
-      />
-      <Path d="M2 6.1 H11.2" stroke={v2Color.ink} strokeWidth={1.3} />
-      <Path
-        d="M5 2.2 V4.2 M8.2 2.2 V4.2"
-        stroke={v2Color.ink}
-        strokeWidth={1.3}
-        strokeLinecap="round"
-      />
-      <Circle
-        cx={11.4}
-        cy={11.2}
-        r={3.1}
-        stroke={v2Color.ink}
-        strokeWidth={1.3}
-        fill={v2Color.bg}
-      />
-      <Path
-        d="M11.4 9.7 V11.2 L12.5 11.9"
-        stroke={v2Color.ink}
-        strokeWidth={1.2}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
 const styles = StyleSheet.create({
-  board: { gap: 10, marginTop: 2 },
+  board: { gap: 12, marginTop: 4 },
   row: { flexDirection: 'row', gap: 8 },
   card: {
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
-    backgroundColor: v2Color.fill,
+    backgroundColor: v2Color.bg,
     borderRadius: v2Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.fillStrong,
     paddingTop: 8,
-    paddingBottom: 8,
+    paddingBottom: 10,
     paddingHorizontal: 4,
-    ...v2Shadow.card,
   },
-  art: { width: '100%', height: 56, marginBottom: 4 },
+  art: { width: '100%', height: 76, marginBottom: 6 },
   title: { ...fontStyle('label', 'semibold'), textAlign: 'center' },
   detail: {
     ...fontStyle('caption', 'regular', v2Color.textSecondary),
@@ -150,14 +113,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   where: {
-    minHeight: 52,
+    minHeight: 56,
     borderRadius: v2Radius.pill,
-    backgroundColor: v2Color.fill,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 14,
+    paddingLeft: 16,
     paddingRight: 6,
     gap: 8,
+    overflow: 'hidden',
   },
   whereMain: {
     flex: 1,

@@ -284,6 +284,7 @@ export function Sheet({
       }}
       style={[styles.sheet, snapped !== null && { height: heightAnim }]}
     >
+      <GlassSurface preset="overlay" elevation="none" style={styles.sheetGlass} />
       <View style={styles.handleZone} {...(pan?.panHandlers ?? {})}>
         <View style={styles.handle} />
       </View>
@@ -334,6 +335,7 @@ export function TabBar({
               onPress={() => onTab(item.id)}
               style={styles.tab}
             >
+              {on ? <View style={styles.tabOn} /> : null}
               {item.icon === 'home' ? <HomeIcon on={on} /> : null}
               {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
               {item.icon === 'person' ? <PersonIcon on={on} /> : null}
@@ -399,14 +401,14 @@ export function ModalSheet({
   return (
     <View style={styles.modalWrap} testID="v2-modal">
       <Pressable style={styles.modalDim} onPress={onClose} accessibilityLabel="Close sheet" />
-      <View style={styles.modalCard}>
+      <GlassSurface preset="overlay" elevation="raised" style={styles.modalCard}>
         <View style={styles.handle} />
         <Text style={fontStyle('title', 'semibold')}>{title}</Text>
         <Text style={[fontStyle('body', 'regular', v2Color.textSecondary), styles.modalBody]}>
           {body}
         </Text>
         <PrimaryButton label={action ?? 'Close'} onPress={onClose} testID="v2-sheet-close" />
-      </View>
+      </GlassSurface>
     </View>
   );
 }
@@ -701,8 +703,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sheetGlass: {
+    ...StyleSheet.absoluteFill,
+    borderTopLeftRadius: v2Radius.xl,
+    borderTopRightRadius: v2Radius.xl,
+  },
   sheet: {
-    backgroundColor: v2Color.bg,
+    backgroundColor: 'transparent',
     borderTopLeftRadius: v2Radius.xl,
     borderTopRightRadius: v2Radius.xl,
     maxHeight: '78%',
@@ -769,6 +776,17 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: 4,
   },
+  tabOn: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 4,
+    right: 4,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
   tabLabel: { ...fontStyle('caption', 'medium', v2Color.textSecondary) },
   tabLabelGlass: { color: '#3D444B' },
   tabLabelOn: { color: v2Color.ink },
@@ -805,7 +823,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(17,17,17,0.28)',
   },
   modalCard: {
-    backgroundColor: v2Color.bg,
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
     borderTopLeftRadius: v2Radius.xl,
     borderTopRightRadius: v2Radius.xl,
     paddingHorizontal: v2Space.lg,

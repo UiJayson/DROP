@@ -1,12 +1,13 @@
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
-import { Children, forwardRef } from 'react';
+import { Children, forwardRef, useEffect, useRef } from 'react';
 import { Platform, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import { HostView, type HostViewRef } from './host-view';
 import { useGlassBackdrop } from './glass-backdrop';
 import { useGlassTheme } from './glass-provider';
 import { resolveGlassMaterial } from './lib/material';
 import { GLASS_RADIUS } from './lib/tokens';
+import { ensureLiquidGlassStyles } from './liquid-glass.web';
 
 export type SurfacePreset = 'subtle' | 'standard' | 'prominent' | 'control' | 'overlay';
 
@@ -54,6 +55,29 @@ export const GlassSurface = forwardRef<HostViewRef, GlassSurfaceProps>(
     const radius = StyleSheet.flatten(style)?.borderRadius ?? GLASS_RADIUS.md;
     const corners = { borderRadius: radius, borderCurve: 'continuous' } as const;
     const blurTarget = backdrop?.target ?? undefined;
+    const hostRef = useRef<HostViewRef | null>(null);
+    const webGlass = Platform.OS === 'web' && material !== 'solid';
+
+    useEffect(() => {
+      if (!webGlass) return;
+      ensureLiquidGlassStyles();
+      const node = hostRef.current as unknown as HTMLElement | null;
+      if (!node) return;
+      node.classList.add('drop-liquid-glass');
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onMove = (event: PointerEvent) => {
+        if (!fine.matches || motion.matches) return;
+        const rect = node.getBoundingClientRect();
+        node.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+        node.style.setProperty('--my', `${event.clientY - rect.top}px`);
+      };
+      node.addEventListener('pointermove', onMove);
+      return () => {
+        node.classList.remove('drop-liquid-glass');
+        node.removeEventListener('pointermove', onMove);
+      };
+    }, [webGlass]);
 
     if (
       Platform.OS === 'android' &&
@@ -69,7 +93,11 @@ export const GlassSurface = forwardRef<HostViewRef, GlassSurfaceProps>(
 
     return (
       <HostView
-        ref={ref}
+        ref={(node) => {
+          hostRef.current = node;
+          if (typeof ref === 'function') ref(node);
+          else if (ref) ref.current = node;
+        }}
         style={[
           corners,
           elevation !== 'none' && {
@@ -79,7 +107,7 @@ export const GlassSurface = forwardRef<HostViewRef, GlassSurfaceProps>(
         ]}
         {...rest}
       >
-        {material === 'liquid' ? (
+        {webGlass ? null : material === 'liquid' ? (
           <GlassView
             style={[StyleSheet.absoluteFill, corners, styles.layer]}
             colorScheme={preferences.theme}
@@ -89,7 +117,7 @@ export const GlassSurface = forwardRef<HostViewRef, GlassSurfaceProps>(
             }
           />
         ) : null}
-        {material === 'blur' ? (
+        {webGlass ? null : material === 'blur' ? (
           <View style={[StyleSheet.absoluteFill, corners, styles.layer, styles.clip]}>
             <BlurView
               style={StyleSheet.absoluteFill}
