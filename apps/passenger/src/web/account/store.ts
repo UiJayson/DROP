@@ -28,6 +28,24 @@ export type AccountData = {
   workName: string;
   workEmail: string;
   workPay: boolean;
+  gender: string;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  passkey: boolean;
+  twoFactor: boolean;
+  authenticator: boolean;
+  recoveryPhone: string;
+  appleLinked: boolean;
+  googleLinked: boolean;
+  sessions: { id: string; name: string; place: string; current: boolean }[];
+  analytics: boolean;
+  shareLocation: boolean;
+  inAppCalls: boolean;
+  distance: 'km' | 'mi';
+  emailContact: boolean;
+  smsContact: boolean;
+  pushContact: boolean;
+  thirdPartyPreview: boolean;
 };
 
 const KEY = 'drop.account.v1';
@@ -36,7 +54,7 @@ export function defaultAccount(): AccountData {
   return {
     name: passengerProfile.name,
     phone: '0803 000 2194',
-    email: '',
+    email: 'ada@example.com',
     photo: null,
     verified: 'none',
     methods: [{ id: 'cash', label: 'Cash', kind: 'cash' }],
@@ -56,6 +74,33 @@ export function defaultAccount(): AccountData {
     workName: '',
     workEmail: '',
     workPay: false,
+    gender: 'Prefer not to say',
+    phoneVerified: true,
+    emailVerified: true,
+    passkey: false,
+    twoFactor: false,
+    authenticator: false,
+    recoveryPhone: '',
+    appleLinked: false,
+    googleLinked: true,
+    sessions: [
+      { id: 'current', name: 'This browser', place: 'Lagos, Nigeria', current: true },
+      { id: 'phone', name: 'Sample phone', place: 'Lagos, Nigeria', current: false },
+      {
+        id: 'unknown',
+        name: 'Unknown device',
+        place: 'Approximate location unavailable',
+        current: false,
+      },
+    ],
+    analytics: false,
+    shareLocation: true,
+    inAppCalls: false,
+    distance: 'km',
+    emailContact: true,
+    smsContact: false,
+    pushContact: true,
+    thirdPartyPreview: false,
   };
 }
 

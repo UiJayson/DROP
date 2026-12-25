@@ -107,11 +107,9 @@ test('passenger can search, book a sample trip, and open safety', async ({ page 
   await expect(page.getByTestId('v2-screen-safety')).toBeVisible();
   await page.getByTestId('v2-back').click();
   await page.getByTestId('v2-open-settings').click();
-  await page.getByTestId('v2-open-notifications').click();
-  await expect(page.getByTestId('v2-screen-notifications')).toBeVisible();
-  await page.getByTestId('v2-pref-trips').click();
-  await page.getByTestId('v2-save-notifications').click();
-  await expect(page.getByText('Push delivery is still not configured.')).toBeVisible();
+  await expect(page.getByTestId('v2-app-settings')).toBeVisible();
+  await page.getByTestId('v2-open-language').click();
+  await expect(page.getByTestId('v2-lang-en')).toBeVisible();
   await page.getByTestId('v2-back').click();
   await page.getByTestId('v2-back').click();
   await page.getByTestId('v2-tab-home').click();
@@ -144,7 +142,7 @@ test('passenger can search, book a sample trip, and open safety', async ({ page 
   await page.getByTestId('v2-tab-account').click();
   await expect(page.getByTestId('v2-screen-account')).toBeVisible();
   await page.getByTestId('v2-edit-profile').click();
-  await expect(page.getByTestId('v2-screen-edit-profile')).toBeVisible();
+  await expect(page.getByTestId('v2-account-center')).toBeVisible();
 });
 
 test('path routes open rider and admin without a login gate', async ({ page }) => {
@@ -335,7 +333,7 @@ test('account rows open, go back, and validate a form', async ({ page }) => {
 
   const rows = [
     ['v2-open-verify', 'v2-screen-verify'],
-    ['v2-edit-profile', 'v2-screen-edit-profile'],
+    ['v2-edit-profile', 'v2-account-center'],
     ['v2-open-payment', 'v2-screen-payment'],
     ['v2-open-support', 'v2-screen-support'],
     ['v2-open-safety', 'v2-screen-safety'],
@@ -351,15 +349,18 @@ test('account rows open, go back, and validate a form', async ({ page }) => {
     await page.getByTestId(row).click();
     await expect(page.getByTestId(screen)).toBeVisible();
     await expect(page.getByTestId('v2-tab-account')).toBeVisible();
-    await page.getByTestId('v2-back').click();
+    await page.getByTestId(row === 'v2-edit-profile' ? 'v2-center-close' : 'v2-back').click();
     await expect(page.getByTestId('v2-account-home')).toBeVisible();
   }
 
   await page.getByTestId('v2-edit-profile').click();
-  await page.getByTestId('v2-profile-name').fill('');
-  await page.getByTestId('v2-save-profile').click();
-  await expect(page.getByTestId('v2-profile-error')).toContainText('name');
-  await page.getByTestId('v2-back').click();
+  await page.getByTestId('v2-center-tab-personal').click();
+  await page.getByTestId('v2-info-name').click();
+  await page.getByTestId('v2-edit-first').fill('');
+  await page.getByTestId('v2-save-name').click();
+  await expect(page.getByTestId('v2-center-error')).toContainText('name');
+  await page.getByTestId('v2-modal-close').click();
+  await page.getByTestId('v2-center-close').click();
 
   await page.getByTestId('v2-open-promos').click();
   await page.getByTestId('v2-promo-apply').click();
@@ -386,5 +387,37 @@ test('activity opens a trip, goes back, and rebooks', async ({ page }) => {
   await page.getByTestId('v2-rebook-t1').click();
   await expect(page.getByTestId('v2-screen-search')).toBeVisible();
   await expect(page.getByTestId('v2-search-input')).toHaveValue('Computer Village');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('account center tabs, checkup, and a name edit', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByTestId('v2-tab-account').click();
+  await page.getByTestId('v2-avatar').click();
+  await expect(page.getByTestId('v2-center-home')).toBeVisible();
+  await page.getByTestId('v2-center-tab-personal').click();
+  await expect(page.getByTestId('v2-center-personal')).toBeVisible();
+  await page.getByTestId('v2-center-tab-security').click();
+  await expect(page.getByTestId('v2-center-security')).toBeVisible();
+  await page.getByTestId('v2-center-tab-privacy').click();
+  await expect(page.getByTestId('v2-center-privacy')).toBeVisible();
+  await page.getByTestId('v2-center-tab-home').click();
+  await page.getByTestId('v2-begin-checkup').click();
+  await expect(page.getByTestId('v2-screen-checkup')).toBeVisible();
+  await page.getByTestId('v2-create-passkey').click();
+  await expect(page.getByTestId('v2-center-toast')).toContainText('DEMO');
+  await page.getByTestId('v2-back').click();
+  await page.getByTestId('v2-center-tab-personal').click();
+  await page.getByTestId('v2-info-name').click();
+  await page.getByTestId('v2-edit-first').fill('Ada');
+  await page.getByTestId('v2-edit-last').fill('Okoro');
+  await page.getByTestId('v2-save-name').click();
+  await expect(page.getByTestId('v2-info-name')).toContainText('Ada Okoro');
   expect(errors, errors.join('\n')).toEqual([]);
 });
