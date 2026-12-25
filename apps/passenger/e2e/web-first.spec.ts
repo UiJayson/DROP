@@ -106,12 +106,13 @@ test('passenger can search, book a sample trip, and open safety', async ({ page 
   await page.getByTestId('v2-open-safety').click();
   await expect(page.getByTestId('v2-screen-safety')).toBeVisible();
   await page.getByTestId('v2-back').click();
+  await page.getByTestId('v2-open-settings').click();
   await page.getByTestId('v2-open-notifications').click();
   await expect(page.getByTestId('v2-screen-notifications')).toBeVisible();
   await page.getByTestId('v2-pref-trips').click();
   await page.getByTestId('v2-save-notifications').click();
-  await expect(page.getByTestId('v2-notice')).toContainText('Push delivery');
-  await page.getByTestId('v2-notice').getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByText('Push delivery is still not configured.')).toBeVisible();
+  await page.getByTestId('v2-back').click();
   await page.getByTestId('v2-back').click();
   await page.getByTestId('v2-tab-home').click();
   await page.getByTestId('v2-where').click();
@@ -319,3 +320,49 @@ for (const viewport of [
     });
   });
 }
+
+test('account rows open, go back, and validate a form', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByTestId('v2-tab-account').click();
+  await expect(page.getByTestId('v2-account-home')).toBeVisible();
+  await expect(page.getByTestId('v2-tab-account')).toBeVisible();
+
+  const rows = [
+    ['v2-open-verify', 'v2-screen-verify'],
+    ['v2-edit-profile', 'v2-screen-edit-profile'],
+    ['v2-open-payment', 'v2-screen-payment'],
+    ['v2-open-support', 'v2-screen-support'],
+    ['v2-open-safety', 'v2-screen-safety'],
+    ['v2-open-places', 'v2-screen-places'],
+    ['v2-open-settings', 'v2-screen-settings'],
+    ['v2-open-plus', 'v2-screen-plus'],
+    ['v2-open-promos', 'v2-screen-promos'],
+    ['v2-open-family', 'v2-screen-family'],
+    ['v2-open-work', 'v2-screen-work'],
+  ] as const;
+
+  for (const [row, screen] of rows) {
+    await page.getByTestId(row).click();
+    await expect(page.getByTestId(screen)).toBeVisible();
+    await expect(page.getByTestId('v2-tab-account')).toBeVisible();
+    await page.getByTestId('v2-back').click();
+    await expect(page.getByTestId('v2-account-home')).toBeVisible();
+  }
+
+  await page.getByTestId('v2-edit-profile').click();
+  await page.getByTestId('v2-profile-name').fill('');
+  await page.getByTestId('v2-save-profile').click();
+  await expect(page.getByTestId('v2-profile-error')).toContainText('name');
+  await page.getByTestId('v2-back').click();
+
+  await page.getByTestId('v2-open-promos').click();
+  await page.getByTestId('v2-promo-apply').click();
+  await expect(page.getByTestId('v2-promo-error')).toContainText('promo');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
