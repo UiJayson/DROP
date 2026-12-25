@@ -4,12 +4,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from './api';
+import { HomeBoard } from './HomeBoard';
 import {
   CashIcon,
   Chevron,
   KekePhoto,
   PrimaryButton,
-  SearchIcon,
   Sheet,
   StarIcon,
   TabBar,
@@ -58,7 +58,6 @@ export function HomeScreen({
           <TabBar tab="home" bottom={bottom} onTab={(tab) => dispatch({ type: 'tab', tab })} />
         }
       >
-        <Text style={fontStyle('title', 'semibold')}>Where to?</Text>
         <Text style={styles.sub}>
           {pickupArea}
           {mode === 'demo' ? ' · Demo' : ''}
@@ -84,36 +83,7 @@ export function HomeScreen({
             </Pressable>
           </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          testID="v2-where"
-          onPress={() => dispatch({ type: 'openSearch' })}
-          style={styles.search}
-        >
-          <SearchIcon />
-          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>Search a place</Text>
-        </Pressable>
-        <View style={styles.pair}>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-ride-now"
-            onPress={() => dispatch({ type: 'openSearch' })}
-            style={styles.rideCard}
-          >
-            <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>Now</Text>
-            <Text style={fontStyle('headline', 'semibold')}>Ride</Text>
-            <KekePhoto style={styles.cardKeke} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-schedule"
-            onPress={() => dispatch({ type: 'openSchedule' })}
-            style={styles.laterCard}
-          >
-            <Text style={fontStyle('caption', 'medium', 'rgba(255,255,255,0.7)')}>Later</Text>
-            <Text style={fontStyle('headline', 'semibold', v2Color.onInk)}>Schedule</Text>
-          </Pressable>
-        </View>
+        <HomeBoard dispatch={dispatch} />
         <Text style={[fontStyle('label', 'semibold'), styles.block]}>Recent</Text>
         {recents.map((place) => (
           <Pressable
@@ -899,7 +869,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   grow: { flex: 1 },
-  sub: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 4, marginBottom: 12 },
+  sub: { ...fontStyle('body', 'regular', v2Color.textSecondary), marginTop: 2, marginBottom: 6 },
   center: { textAlign: 'center' },
   demo: {
     ...fontStyle('caption', 'regular', v2Color.textSecondary),

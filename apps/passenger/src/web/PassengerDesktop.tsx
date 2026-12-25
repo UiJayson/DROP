@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { V2Api } from '../v2/api';
+import { HomeBoard } from '../v2/HomeBoard';
 import { PrimaryButton, StarIcon, TabBar, fontStyle } from '../v2/chrome';
 import {
   activeQuote,
@@ -100,41 +101,11 @@ function DesktopHome({ api }: { api: V2Api }) {
     <View style={styles.panel} testID="v2-screen-home">
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Step label="Book a keke" />
-        <Text style={styles.heading}>Where to?</Text>
         <Text style={styles.lead}>
           {api.pickupArea} · Demo. You set the cash fare. Nothing is booked.
         </Text>
         <Text style={styles.meta}>{api.zoneLabel}</Text>
-        <Pressable
-          accessibilityRole="button"
-          testID="v2-where"
-          onPress={() => api.dispatch({ type: 'openSearch' })}
-          style={styles.search}
-        >
-          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>
-            Search a destination
-          </Text>
-        </Pressable>
-        <View style={styles.pair}>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-ride-now"
-            onPress={() => api.dispatch({ type: 'openSearch' })}
-            style={styles.choice}
-          >
-            <Text style={styles.meta}>Now</Text>
-            <Text style={fontStyle('headline', 'semibold')}>Ride</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            testID="v2-schedule"
-            onPress={() => api.dispatch({ type: 'openSchedule' })}
-            style={[styles.choice, styles.choiceInk]}
-          >
-            <Text style={fontStyle('caption', 'medium', 'rgba(255,255,255,0.72)')}>Later</Text>
-            <Text style={fontStyle('headline', 'semibold', v2Color.onInk)}>Schedule</Text>
-          </Pressable>
-        </View>
+        <HomeBoard dispatch={api.dispatch} />
         <Text style={styles.section}>Saved places</Text>
         {saved.map((place) => (
           <PlaceRow

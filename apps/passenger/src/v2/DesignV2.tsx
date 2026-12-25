@@ -12,6 +12,7 @@ import {
   TripsScreen,
   WelcomeScreen,
 } from './AccountScreens';
+import { GlassProvider } from '../components/glassyui/glass-provider';
 import { GoogleMapsRoot } from './GoogleMapsRoot';
 import { MapStage } from './MapStage';
 import { catalogPlaceById } from './place-catalog';
@@ -55,9 +56,11 @@ export function DesignV2({ demo = true }: { demo?: boolean }) {
   }
   return (
     <SafeAreaProvider>
-      <GoogleMapsRoot>
-        <V2Shell demo={demo} />
-      </GoogleMapsRoot>
+      <GlassProvider defaultTheme="light">
+        <GoogleMapsRoot>
+          <V2Shell demo={demo} />
+        </GoogleMapsRoot>
+      </GlassProvider>
     </SafeAreaProvider>
   );
 }
@@ -245,8 +248,8 @@ const sheetCopy = {
     body: 'A real trip would share the rider’s plate and live location. Nothing is sent from here.',
   },
   services: {
-    title: 'Keke only',
-    body: 'DROP is a keke ride, paid in cash. Other services are not part of this preview.',
+    title: 'DEMO · Coming soon',
+    body: 'Send Items is not available in this demo. Nothing is booked or sent.',
   },
   none: { title: '', body: '' },
 } as const;

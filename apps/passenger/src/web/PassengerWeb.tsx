@@ -3,6 +3,7 @@ import { useEffect, useReducer, useRef, useState, type MutableRefObject } from '
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassProvider } from '../components/glassyui/glass-provider';
 import { GoogleMapsRoot } from '../v2/GoogleMapsRoot';
 import { MapStage } from '../v2/MapStage';
 import type { V2MapHandle } from '../v2/MapStage.types';
@@ -61,9 +62,11 @@ function webPassengerReducer(state: V2State, action: V2Action): V2State {
 
 export function PassengerWeb() {
   return (
-    <GoogleMapsRoot>
-      <PassengerWebBody mapsOn={Boolean(readGoogleMapsBrowserKey())} />
-    </GoogleMapsRoot>
+    <GlassProvider defaultTheme="light">
+      <GoogleMapsRoot>
+        <PassengerWebBody mapsOn={Boolean(readGoogleMapsBrowserKey())} />
+      </GoogleMapsRoot>
+    </GlassProvider>
   );
 }
 
@@ -443,8 +446,8 @@ const sheetCopy = {
     body: 'A real trip would share the rider’s plate and live location. Nothing is sent from here.',
   },
   services: {
-    title: 'Keke only',
-    body: 'DROP is a keke ride, paid in cash. Other services are not part of this preview.',
+    title: 'DEMO · Coming soon',
+    body: 'Send Items is not available in this demo. Nothing is booked or sent.',
   },
   none: { title: '', body: '' },
 } as const;
