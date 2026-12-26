@@ -44,10 +44,10 @@ export function AdminWeb() {
         >
           <Text style={fontStyle('label', 'semibold')}>Passenger</Text>
         </Pressable>
-        <Text style={styles.kicker}>Ops demo</Text>
-        <Text style={fontStyle('display', 'semibold')}>Operations, sample only</Text>
+        <Text style={styles.kicker}>Operations</Text>
+        <Text style={fontStyle('display', 'medium')}>DROP Operations</Text>
         <Text style={styles.lead}>
-          KYC, trips, zones, and reports here do not touch the live admin portal or the database.
+          Manage rider onboarding, active trips, service zones, and safety reports.
         </Text>
         <View style={styles.tabs}>
           {SECTIONS.map((item) => (
@@ -72,8 +72,8 @@ export function AdminWeb() {
 
         {state.section === 'overview' ? (
           <View style={[styles.metrics, wide && styles.metricsWide]} testID="admin-overview">
-            <Metric label="Live sample trips" value={String(overview.liveTrips)} />
-            <Metric label="Online sample riders" value={String(overview.onlineRiders)} />
+            <Metric label="Active trips" value={String(overview.liveTrips)} />
+            <Metric label="Online riders" value={String(overview.onlineRiders)} />
             <Metric label="Pending KYC" value={String(overview.pendingKyc)} />
             <Metric label="Open reports" value={String(overview.openReports)} />
           </View>
@@ -132,7 +132,7 @@ export function AdminWeb() {
                   testID="admin-reason"
                   value={state.reason}
                   onChangeText={(value) => dispatch({ type: 'reason', value })}
-                  placeholder="Reason for this sample action"
+                  placeholder="Reason for this action"
                   placeholderTextColor={v2Color.textTertiary}
                   style={styles.field}
                 />
@@ -171,7 +171,7 @@ export function AdminWeb() {
               testID="admin-passenger-search"
               value={state.query}
               onChangeText={(value) => dispatch({ type: 'query', value })}
-              placeholder="Search sample passengers"
+              placeholder="Search passengers"
               placeholderTextColor={v2Color.textTertiary}
               style={styles.field}
             />
@@ -185,7 +185,7 @@ export function AdminWeb() {
                 <WebCard key={person.id} testID={`admin-passenger-${person.id}`}>
                   <Text style={fontStyle('headline', 'semibold')}>{person.name}</Text>
                   <Text style={styles.meta}>
-                    {person.phoneMasked} · {person.trips} sample trips · {person.status}
+                    {person.phoneMasked} · {person.trips} trips · {person.status}
                   </Text>
                 </WebCard>
               ))}
@@ -198,7 +198,7 @@ export function AdminWeb() {
               <WebCard key={zone.id} testID={`admin-zone-${zone.id}`}>
                 <Text style={fontStyle('headline', 'semibold')}>{zone.name}</Text>
                 <Text style={styles.meta}>
-                  {zone.active ? 'Active in this demo' : 'Inactive in this demo'} · min{' '}
+                  {zone.active ? 'Active' : 'Inactive'} · min{' '}
                   {formatNaira(zone.minKobo)} · {formatNaira(zone.perKmKobo)} / km
                 </Text>
                 <View style={styles.tabs}>

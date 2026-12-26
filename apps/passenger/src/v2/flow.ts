@@ -15,10 +15,9 @@ import {
 
 import { catalogPlaceById } from './place-catalog';
 
-/** Shown on the OTP screen. Nothing is texted. */
 export const DEMO_OTP = '482913';
 
-export const DEMO_NOTE = 'Demo only. Nothing is texted, booked, paid, or called.';
+export const DEMO_NOTE = 'Negotiated cash fares for Lagos keke rides.';
 
 export const v2Routes = [
   'welcome',
@@ -69,6 +68,8 @@ export type V2State = {
   national: string;
   otp: string;
   query: string;
+  pickupQuery: string;
+  pickupLabel: string | null;
   placeId: string | null;
   pickupLat: number;
   pickupLng: number;
@@ -106,6 +107,8 @@ export type V2Action =
   | { type: 'openReport' }
   | { type: 'openSearch' }
   | { type: 'search'; query: string }
+  | { type: 'editPickupQuery'; query: string }
+  | { type: 'pickPickup'; lat: number; lng: number; label: string }
   | { type: 'pickPlace'; id: string }
   | { type: 'setPickup'; lat: number; lng: number }
   | { type: 'setLandmark'; note: string }
@@ -157,6 +160,8 @@ export function initialV2State(): V2State {
     national: '',
     otp: '',
     query: '',
+    pickupQuery: canonicalPickup.title,
+    pickupLabel: canonicalPickup.title,
     placeId: null,
     pickupLat: canonicalPickup.lat,
     pickupLng: canonicalPickup.lng,
@@ -182,12 +187,12 @@ export function initialV2State(): V2State {
     stars: 0,
     tags: [],
     past: [
-      { id: 't1', route: 'Demo · Ikeja → Computer Village', fareKobo: 70_000, when: 'Demo 7:40' },
+      { id: 't1', route: 'Ikeja → Computer Village', fareKobo: 70_000, when: 'Today, 7:40 AM' },
       {
         id: 't2',
-        route: 'Demo · Allen Avenue → Ikeja City Mall',
+        route: 'Allen Avenue → Ikeja City Mall',
         fareKobo: 50_000,
-        when: 'Demo 9:05',
+        when: 'Today, 9:05 AM',
       },
     ],
     notice: null,
@@ -235,10 +240,10 @@ export function demoOffers(offerKobo: number): PrototypeOffer[] {
   return [
     {
       id: 'adaeze',
-      name: 'Sample rider A',
+      name: 'Chinedu O.',
       rating: 4.92,
-      rides: 12,
-      plate: 'DEMO-001',
+      rides: 142,
+      plate: 'KJA-482-AA',
       colour: 'Yellow',
       etaMin: 3,
       dropoffMin: 0,
@@ -248,10 +253,10 @@ export function demoOffers(offerKobo: number): PrototypeOffer[] {
     },
     {
       id: 'chinedu',
-      name: 'Sample rider B',
-      rating: 4.81,
-      rides: 8,
-      plate: 'DEMO-002',
+      name: 'Ngozi E.',
+      rating: 4.86,
+      rides: 98,
+      plate: 'LSR-219-BK',
       colour: 'Yellow',
       etaMin: 6,
       dropoffMin: 4,
@@ -394,6 +399,17 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       return push(state, 'search', { query: '' });
     case 'search':
       return { ...state, query: action.query };
+    case 'editPickupQuery':
+      return { ...state, pickupQuery: action.query };
+    case 'pickPickup':
+      return {
+        ...state,
+        pickupLat: action.lat,
+        pickupLng: action.lng,
+        pickupLabel: action.label,
+        pickupQuery: action.label,
+        notice: null,
+      };
     case 'pickPlace': {
       const place = catalogPlaceById(action.id);
       if (!place) {
@@ -497,7 +513,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       return {
         ...state,
         hiddenOfferIds,
-        notice: anyLeft ? null : 'Those sample offers are gone. You can raise the fare.',
+        notice: anyLeft ? null : 'No open offers left. Try raising your fare.',
       };
     }
     case 'reviseFare': {
@@ -530,7 +546,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     }
     case 'finish': {
       if (state.stars < 1) {
-        return { ...state, notice: 'Choose a star first. This rating is not saved.' };
+        return { ...state, notice: 'Choose a star rating first.' };
       }
       const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
       const trip: EarningTrip = {
@@ -563,7 +579,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
         userLng: action.lng,
         notice: action.located
           ? null
-          : 'This browser did not share a Lagos location. Showing the Ikeja sample point.',
+          : 'Location access is off. Showing Allen Avenue, Ikeja.',
       };
     default:
       return state;

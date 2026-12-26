@@ -75,7 +75,7 @@ export const mockTrips: MockTrip[] = [
     id: 'trip-live-1',
     passenger: 'Ada Okafor',
     rider: 'Chinedu Bello',
-    plate: 'DEMO-214',
+    plate: 'KJA-214-AA',
     pickup: 'Allen Avenue',
     dropoff: 'Ikeja City Mall',
     fareKobo: 80_000,
@@ -86,7 +86,7 @@ export const mockTrips: MockTrip[] = [
     id: 'trip-live-2',
     passenger: 'Tunde Bakare',
     rider: 'Ngozi Eze',
-    plate: 'DEMO-088',
+    plate: 'LSR-088-BK',
     pickup: 'Computer Village',
     dropoff: 'Maryland',
     fareKobo: 65_000,
@@ -96,13 +96,13 @@ export const mockTrips: MockTrip[] = [
   {
     id: 'trip-done-1',
     passenger: 'Ada Okafor',
-    rider: 'Sample rider A',
-    plate: 'DEMO-001',
+    rider: 'Chinedu O.',
+    plate: 'KJA-482-AA',
     pickup: 'Ikeja',
     dropoff: 'Computer Village',
     fareKobo: 70_000,
     status: 'completed',
-    when: 'Demo 7:40',
+    when: 'Today, 7:40 AM',
   },
 ];
 
@@ -111,7 +111,7 @@ export const mockRiders: MockRider[] = [
     id: 'rider-1',
     name: 'Chinedu Bello',
     phoneMasked: '0803 ••• 4410',
-    plate: 'DEMO-214',
+    plate: 'KJA-214-AA',
     colour: 'Yellow',
     zone: 'Ikeja',
     status: 'approved',
@@ -121,13 +121,13 @@ export const mockRiders: MockRider[] = [
       { id: 'photo', label: 'Rider photo', state: 'approved' },
       { id: 'papers', label: 'Keke papers', state: 'approved' },
     ],
-    note: 'Sample approved rider.',
+    note: 'Approved rider.',
   },
   {
     id: 'rider-2',
     name: 'Ngozi Eze',
     phoneMasked: '0805 ••• 2291',
-    plate: 'DEMO-088',
+    plate: 'LSR-088-BK',
     colour: 'Yellow',
     zone: 'Ikeja',
     status: 'approved',
@@ -137,13 +137,13 @@ export const mockRiders: MockRider[] = [
       { id: 'photo', label: 'Rider photo', state: 'approved' },
       { id: 'papers', label: 'Keke papers', state: 'approved' },
     ],
-    note: 'Sample approved rider.',
+    note: 'Approved rider.',
   },
   {
     id: 'rider-3',
     name: 'Ibrahim Musa',
     phoneMasked: '0810 ••• 7732',
-    plate: 'DEMO-441',
+    plate: 'KJA-441-CC',
     colour: 'Yellow',
     zone: 'Ikeja',
     status: 'pending',
@@ -153,13 +153,13 @@ export const mockRiders: MockRider[] = [
       { id: 'photo', label: 'Rider photo', state: 'submitted' },
       { id: 'papers', label: 'Keke papers', state: 'missing' },
     ],
-    note: 'Waiting on keke papers. Sample KYC queue.',
+    note: 'Waiting on keke papers.',
   },
   {
     id: 'rider-4',
     name: 'Funke Adeyemi',
     phoneMasked: '0706 ••• 1184',
-    plate: 'DEMO-309',
+    plate: 'FST-309-DD',
     colour: 'Yellow',
     zone: 'Festac',
     status: 'suspended',
@@ -169,7 +169,7 @@ export const mockRiders: MockRider[] = [
       { id: 'photo', label: 'Rider photo', state: 'approved' },
       { id: 'papers', label: 'Keke papers', state: 'approved' },
     ],
-    note: 'Suspended in the sample set after a conduct report.',
+    note: 'Suspended pending conduct review.',
   },
 ];
 
@@ -191,7 +191,7 @@ export const mockReports: MockReport[] = [
     tripId: 'trip-done-1',
     from: 'Ada Okafor',
     status: 'open',
-    details: 'Sample report: cash amount differed from the agreed fare.',
+    details: 'Cash amount differed from the agreed fare.',
   },
   {
     id: 'rep-2',
@@ -199,7 +199,7 @@ export const mockReports: MockReport[] = [
     tripId: 'trip-live-2',
     from: 'Tunde Bakare',
     status: 'reviewing',
-    details: 'Sample report for ops review. No live case is open.',
+    details: 'Under review by DROP operations.',
   },
 ];
 
@@ -225,6 +225,6 @@ export const mockIncoming: MockRequest[] = [
 ];
 
 export const mockNotifications = [
-  { id: 'n1', title: 'Sample offer nearby', body: 'A demo rider countered. Not a live match.' },
+  { id: 'n1', title: 'Rider offer received', body: 'A nearby rider sent a counter offer for your trip.' },
   { id: 'n2', title: 'Safety reminder', body: 'Share trip details only with people you trust.' },
 ];

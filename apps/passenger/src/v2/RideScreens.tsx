@@ -1,8 +1,19 @@
+import { Feather } from '@expo/vector-icons';
 import { BOARDING_PIN, canonicalPickup, ratingTags } from '@drop/shared';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 
+import { GlassButton } from '../components/glassyui/glass-button';
+import { GlassSurface } from '../components/glassyui/glass-surface';
 import type { V2Api } from './api';
 import { HomeBoard } from './HomeBoard';
 import {
@@ -34,10 +45,8 @@ import { v2Color, v2Radius, v2Shadow, v2Size, v2Space } from './tokens';
 
 const rideArt = require('../../assets/home/keke.webp');
 
-function pickupTitle(lat: number, lng: number, title: string): string {
-  const near =
-    Math.abs(lat - canonicalPickup.lat) < 0.0008 && Math.abs(lng - canonicalPickup.lng) < 0.0008;
-  return near ? title : 'Nearby street';
+function resolvedPickupLabel(stateLabel: string | null, fallbackTitle: string): string {
+  return stateLabel?.trim() || fallbackTitle || canonicalPickup.title;
 }
 
 export function HomeScreen({
@@ -59,11 +68,8 @@ export function HomeScreen({
           <TabBar tab="home" bottom={bottom} onTab={(tab) => dispatch({ type: 'tab', tab })} />
         }
       >
-        <Text style={styles.sub}>
-          {pickupArea}
-          {mode === 'demo' ? ' · Demo' : ''}
-        </Text>
-        <Text style={styles.sub}>{zoneLabel}</Text>
+        <Text style={styles.sub}>{pickupArea}</Text>
+        <Text style={styles.zoneMeta}>{zoneLabel}</Text>
         {mode === 'live' ? (
           <View style={styles.pair}>
             <Pressable
@@ -118,72 +124,159 @@ export function SearchScreen({
   onSheet,
   places,
   pickupTitle: title,
-  pickupArea,
+  onLocate,
+  pickupSuggestions,
+  onSelectPickupPlace,
 }: V2Api) {
-  const matches = state.query.trim()
-    ? places.filter(
-        (place) =>
-          place.id.startsWith('g:') ||
-          `${place.name} ${place.detail}`.toLowerCase().includes(state.query.trim().toLowerCase()),
-      )
-    : places.filter((place) => place.recent);
+  const [activeField, setActiveField] = useState<'pickup' | 'destination'>('destination');
+  const pickupRef = useRef<TextInputInstance | null>(null);
+  const destRef = useRef<TextInputInstance | null>(null);
+  const pickupValue = state.pickupQuery || resolvedPickupLabel(state.pickupLabel, title);
+  const showingPickup = activeField === 'pickup';
+  const activeMatches = showingPickup
+    ? (pickupSuggestions ?? places)
+    : state.query.trim()
+      ? places
+      : places.filter((place) => place.recent);
+
   return (
     <View pointerEvents="none" style={styles.fill}>
       <View pointerEvents="auto" style={styles.floatCard}>
         <View style={styles.pinRail}>
           <View style={styles.pinBlack} />
           <View style={styles.pinStem} />
-          <View style={styles.pinAccent} />
+          <Feather name="map-pin" size={14} color={v2Color.ink} />
         </View>
         <View style={styles.locCopy}>
-          <View style={styles.locRow}>
-            <View style={styles.rowCopy}>
-              <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
-                Pickup location
-              </Text>
-              <Text style={fontStyle('body', 'semibold')}>
-                {pickupTitle(state.pickupLat, state.pickupLng, title)}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.locRow}>
-            <View style={styles.rowCopy}>
-              <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
-                Your destination
-              </Text>
-              <TextInput
-                accessibilityLabel="Destination"
-                testID="v2-search-input"
-                value={state.query}
-                onChangeText={(query) => dispatch({ type: 'search', query })}
-                placeholder={`Search a place in ${pickupArea}`}
-                placeholderTextColor={v2Color.textTertiary}
-                style={styles.input}
-              />
-            </View>
-          </View>
+          <GlassSurface
+            preset="subtle"
+            elevation="none"
+            style={[styles.glassInputPill, activeField === 'pickup' && styles.glassInputFocused]}
+          >
+            <Feather name="navigation" size={14} color={v2Color.textSecondary} />
+            <TextInput
+              ref={pickupRef}
+              accessibilityLabel="Pickup location"
+              testID="v2-pickup-input"
+              value={pickupValue}
+              onFocus={() => setActiveField('pickup')}
+              onChangeText={(query) => {
+                setActiveField('pickup');
+                dispatch({ type: 'editPickupQuery', query });
+              }}
+              placeholder="Pickup location"
+              placeholderTextColor={v2Color.textTertiary}
+              style={styles.pillInput}
+            />
+          </GlassSurface>
+          <GlassSurface
+            preset="subtle"
+            elevation="none"
+            style={[
+              styles.glassInputPill,
+              activeField === 'destination' && styles.glassInputFocused,
+            ]}
+          >
+            <Feather name="search" size={14} color={v2Color.textSecondary} />
+            <TextInput
+              ref={destRef}
+              accessibilityLabel="Destination"
+              testID="v2-search-input"
+              value={state.query}
+              onFocus={() => setActiveField('destination')}
+              onChangeText={(query) => {
+                setActiveField('destination');
+                dispatch({ type: 'search', query });
+              }}
+              placeholder="Your destination"
+              placeholderTextColor={v2Color.textTertiary}
+              style={styles.pillInput}
+            />
+          </GlassSurface>
         </View>
+      </View>
+      <View pointerEvents="auto" style={styles.quickPills}>
+        <GlassButton
+          label="Current location"
+          icon={<Feather name="crosshair" size={13} color={v2Color.ink} />}
+          testID="v2-pill-current-location"
+          onPress={() => onLocate?.()}
+        />
+        <GlassButton
+          label="Pickup"
+          active={activeField === 'pickup'}
+          icon={
+            <Feather
+              name="map-pin"
+              size={13}
+              color={activeField === 'pickup' ? v2Color.onInk : v2Color.ink}
+            />
+          }
+          testID="v2-pill-pickup"
+          onPress={() => {
+            setActiveField('pickup');
+            pickupRef.current?.focus();
+          }}
+        />
+        <GlassButton
+          label="Destination"
+          active={activeField === 'destination'}
+          icon={
+            <Feather
+              name="flag"
+              size={13}
+              color={activeField === 'destination' ? v2Color.onInk : v2Color.ink}
+            />
+          }
+          testID="v2-pill-destination"
+          onPress={() => {
+            setActiveField('destination');
+            destRef.current?.focus();
+          }}
+        />
       </View>
       <View pointerEvents="none" style={styles.end}>
         <Sheet testID="v2-screen-search" onLayout={onSheet}>
-          <Text style={fontStyle('label', 'semibold')}>
-            {state.query.trim() ? 'Matches' : 'Recent places'}
+          <Text style={fontStyle('label', 'medium', v2Color.textSecondary)}>
+            {showingPickup
+              ? state.pickupQuery.trim()
+                ? 'Pickup suggestions'
+                : 'Nearby places'
+              : state.query.trim()
+                ? 'Suggestions'
+                : 'Recent places'}
           </Text>
-          {matches.length === 0 ? (
-            <Text style={styles.sub}>Nothing in the {pickupArea} list matches that.</Text>
+          {activeMatches.length === 0 ? (
+            <Text style={styles.sub}>No matching places found. Try a street or landmark name.</Text>
           ) : null}
-          {matches.some((place) => place.id.startsWith('g:')) ? (
-            <Text style={styles.sub}>Google Maps</Text>
-          ) : null}
-          {matches.map((place) => (
+          {activeMatches.map((place) => (
             <Pressable
               key={place.id}
               accessibilityRole="button"
               testID={`v2-place-${place.id}`}
-              onPress={() => dispatch({ type: 'pickPlace', id: place.id })}
+              onPress={() => {
+                if (showingPickup) {
+                  if (onSelectPickupPlace) {
+                    onSelectPickupPlace(place);
+                  } else {
+                    dispatch({
+                      type: 'pickPickup',
+                      lat: place.lat,
+                      lng: place.lng,
+                      label: place.name,
+                    });
+                  }
+                  setActiveField('destination');
+                  destRef.current?.focus();
+                } else {
+                  dispatch({ type: 'pickPlace', id: place.id });
+                }
+              }}
               style={styles.row}
             >
-              <View style={[styles.dot, place.restricted && styles.dotOff]} />
+              <View style={[styles.placeIconWrap, place.restricted && styles.dotOff]}>
+                <Feather name="map-pin" size={14} color={v2Color.ink} />
+              </View>
               <View style={styles.rowCopy}>
                 <Text style={fontStyle('body', 'medium')}>{place.name}</Text>
                 <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
@@ -206,8 +299,18 @@ export function PickupScreen({
   bottom,
   places,
   pickupTitle: title,
+  onLocate,
+  pickupSuggestions,
+  onSelectPickupPlace,
 }: V2Api) {
+  const [editingPickup, setEditingPickup] = useState(false);
+  const pickupRef = useRef<TextInputInstance | null>(null);
   const place = places.find((item) => item.id === state.placeId);
+  const pickupValue = editingPickup
+    ? state.pickupQuery
+    : resolvedPickupLabel(state.pickupLabel, title);
+  const suggestions = editingPickup ? (pickupSuggestions ?? []).slice(0, 4) : [];
+
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet
@@ -226,22 +329,113 @@ export function PickupScreen({
         <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>
           Select a pickup point
         </Text>
-        <View style={[styles.sectionRow, { marginTop: 2 }]}>
-          <Text style={[fontStyle('title', 'semibold'), { flex: 1, marginRight: 10 }]}>
-            {pickupTitle(state.pickupLat, state.pickupLng, title)}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
+        <GlassSurface
+          preset="subtle"
+          elevation="none"
+          style={[
+            styles.glassInputPill,
+            styles.pickupSearchPill,
+            editingPickup && styles.glassInputFocused,
+          ]}
+        >
+          <Feather name="map-pin" size={15} color={v2Color.ink} />
+          <TextInput
+            ref={pickupRef}
+            accessibilityLabel="Pickup address"
+            testID="v2-pickup-input"
+            value={pickupValue}
+            onFocus={() => setEditingPickup(true)}
+            onChangeText={(query) => {
+              setEditingPickup(true);
+              dispatch({ type: 'editPickupQuery', query });
+            }}
+            placeholder="Enter pickup address"
+            placeholderTextColor={v2Color.textTertiary}
+            style={styles.pillInput}
+          />
+          {editingPickup && state.pickupQuery.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear pickup"
+              onPress={() => dispatch({ type: 'editPickupQuery', query: '' })}
+              style={styles.clearBtn}
+            >
+              <Feather name="x" size={14} color={v2Color.textSecondary} />
+            </Pressable>
+          ) : null}
+        </GlassSurface>
+        {suggestions.length > 0 ? (
+          <View style={styles.inlineSuggestions} testID="v2-pickup-suggestions">
+            {suggestions.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                testID={`v2-pickup-option-${item.id}`}
+                onPress={() => {
+                  if (onSelectPickupPlace) {
+                    onSelectPickupPlace(item);
+                  } else {
+                    dispatch({
+                      type: 'pickPickup',
+                      lat: item.lat,
+                      lng: item.lng,
+                      label: item.name,
+                    });
+                  }
+                  setEditingPickup(false);
+                  pickupRef.current?.blur();
+                }}
+                style={styles.row}
+              >
+                <View style={styles.placeIconWrap}>
+                  <Feather name="map-pin" size={13} color={v2Color.ink} />
+                </View>
+                <View style={styles.rowCopy}>
+                  <Text style={fontStyle('body', 'medium')}>{item.name}</Text>
+                  <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
+                    {item.detail}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.inlinePills}>
+          <GlassButton
+            label="Current location"
+            icon={<Feather name="crosshair" size={13} color={v2Color.ink} />}
+            testID="v2-pill-current-location"
+            onPress={() => {
+              setEditingPickup(false);
+              onLocate?.();
+            }}
+          />
+          <GlassButton
+            label="Pickup"
+            active={editingPickup}
+            icon={
+              <Feather
+                name="map-pin"
+                size={13}
+                color={editingPickup ? v2Color.onInk : v2Color.ink}
+              />
+            }
+            testID="v2-pill-pickup"
+            onPress={() => {
+              setEditingPickup(true);
+              pickupRef.current?.focus();
+            }}
+          />
+          <GlassButton
+            label="Destination"
+            icon={<Feather name="flag" size={13} color={v2Color.ink} />}
             testID="v2-search-again"
             onPress={() => dispatch({ type: 'openSearch' })}
-            style={styles.searchPill}
-          >
-            <Text style={fontStyle('label', 'semibold')}>Search</Text>
-          </Pressable>
+          />
         </View>
         <View style={styles.addressRow}>
           <View style={styles.addressPin}>
-            <Text style={styles.addressPinText}>P</Text>
+            <Feather name="map-pin" size={14} color={v2Color.onInk} />
           </View>
           <Text
             testID="v2-pickup-coord"
@@ -256,9 +450,9 @@ export function PickupScreen({
           testID="v2-landmark"
           value={state.landmark}
           onChangeText={(note) => dispatch({ type: 'setLandmark', note })}
-          placeholder="Landmark note · blue kiosk by the gate"
+          placeholder="Landmark note · e.g. blue kiosk by the gate"
           placeholderTextColor={v2Color.textTertiary}
-          style={[styles.field, { marginTop: 8, height: 40 }]}
+          style={[styles.field, { marginTop: 8, height: 42 }]}
         />
       </Sheet>
     </View>
@@ -432,9 +626,7 @@ export function ScheduleScreen({ state, dispatch, onSheet, bottom, places, mode 
           Schedule your ride
         </Text>
         <Text style={[styles.scheduleLead, styles.center]}>
-          {mode === 'live'
-            ? 'Scheduled booking is not live yet. You can still set a time, then request a keke now.'
-            : 'Demo schedule only. Nothing is reserved.'}
+          Choose a pickup or drop-off time for your ride.
         </Text>
         <View style={styles.segment}>
           {(['pickup', 'dropoff'] as const).map((when) => {
@@ -535,16 +727,12 @@ export function FindingScreen({
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-finding" onLayout={onSheet}>
-        <Text style={[fontStyle('title', 'semibold'), styles.center]}>Finding riders</Text>
-        <Text style={[styles.sub, styles.center]}>
-          {mode === 'demo'
-            ? 'Nobody is being called. Demo offers only.'
-            : 'Asking nearby keke riders.'}
-        </Text>
+        <Text style={[fontStyle('title', 'medium'), styles.center]}>Finding riders</Text>
+        <Text style={[styles.sub, styles.center]}>Asking nearby keke riders.</Text>
         <View style={[styles.footerPad, { paddingBottom: bottom }]}>
           {mode === 'demo' ? (
             <PrimaryButton
-              label="See sample offers"
+              label="View offers"
               testID="v2-see-offers"
               onPress={() => dispatch({ type: 'showOffers' })}
             />
@@ -590,15 +778,11 @@ export function OffersScreen({
   return (
     <View pointerEvents="none" style={styles.end}>
       <Sheet testID="v2-screen-offers" onLayout={onSheet}>
-        <Text style={[fontStyle('title', 'semibold'), styles.center]}>Offers</Text>
-        <Text style={[styles.sub, styles.center]}>
-          {mode === 'demo' ? 'Sample riders. Not live.' : 'Live offers from nearby riders.'}
-        </Text>
+        <Text style={[fontStyle('title', 'medium'), styles.center]}>Offers</Text>
+        <Text style={[styles.sub, styles.center]}>Offers from nearby riders.</Text>
         {offers.length === 0 ? (
           <View style={{ paddingBottom: bottom }}>
-            <Text style={[styles.sub, styles.center]}>
-              {mode === 'live' ? 'No open offers left.' : 'No sample offers left.'}
-            </Text>
+            <Text style={[styles.sub, styles.center]}>No open offers left.</Text>
             {mode === 'live' ? (
               <>
                 <PrimaryButton
@@ -676,8 +860,8 @@ export function TripScreen({
   supportPhone,
 }: V2Api) {
   const offer = selectedOffer(state) ?? {
-    name: riderName ?? (mode === 'demo' ? 'Sample rider' : 'Your rider'),
-    plate: riderPlate ?? (mode === 'demo' ? 'DEMO' : 'Check the plate'),
+    name: riderName ?? 'Your rider',
+    plate: riderPlate ?? 'Check the plate',
     rating: 0,
     colour: riderColour ?? 'Yellow',
     amountKobo: state.agreedKobo ?? state.offerKobo,
@@ -713,11 +897,9 @@ export function TripScreen({
           {(shownPin ?? '----').split('').join(' ')}
         </Text>
         <Text style={styles.sub}>
-          {mode === 'demo'
-            ? 'Demo PIN. Not checked.'
-            : pinLocked
-              ? 'This boarding PIN is locked after three failed tries. Only DROP support can unlock it.'
-              : 'Show this PIN to the rider. It is checked before the trip starts.'}
+          {pinLocked
+            ? 'This boarding PIN is locked after three failed tries. Contact DROP support to unlock it.'
+            : 'Show this PIN to your rider before the trip starts.'}
         </Text>
         {mode === 'live' && pinLocked ? (
           <Text style={styles.sub} testID="v2-pin-locked">
@@ -762,14 +944,14 @@ export function TripScreen({
         <View style={{ paddingBottom: bottom }}>
           {mode === 'demo' && state.tripPhase === 'arriving' ? (
             <PrimaryButton
-              label="Sample: I've met the keke"
+              label="I've met the keke"
               testID="v2-boarded"
               onPress={() => dispatch({ type: 'boarded' })}
             />
           ) : null}
           {mode === 'demo' && state.tripPhase === 'ontrip' ? (
             <PrimaryButton
-              label="Sample: end the trip"
+              label="End trip"
               testID="v2-end"
               onPress={() => dispatch({ type: 'endTrip' })}
             />
@@ -784,10 +966,10 @@ export function TripScreen({
           {state.tripPhase === 'cash' ? (
             <>
               <Text style={[styles.sub, styles.center]}>
-                Pay {fareLabel(fare)} cash to the rider. The app does not take it.
+                Pay {fareLabel(fare)} cash directly to your rider.
               </Text>
               <PrimaryButton
-                label={mode === 'demo' ? 'Sample: rider confirmed the cash' : 'Done'}
+                label={mode === 'demo' ? 'Confirm cash paid' : 'Done'}
                 testID="v2-paid"
                 onPress={() => dispatch({ type: 'paid' })}
               />
@@ -807,11 +989,9 @@ export function RateScreen({ state, dispatch, bottom, mode, alreadyRated }: V2Ap
         {mode === 'live' ? 'How was the ride?' : 'How was the ride?'}
       </Text>
       <Text style={styles.sub}>
-        {mode === 'live'
-          ? alreadyRated
-            ? 'You already rated this trip. Cash stays between you and the rider.'
-            : 'Your rating is saved to this completed trip. Cash stays between you and the rider.'
-          : `${offer?.name ?? 'Sample rider'} · not saved`}
+        {alreadyRated
+          ? 'You already rated this trip.'
+          : `${offer?.name ?? 'Your rider'} · Rate your ride experience`}
       </Text>
       <View style={styles.stars}>
         {([1, 2, 3, 4, 5] as const).map((star) => (
@@ -961,6 +1141,69 @@ const styles = StyleSheet.create({
   locRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   pinBlack: { width: 10, height: 10, borderRadius: 5, backgroundColor: v2Color.ink },
   pinAccent: { width: 10, height: 10, borderRadius: 5, backgroundColor: v2Color.accent },
+  zoneMeta: {
+    ...fontStyle('caption', 'regular', v2Color.textSecondary),
+    marginBottom: 6,
+  },
+  placeIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: v2Color.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glassInputPill: {
+    minHeight: 44,
+    borderRadius: v2Radius.pill,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(16, 16, 16, 0.08)',
+  },
+  pickupSearchPill: {
+    marginTop: 8,
+  },
+  glassInputFocused: {
+    borderColor: 'rgba(16, 16, 16, 0.28)',
+  },
+  pillInput: {
+    flex: 1,
+    ...fontStyle('body', 'regular'),
+    paddingVertical: 8,
+    borderWidth: 0,
+    ...({ outlineWidth: 0, outlineStyle: 'none' } as object),
+  },
+  clearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickPills: {
+    marginTop: 10,
+    marginHorizontal: 20,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  inlinePills: {
+    marginTop: 10,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  inlineSuggestions: {
+    marginTop: 6,
+    borderRadius: v2Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: v2Color.line,
+    backgroundColor: v2Color.bg,
+    paddingHorizontal: 10,
+  },
   input: {
     flex: 1,
     ...fontStyle('body', 'medium'),

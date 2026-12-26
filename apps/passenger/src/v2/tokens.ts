@@ -12,10 +12,11 @@
  */
 export const v2Font = {
   family: 'Inter',
+  light: 'Inter_300Light',
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  semibold: 'Inter_500Medium',
+  bold: 'Inter_600SemiBold',
 } as const;
 
 /**
@@ -88,13 +89,13 @@ export const v2Size = {
  * tight at display sizes, matching bolt.eu’s -0.011em body tracking.
  */
 export const v2Type = {
-  display: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-  headline: { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
+  display: { fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },
+  title: { fontSize: 24, lineHeight: 30, letterSpacing: -0.45 },
+  headline: { fontSize: 16, lineHeight: 22, letterSpacing: -0.2 },
+  body: { fontSize: 15, lineHeight: 21, letterSpacing: -0.1 },
   label: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  caption: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  price: { fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
+  caption: { fontSize: 12, lineHeight: 17, letterSpacing: 0 },
+  price: { fontSize: 20, lineHeight: 24, letterSpacing: -0.35 },
   button: { fontSize: 15, lineHeight: 20, letterSpacing: 0 },
 } as const;
 

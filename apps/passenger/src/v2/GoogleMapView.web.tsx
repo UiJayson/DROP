@@ -28,29 +28,21 @@ function OriginPin() {
       aria-label="Pickup"
       role="img"
       style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: 'rgba(92,103,112,.22)',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
+        filter: 'drop-shadow(0 4px 8px rgba(16,16,16,.24))',
       }}
     >
-      <div
-        style={{
-          width: 17,
-          height: 17,
-          borderRadius: '50%',
-          background: '#212529',
-          boxShadow: '0 2px 8px rgba(33,37,41,.35)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />
-      </div>
+      <svg width="28" height="34" viewBox="0 0 24 28" fill="none">
+        <path
+          d="M12 1.5C6.75 1.5 2.5 5.75 2.5 11C2.5 17.6 12 26.5 12 26.5C12 26.5 21.5 17.6 21.5 11C21.5 5.75 17.25 1.5 12 1.5Z"
+          fill="#101010"
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+        />
+        <circle cx="12" cy="11" r="3.5" fill="#FFFFFF" />
+      </svg>
     </div>
   );
 }
@@ -65,37 +57,39 @@ function DestPin({ label }: { label: string | null }) {
       {label ? (
         <div
           style={{
-            marginBottom: 7,
-            background: '#fff',
-            color: '#212529',
-            font: "600 11px/1.2 'Inter', sans-serif",
-            padding: '6px 11px',
-            borderRadius: 14,
+            marginBottom: 6,
+            background: 'rgba(255,255,255,.92)',
+            backdropFilter: 'blur(10px)',
+            color: '#101010',
+            font: "500 11px/1.2 'Inter', sans-serif",
+            padding: '5px 11px',
+            borderRadius: 999,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 14px rgba(33,37,41,.16)',
-            border: '1px solid rgba(33,37,41,.06)',
-            maxWidth: 168,
+            boxShadow: '0 4px 14px rgba(16,16,16,.14)',
+            border: '1px solid rgba(16,16,16,.08)',
+            maxWidth: 172,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
           }}
         >
-          {label} ›
+          {label}
         </div>
       ) : null}
-      <div
-        style={{
-          width: 18,
-          height: 18,
-          borderRadius: 5,
-          background: '#212529',
-          boxShadow: '0 2px 8px rgba(33,37,41,.35)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <svg
+        width="26"
+        height="32"
+        viewBox="0 0 24 28"
+        fill="none"
+        style={{ filter: 'drop-shadow(0 3px 6px rgba(16,16,16,.22))' }}
       >
-        <div style={{ width: 7, height: 7, borderRadius: 2, background: '#fff' }} />
-      </div>
+        <path
+          d="M12 1.5C6.75 1.5 2.5 5.75 2.5 11C2.5 17.6 12 26.5 12 26.5C12 26.5 21.5 17.6 21.5 11C21.5 5.75 17.25 1.5 12 1.5Z"
+          fill="#101010"
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+        />
+        <rect x="9" y="8" width="6" height="6" rx="1.5" fill="#FFFFFF" />
+      </svg>
     </div>
   );
 }

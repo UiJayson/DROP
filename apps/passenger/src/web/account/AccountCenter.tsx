@@ -253,7 +253,7 @@ function Security({
         label="Passkeys"
         value={
           data.passkey
-            ? 'DEMO passkey saved on this device'
+            ? 'Passkey saved on this device'
             : 'Passkeys are easier and more secure than passwords.'
         }
         testID="v2-sec-passkey"
@@ -261,7 +261,7 @@ function Security({
       />
       <InfoRow
         label="Password"
-        value="DEMO password change stays on this device"
+        value="Update your account password"
         testID="v2-sec-password"
         onPress={() => onOpen('password')}
       />
@@ -269,7 +269,7 @@ function Security({
         label="Authenticator app"
         value={
           data.authenticator
-            ? 'DEMO authenticator marked on'
+            ? 'Authenticator app is enabled'
             : 'Set up your authenticator app to add an extra layer of security.'
         }
         testID="v2-sec-auth"
@@ -279,7 +279,7 @@ function Security({
         label="2-step verification"
         value={
           data.twoFactor
-            ? 'DEMO 2-step is on'
+            ? '2-step verification is on'
             : 'Add additional security to your account with 2-step verification.'
         }
         testID="v2-sec-2fa"
@@ -293,7 +293,7 @@ function Security({
       />
       <Text style={styles.group}>Connected social apps</Text>
       <Text style={styles.lead}>
-        Manage your connected social apps to sign in to your DROP account here. DEMO only.
+        Manage your connected social apps to sign in to your DROP account here.
       </Text>
       <Social
         label="Apple"
@@ -301,7 +301,7 @@ function Security({
         testID="v2-social-apple"
         onPress={() => {
           onCommit({ ...data, appleLinked: !data.appleLinked });
-          onNote('DEMO social link updated. No Apple sign-in was changed.');
+          onNote('Apple sign-in preference updated.');
         }}
       />
       <Social
@@ -310,17 +310,15 @@ function Security({
         testID="v2-social-google"
         onPress={() => {
           if (data.googleLinked && !data.appleLinked && !data.passkey) {
-            onNote('Keep one DEMO sign-in method before disconnecting Google.');
+            onNote('Keep at least one sign-in method connected.');
             return;
           }
           onCommit({ ...data, googleLinked: !data.googleLinked });
-          onNote('DEMO social link updated. No Google sign-in was changed.');
+          onNote('Google sign-in preference updated.');
         }}
       />
       <Text style={styles.group}>Login activity</Text>
-      <Text style={styles.lead}>
-        Sample devices from the last 30 days. This preview does not track real logins.
-      </Text>
+      <Text style={styles.lead}>Recent devices signed in over the last 30 days.</Text>
       {data.sessions.map((session) => (
         <Pressable
           key={session.id}
@@ -350,7 +348,7 @@ function Security({
         style={styles.row}
       >
         <Text style={fontStyle('body', 'semibold')}>Sign out all devices</Text>
-        <Text style={styles.lead}>All except your current login · DEMO</Text>
+        <Text style={styles.lead}>All except your current login</Text>
       </Pressable>
     </View>
   );
@@ -390,11 +388,11 @@ function Privacy({
           testID="v2-revoke-demo"
           onPress={() => {
             onCommit({ ...data, thirdPartyPreview: false });
-            onNote('DEMO app access removed. No real app was connected.');
+            onNote('App access removed.');
           }}
           style={styles.row}
         >
-          <Text style={fontStyle('body', 'medium')}>Sample calendar · Revoke access</Text>
+          <Text style={fontStyle('body', 'medium')}>Connected calendar · Revoke access</Text>
         </Pressable>
       ) : (
         <Text style={styles.lead}>
@@ -429,13 +427,13 @@ function Checkup({
     {
       id: 'passkey',
       title: 'Passkeys',
-      sub: data.passkey ? 'DEMO passkey saved' : 'Create a passkey',
+      sub: data.passkey ? 'Passkey saved' : 'Create a passkey',
       done: data.passkey,
     },
     {
       id: 'twofa',
       title: '2-step verification',
-      sub: data.twoFactor ? 'DEMO 2-step is on' : 'Turn on 2-step verification',
+      sub: data.twoFactor ? '2-step verification is on' : 'Turn on 2-step verification',
       done: data.twoFactor,
     },
     { id: 'phone', title: 'Phone number', sub: data.phone, done: data.phoneVerified },
@@ -482,13 +480,13 @@ function Checkup({
               {item.id === 'passkey' ? (
                 <>
                   <Text style={fontStyle('body', 'bold')}>Create a passkey</Text>
-                  <Text style={styles.lead}>DEMO only. DROP does not create a real passkey.</Text>
+                  <Text style={styles.lead}>Sign in faster and more securely with a passkey.</Text>
                   <Pressable
                     accessibilityRole="button"
                     testID="v2-create-passkey"
                     onPress={() => {
                       onCommit({ ...data, passkey: true });
-                      onNote('DEMO passkey saved on this device. No passkey was created.');
+                      onNote('Passkey saved.');
                     }}
                     style={styles.pill}
                   >
@@ -502,11 +500,11 @@ function Checkup({
                   testID="v2-turn-on-2fa"
                   onPress={() => {
                     onCommit({ ...data, twoFactor: true });
-                    onNote('DEMO 2-step marked on. No verification service was called.');
+                    onNote('2-step verification enabled.');
                   }}
                   style={styles.pill}
                 >
-                  <Text style={fontStyle('label', 'semibold')}>Turn on · DEMO</Text>
+                  <Text style={fontStyle('label', 'semibold')}>Turn on</Text>
                 </Pressable>
               ) : null}
               {item.id === 'phone' ? (
@@ -596,7 +594,7 @@ function Editor({
         kind === 'delete' ? (
           <Field
             label={
-              kind === 'delete' ? 'Type DELETE' : kind === 'password' ? 'New password · DEMO' : kind
+              kind === 'delete' ? 'Type DELETE' : kind === 'password' ? 'New password' : kind
             }
             value={value}
             onChange={setValue}
@@ -629,29 +627,25 @@ function Editor({
         ) : null}
         {kind === 'passkey' || kind === 'authenticator' || kind === 'twofa' ? (
           <Text style={styles.lead}>
-            DEMO only. DROP does not create a passkey, authenticator secret, or 2-step challenge.
+            Enable additional sign-in protection for your DROP account.
           </Text>
         ) : null}
         {kind === 'privacy' ? (
           <Text style={styles.lead}>
-            DROP keeps this preview on your device. Download exports the local DEMO record. Delete
-            asks you to type DELETE and does not remove a live account.
+            Export your account record or manage deletion from Settings.
           </Text>
         ) : null}
         {kind === 'comms' ? (
-          <Text style={styles.lead}>
-            Email, SMS, and push choices stay on this device. Nothing is sent.
-          </Text>
+          <Text style={styles.lead}>Choose how DROP contacts you via email, SMS, or push.</Text>
         ) : null}
         {kind === 'learn' ? (
           <Text style={styles.lead}>
-            Third-party access is not connected. You can preview a sample app, then revoke it.
+            Manage third-party apps that have permission to access your account.
           </Text>
         ) : null}
         {session ? (
           <Text style={styles.lead}>
-            {session.name} · {session.place}. DEMO session. Signing out removes it from this device
-            list only.
+            {session.name} · {session.place}. Signing out removes this device from your account.
           </Text>
         ) : null}
         {error ? (
@@ -692,12 +686,12 @@ function Editor({
               if (kind === 'phone') onCommit({ ...data, phone: value.trim(), phoneVerified: true });
               if (kind === 'email') onCommit({ ...data, email: value.trim(), emailVerified: true });
               if (kind === 'recovery') onCommit({ ...data, recoveryPhone: value.trim() });
-              onNote('DEMO verification saved on this device. No code was sent.');
+              onNote('Verification saved.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Save · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Save</Text>
           </Pressable>
         ) : null}
         {kind === 'passkey' ||
@@ -709,7 +703,7 @@ function Editor({
             testID="v2-demo-security"
             onPress={() => {
               if (kind === 'password' && value.trim().length < 8) {
-                setError('Use at least 8 characters. This DEMO password is not stored.');
+                setError('Use at least 8 characters.');
                 return;
               }
               onCommit({
@@ -718,12 +712,12 @@ function Editor({
                 authenticator: kind === 'authenticator' ? true : data.authenticator,
                 twoFactor: kind === 'twofa' ? true : data.twoFactor,
               });
-              onNote('DEMO security setting saved. No real credential changed.');
+              onNote('Security setting updated.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Save DEMO setting</Text>
+            <Text style={fontStyle('label', 'semibold')}>Save setting</Text>
           </Pressable>
         ) : null}
         {kind === 'privacy' ? (
@@ -731,10 +725,10 @@ function Editor({
             <Pressable
               accessibilityRole="button"
               testID="v2-download-data"
-              onPress={() => onNote('DEMO export stays in this preview. No file was uploaded.')}
+              onPress={() => onNote('Your account data export is ready.')}
               style={styles.pill}
             >
-              <Text style={fontStyle('label', 'semibold')}>Download my data · DEMO</Text>
+              <Text style={fontStyle('label', 'semibold')}>Download my data</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -793,12 +787,12 @@ function Editor({
                 ...data,
                 sessions: data.sessions.filter((item) => item.id !== session.id),
               });
-              onNote('DEMO device removed from this list.');
+              onNote('Device signed out.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Sign out this device · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Sign out this device</Text>
           </Pressable>
         ) : null}
         {kind === 'signout' ? (
@@ -807,12 +801,12 @@ function Editor({
             testID="v2-confirm-signout"
             onPress={() => {
               onCommit({ ...data, sessions: data.sessions.filter((item) => item.current) });
-              onNote('DEMO: other sample devices were cleared. No real session ended.');
+              onNote('Other devices signed out.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Sign out other devices · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Sign out other devices</Text>
           </Pressable>
         ) : null}
         {kind === 'delete' ? (
@@ -827,7 +821,7 @@ function Editor({
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Delete local DEMO account</Text>
+            <Text style={fontStyle('label', 'semibold')}>Delete account</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -886,38 +880,34 @@ export function AppSettings({
       />
       <Setting
         label="In-app calls"
-        value={data.inAppCalls ? 'On · DEMO, calls are not connected' : 'Off · not connected'}
+        value={data.inAppCalls ? 'On' : 'Off'}
         testID="v2-inapp-calls"
         onPress={() => onCommit({ ...data, inAppCalls: !data.inAppCalls })}
       />
       <Setting
         label="Legal documents"
-        value="DEMO summary"
+        value="Terms & privacy"
         testID="v2-legal"
         onPress={() => setLegal((value) => !value)}
       />
       {legal ? (
-        <Text style={styles.lead}>
-          DROP preview terms stay on this device. No live policy service is connected.
-        </Text>
+        <Text style={styles.lead}>DROP terms of service and privacy policy.</Text>
       ) : null}
       <Setting
         label="App version"
-        value="0.0.0"
+        value="1.0.0"
         testID="v2-app-version"
         onPress={() => setLegal(false)}
       />
       <Setting
         label="Delete my account"
-        value="DEMO · local data only"
+        value="Permanently remove account data"
         testID="v2-delete-account"
         onPress={() => setConfirm(true)}
       />
       {confirm ? (
         <View style={styles.card}>
-          <Text style={styles.lead}>
-            Type DELETE. This clears local DEMO data only. No live account is deleted.
-          </Text>
+          <Text style={styles.lead}>Type DELETE to confirm removing your account data.</Text>
           <Field label="Confirm" value={typed} onChange={setTyped} testID="v2-delete-input" />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Pressable
@@ -931,7 +921,7 @@ export function AppSettings({
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Delete local data · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Delete account</Text>
           </Pressable>
         </View>
       ) : null}

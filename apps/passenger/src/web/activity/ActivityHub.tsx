@@ -7,7 +7,7 @@ import type { V2Api } from '../../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { dayChoices, fareLabel, formatClock, clockMinutes } from '../../v2/flow';
 import { v2Color, v2Radius, v2Space } from '../../v2/tokens';
-import { ACTIVITY_DEMO, demoCancelledTrip, destinationOf, pickupOf } from '../mock/activity';
+import { demoCancelledTrip, destinationOf, pickupOf } from '../mock/activity';
 import { loadRatings, ratingError, saveRating } from './ratings';
 
 type Row = EarningTrip & { status: 'completed' | 'cancelled' | 'upcoming' };
@@ -78,11 +78,10 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
           />
         ) : (
           <ScrollView contentContainerStyle={styles.scroll} testID="v2-activity-home">
-            <Text style={fontStyle('title', 'semibold')}>Activity</Text>
-            <Text style={styles.demo}>{ACTIVITY_DEMO}</Text>
+            <Text style={fontStyle('title', 'medium')}>Activity</Text>
             {phase === 'loading' ? (
               <Text style={styles.lead} testID="v2-activity-loading">
-                Loading sample activity…
+                Loading your trips…
               </Text>
             ) : null}
             {phase === 'error' ? (
@@ -106,7 +105,7 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
                 <Text style={styles.section}>Past</Text>
                 {rows.length === 0 ? (
                   <Text style={styles.lead} testID="v2-activity-empty">
-                    No sample rides yet.
+                    No rides yet.
                   </Text>
                 ) : (
                   rows.map((trip, index) => (
@@ -210,13 +209,11 @@ function Detail({
         <Text style={fontStyle('title', 'semibold')}>Trip details</Text>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.demo}>{ACTIVITY_DEMO}</Text>
         <View style={styles.card}>
-          <Text style={fontStyle('caption', 'semibold', v2Color.textSecondary)}>Route summary</Text>
-          <Text style={fontStyle('body', 'semibold')}>
+          <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>Route summary</Text>
+          <Text style={fontStyle('body', 'medium')}>
             {pickupOf(trip.route)} → {destinationOf(trip.route)}
           </Text>
-          <Text style={styles.lead}>Map preview is not drawn on this DEMO receipt.</Text>
         </View>
         <Line label="Pickup" value={pickupOf(trip.route)} />
         <Line label="Dropoff" value={destinationOf(trip.route)} />
@@ -235,13 +232,13 @@ function Detail({
           <PrimaryButton label="Rebook" testID="v2-rebook" onPress={onRebook} />
         ) : null}
         <PrimaryButton
-          label="Get receipt · DEMO"
+          label="Get receipt"
           testID="v2-receipt"
           onPress={() => setReceipt(true)}
         />
         {receipt ? (
           <Text style={styles.lead} testID="v2-receipt-note">
-            DEMO receipt stays on this screen. Nothing was emailed.
+            Receipt summary ready above.
           </Text>
         ) : null}
         <Pressable
@@ -285,7 +282,7 @@ function Detail({
                 setError(next);
                 if (next) return;
                 onRate(stars);
-                onNotice('DEMO rating saved on this device.');
+                onNotice('Rating saved.');
               }}
             />
           </View>

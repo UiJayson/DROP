@@ -595,8 +595,8 @@ const sheetCopy = {
     body: 'DROP copies a time-limited share link. Phone numbers, PIN, and fare stay hidden.',
   },
   services: {
-    title: 'DEMO · Coming soon',
-    body: 'Send Items is not available yet. Nothing is booked or sent.',
+    title: 'Send Items · Coming soon',
+    body: 'Package delivery is launching soon in Lagos.',
   },
   none: { title: '', body: '' },
 } as const;

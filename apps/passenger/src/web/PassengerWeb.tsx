@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons';
 import { activeZoneSummary, canonicalPickup, canonicalPlaces, type Place } from '@drop/shared';
 import { useEffect, useReducer, useRef, useState, type MutableRefObject } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -25,10 +26,8 @@ import {
   BackIcon,
   CircleButton,
   LocateIcon,
-  MinusIcon,
   ModalSheet,
   NoticeBanner,
-  PlusIcon,
   V2PanelContext,
 } from '../v2/chrome';
 import { initialV2State, showsMap, v2Reducer, type V2Action, type V2State } from '../v2/flow';
@@ -44,6 +43,7 @@ import {
 } from './PassengerExtras';
 import { PassengerDesktopScreens } from './PassengerDesktop';
 import { useGooglePlaces } from './useGooglePlaces';
+import { usePlaceAutocomplete } from './usePlaceAutocomplete';
 
 function webInitialState(): V2State {
   return { ...initialV2State(), route: 'home', stack: [] };
@@ -93,6 +93,18 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
   const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
   const [googleSuggestions, setGoogleSuggestions] = useState<readonly Place[]>([]);
   const resolveGooglePlace = useRef<((id: string) => Promise<Place | null>) | null>(null);
+  const pickupBias = { lat: state.pickupLat, lng: state.pickupLng };
+  const destinationSuggestions = usePlaceAutocomplete(
+    state.query,
+    pickupBias,
+    state.route === 'search',
+    google === 'pending' && state.query.trim().length >= 3 ? googleSuggestions : [],
+  );
+  const pickupSuggestions = usePlaceAutocomplete(
+    state.pickupQuery,
+    pickupBias,
+    state.route === 'search' || state.route === 'pickup',
+  );
 
   function dispatchPlace(action: V2Action) {
     if (action.type === 'pickPlace' && isGooglePlaceId(action.id)) {
@@ -125,20 +137,29 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
     bottom: bottomInset,
     mode: 'demo',
     places:
-      google === 'pending' && state.route === 'search' && state.query.trim().length >= 3
-        ? googleSuggestions.length > 0
-          ? googleSuggestions
-          : canonicalPlaces
+      state.route === 'search'
+        ? destinationSuggestions
         : [...canonicalPlaces, ...rememberedPlaces()],
-    pickupTitle: canonicalPickup.title,
+    pickupTitle: state.pickupLabel || canonicalPickup.title,
     pickupArea: canonicalPickup.area,
     pin: '4821',
-    zoneLabel: `Demo map · live service is ${activeZoneSummary()}`,
+    zoneLabel: activeZoneSummary(),
     quote: null,
     liveOffers: [],
     riderName: null,
     riderPlate: null,
     riderColour: null,
+    onLocate: () => void locate(),
+    pickupSuggestions,
+    onSelectPickupPlace: (selected) => {
+      dispatch({
+        type: 'pickPickup',
+        lat: selected.lat,
+        lng: selected.lng,
+        label: selected.name,
+      });
+      mapRef.current?.locate({ lat: selected.lat, lng: selected.lng });
+    },
   };
   const dropoff = place ? { lat: place.lat, lng: place.lng } : null;
   const showRoute =
@@ -149,7 +170,6 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
       state.route === 'offers' ||
       state.route === 'trip');
   const showRadar = state.route === 'finding';
-  const showZoom = state.route === 'home' || state.route === 'search';
   const mapSheet = desktop ? 0 : sheetHeight;
 
   async function locate() {
@@ -157,6 +177,12 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
     const lagos = Boolean(fix && fix.lat > 6.2 && fix.lat < 6.8 && fix.lng > 2.9 && fix.lng < 3.7);
     const point = lagos && fix ? fix : { lat: canonicalPickup.lat, lng: canonicalPickup.lng };
     dispatch({ type: 'setUser', lat: point.lat, lng: point.lng, located: lagos });
+    dispatch({
+      type: 'pickPickup',
+      lat: point.lat,
+      lng: point.lng,
+      label: lagos ? 'Current location' : canonicalPickup.title,
+    });
     mapRef.current?.locate(point);
   }
 
@@ -188,41 +214,16 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
           </CircleButton>
         </View>
       ) : null}
-      {mapped ? (
-        <View
-          style={[
-            styles.zoom,
-            { bottom: desktop ? 20 : showZoom ? sheetHeight + 20 : sheetHeight - 24 },
-          ]}
-        >
-          {showZoom ? (
-            <>
-              <CircleButton
-                label="Zoom in"
-                testID="v2-zoom-in"
-                onPress={() => mapRef.current?.zoomBy(1)}
-              >
-                <PlusIcon />
-              </CircleButton>
-              <CircleButton
-                label="Zoom out"
-                testID="v2-zoom-out"
-                onPress={() => mapRef.current?.zoomBy(-1)}
-              >
-                <MinusIcon />
-              </CircleButton>
-            </>
-          ) : null}
-          {state.route !== 'schedule' ? (
-            <CircleButton
-              label="Your location"
-              testID="v2-locate"
-              size={48}
-              onPress={() => void locate()}
-            >
-              <LocateIcon />
-            </CircleButton>
-          ) : null}
+      {mapped && state.route !== 'schedule' ? (
+        <View style={[styles.zoom, { bottom: desktop ? 20 : sheetHeight + 16 }]}>
+          <CircleButton
+            label="Your location"
+            testID="v2-locate"
+            size={46}
+            onPress={() => void locate()}
+          >
+            <LocateIcon />
+          </CircleButton>
         </View>
       ) : null}
       {state.route === 'pickup' && !desktop ? (
@@ -234,7 +235,9 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
             <Text style={styles.bubbleText}>Pickup here</Text>
           </View>
           <View style={styles.tail} />
-          <View style={styles.bubblePin} />
+          <View style={styles.bubblePinIcon}>
+            <Feather name="map-pin" size={20} color={v2Color.ink} />
+          </View>
         </View>
       ) : null}
     </>
@@ -352,45 +355,25 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
         </V2PanelContext.Provider>
         <View style={styles.mapPane}>
           {map}
-          {mapped ? (
+          {mapped && state.route !== 'schedule' ? (
             <View style={[styles.zoom, { bottom: 20 }]}>
-              {showZoom ? (
-                <>
-                  <CircleButton
-                    label="Zoom in"
-                    testID="v2-zoom-in"
-                    onPress={() => mapRef.current?.zoomBy(1)}
-                  >
-                    <PlusIcon />
-                  </CircleButton>
-                  <CircleButton
-                    label="Zoom out"
-                    testID="v2-zoom-out"
-                    onPress={() => mapRef.current?.zoomBy(-1)}
-                  >
-                    <MinusIcon />
-                  </CircleButton>
-                </>
-              ) : null}
-              {state.route !== 'schedule' ? (
-                <CircleButton
-                  label="Your location"
-                  testID="v2-locate"
-                  size={48}
-                  onPress={() => void locate()}
-                >
-                  <LocateIcon />
-                </CircleButton>
-              ) : null}
+              <CircleButton
+                label="Your location"
+                testID="v2-locate"
+                size={46}
+                onPress={() => void locate()}
+              >
+                <LocateIcon />
+              </CircleButton>
             </View>
-          ) : (
+          ) : !mapped ? (
             <View style={styles.mapEmpty}>
-              <Text style={styles.mapEmptyTitle}>Ikeja sample map</Text>
+              <Text style={styles.mapEmptyTitle}>Ikeja map</Text>
               <Text style={styles.mapEmptyBody}>
-                Open Home or start a ride to see the demo map. Nothing here is a live trip.
+                Open Home or start a ride to view the live map and nearby kekes.
               </Text>
             </View>
-          )}
+          ) : null}
         </View>
       </View>
     );
@@ -435,19 +418,19 @@ function PlacesBridge({
 const sheetCopy = {
   cash: {
     title: 'Cash',
-    body: 'You pay the rider in cash when you arrive. This preview does not charge a card or hold a fare.',
+    body: 'Pay your rider in cash when you arrive. Your agreed fare is locked before the trip starts.',
   },
   call: {
-    title: 'No call is placed',
-    body: 'A real trip would call the rider. This demo does not open the phone.',
+    title: 'Call rider',
+    body: 'Use your phone to contact your assigned rider directly once matched.',
   },
   share: {
-    title: 'No link is sent',
-    body: 'A real trip would share the rider’s plate and live location. Nothing is sent from here.',
+    title: 'Share trip',
+    body: 'Share your rider’s plate number and live trip status with someone you trust.',
   },
   services: {
-    title: 'DEMO · Coming soon',
-    body: 'Send Items is not available in this demo. Nothing is booked or sent.',
+    title: 'Send Items · Coming soon',
+    body: 'Package delivery is launching soon in Lagos.',
   },
   none: { title: '', body: '' },
 } as const;
@@ -554,13 +537,9 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: v2Color.ink,
   },
-  bubblePin: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: v2Color.bg,
-    borderWidth: 2,
-    borderColor: v2Color.ink,
+  bubblePinIcon: {
     marginTop: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

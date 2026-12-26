@@ -37,7 +37,8 @@ export default function App() {
     const style = document.createElement('style');
     style.id = id;
     style.textContent = `
-      :focus-visible { outline: 3px solid ${v2Color.accent}; outline-offset: 2px; }
+      :focus-visible { outline: 1.5px solid rgba(16, 16, 16, 0.24); outline-offset: 2px; }
+      input:focus, input:focus-visible, textarea:focus, textarea:focus-visible { outline: none; box-shadow: none; }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
           animation-duration: 0.01ms !important;

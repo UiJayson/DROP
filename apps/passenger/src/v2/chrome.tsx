@@ -37,7 +37,7 @@ const kekeArt = require('../../../../packages/ui/assets/keke/keke.webp');
 
 export function fontStyle(
   role: keyof typeof v2Type,
-  weight: 'regular' | 'medium' | 'semibold' | 'bold' = 'regular',
+  weight: 'light' | 'regular' | 'medium' | 'semibold' | 'bold' = 'regular',
   color: string = v2Color.text,
 ): TextStyle {
   const scale = v2Type[role];
@@ -539,16 +539,18 @@ export function SearchIcon({ color = v2Color.textSecondary }: { color?: string }
   );
 }
 
+/** Crisp Lucide-style LocateFixed icon for centering on the user's position. */
 export function LocateIcon() {
   return (
-    <Svg width={20} height={20} viewBox="0 0 20 20">
-      <Circle cx={10} cy={10} r={3} stroke={v2Color.ink} strokeWidth={1.6} fill="none" />
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M10 2.5 V5.2 M10 14.8 V17.5 M2.5 10 H5.2 M14.8 10 H17.5"
+        d="M2 12h3M19 12h3M12 2v3M12 19v3"
         stroke={v2Color.ink}
-        strokeWidth={1.6}
+        strokeWidth={1.75}
         strokeLinecap="round"
       />
+      <Circle cx={12} cy={12} r={7} stroke={v2Color.ink} strokeWidth={1.75} />
+      <Circle cx={12} cy={12} r={2.5} fill={v2Color.ink} />
     </Svg>
   );
 }

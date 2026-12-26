@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GlassSurface } from '../components/glassyui/glass-surface';
 import type { V2Api } from './api';
 import { SearchIcon, fontStyle } from './chrome';
 import { v2Color, v2Radius, v2Shadow } from './tokens';
@@ -61,7 +62,7 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           </Pressable>
         ))}
       </View>
-      <View style={styles.where}>
+      <GlassSurface preset="subtle" elevation="base" style={styles.where}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Where to?"
@@ -70,7 +71,7 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           style={styles.whereMain}
         >
           <SearchIcon />
-          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>Where to?</Text>
+          <Text style={fontStyle('body', 'regular', v2Color.textSecondary)}>Where to?</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -80,11 +81,11 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
           style={({ pressed }) => [styles.laterHit, pressed && styles.pressed]}
         >
           <View style={styles.later}>
-            <Feather name="calendar" size={16} color={v2Color.ink} />
-            <Text style={fontStyle('label', 'semibold')}>Later</Text>
+            <Feather name="calendar" size={15} color={v2Color.ink} />
+            <Text style={fontStyle('label', 'medium')}>Later</Text>
           </View>
         </Pressable>
-      </View>
+      </GlassSurface>
     </View>
   );
 }

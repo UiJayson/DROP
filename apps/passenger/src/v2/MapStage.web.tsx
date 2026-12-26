@@ -56,27 +56,28 @@ function element(html: string, label: string): HTMLDivElement {
   return root;
 }
 
-/** Ink origin disc with a white centre dot and a restrained blue halo. */
+/** Polished Lucide-style teardrop map pin for pickup. */
 function originNode(): HTMLDivElement {
   const root = element(
-    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(92,103,112,.22);display:flex;align-items:center;justify-content:center">
-      <div style="width:17px;height:17px;border-radius:50%;background:#212529;box-shadow:0 2px 8px rgba(33,37,41,.35);display:flex;align-items:center;justify-content:center">
-        <div style="width:6px;height:6px;border-radius:50%;background:#fff"></div>
-      </div>
+    `<div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 4px 8px rgba(16,16,16,.24))">
+      <svg width="28" height="34" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 1.5C6.75 1.5 2.5 5.75 2.5 11C2.5 17.6 12 26.5 12 26.5C12 26.5 21.5 17.6 21.5 11C21.5 5.75 17.25 1.5 12 1.5Z" fill="#101010" stroke="#FFFFFF" stroke-width="1.5"/>
+        <circle cx="12" cy="11" r="3.5" fill="#FFFFFF"/>
+      </svg>
     </div>`,
     'Pickup',
   );
   root.style.width = '28px';
-  root.style.height = '28px';
+  root.style.height = '34px';
   return root;
 }
 
 function destNode(label: string | null): HTMLDivElement {
   const chip = label
-    ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 'Inter_600SemiBold','Inter',sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
+    ? `<div style="margin-bottom:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);color:#101010;font:500 11px/1.2 'Inter_500Medium','Inter',sans-serif;padding:5px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px rgba(16,16,16,.14);border:1px solid rgba(16,16,16,.08);max-width:172px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>`
     : '';
   return element(
-    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:18px;height:18px;border-radius:5px;background:#111;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center"><div style="width:7px;height:7px;border-radius:2px;background:#fff"></div></div></div>`,
+    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<svg width="26" height="32" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 6px rgba(16,16,16,.22))"><path d="M12 1.5C6.75 1.5 2.5 5.75 2.5 11C2.5 17.6 12 26.5 12 26.5C12 26.5 21.5 17.6 21.5 11C21.5 5.75 17.25 1.5 12 1.5Z" fill="#101010" stroke="#FFFFFF" stroke-width="1.5"/><rect x="9" y="8" width="6" height="6" rx="1.5" fill="#FFFFFF"/></svg></div>`,
     label ? `Destination ${label}` : 'Destination',
   );
 }

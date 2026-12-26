@@ -28,11 +28,10 @@ export function RiderWeb() {
         >
           <Text style={fontStyle('label', 'semibold')}>Passenger</Text>
         </Pressable>
-        <Text style={styles.kicker}>Rider demo</Text>
-        <Text style={fontStyle('display', 'semibold')}>Drive when you are ready</Text>
+        <Text style={styles.kicker}>Rider mode</Text>
+        <Text style={fontStyle('display', 'medium')}>Drive when you are ready</Text>
         <Text style={styles.lead}>
-          Sample requests, cash, and earnings stay on this device. Going online does not put a live
-          keke on the road.
+          Accept nearby DROP requests, negotiate cash fares, and track your daily earnings.
         </Text>
         <View style={styles.tabs}>
           <WebPill
@@ -113,7 +112,7 @@ export function RiderWeb() {
 
             {state.phase !== 'idle' && state.active ? (
               <WebCard testID="rider-active-trip" selected>
-                <Text style={styles.kicker}>ACTIVE SAMPLE TRIP</Text>
+                <Text style={styles.kicker}>ACTIVE TRIP</Text>
                 <Text style={fontStyle('title', 'semibold')}>
                   {state.active.pickup} → {state.active.dropoff}
                 </Text>
@@ -155,12 +154,10 @@ export function RiderWeb() {
               <View style={styles.stack}>
                 <Text style={fontStyle('title', 'semibold')}>Incoming DROPs</Text>
                 {!state.online ? (
-                  <Text style={styles.lead}>Go online to see sample requests.</Text>
+                  <Text style={styles.lead}>Go online to receive nearby requests.</Text>
                 ) : null}
                 {state.online && state.requests.length === 0 ? (
-                  <Text style={styles.lead}>
-                    No sample requests left. Decline or accept cleared the queue.
-                  </Text>
+                  <Text style={styles.lead}>No incoming requests right now.</Text>
                 ) : null}
                 {state.online
                   ? state.requests.map((request) => (
@@ -172,7 +169,7 @@ export function RiderWeb() {
                           {request.pickup} → {request.dropoff}
                         </Text>
                         <Text style={styles.meta}>
-                          {request.km.toFixed(1)} km · {request.etaMin} min sample ETA
+                          {request.km.toFixed(1)} km · {request.etaMin} min ETA
                         </Text>
                         <View style={styles.row}>
                           <WebPill
@@ -197,7 +194,7 @@ export function RiderWeb() {
                         </View>
                         {counterFor === request.id ? (
                           <View style={styles.counter} testID="rider-counter-box">
-                            <Text style={styles.meta}>Sample counter</Text>
+                            <Text style={styles.meta}>Counter offer</Text>
                             <View style={styles.row}>
                               <WebPill
                                 label="−"
@@ -218,7 +215,7 @@ export function RiderWeb() {
                               />
                             </View>
                             <PrimaryButton
-                              label="Send sample counter"
+                              label="Send counter"
                               testID="rider-counter-send"
                               onPress={() => dispatch({ type: 'sendCounter' })}
                             />
@@ -235,9 +232,9 @@ export function RiderWeb() {
         {tab === 'earnings' ? (
           <View testID="rider-earnings">
             <WebCard>
-              <Text style={styles.kicker}>SAMPLE EARNINGS</Text>
-              <Text style={fontStyle('display', 'semibold')}>{formatNaira(state.earnedKobo)}</Text>
-              <Text style={styles.lead}>Cash recorded in this demo. Nothing is paid out.</Text>
+              <Text style={styles.kicker}>EARNINGS</Text>
+              <Text style={fontStyle('display', 'medium')}>{formatNaira(state.earnedKobo)}</Text>
+              <Text style={styles.lead}>Cash collected from completed trips.</Text>
             </WebCard>
             {state.history.map((trip) => (
               <View key={trip.id} style={styles.history} testID={`rider-earn-${trip.id}`}>
