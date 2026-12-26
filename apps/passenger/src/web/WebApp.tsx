@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { GlassProvider } from '../components/glassyui/glass-provider';
 import { v2FontFaces } from '../v2/fonts';
 import { v2Color } from '../v2/tokens';
 import { AdminWeb } from './AdminWeb';
 import { PassengerWeb } from './PassengerWeb';
+import { AppPreferencesProvider, useAppPrefs } from './preferences';
 import { RiderWeb } from './RiderWeb';
 import { readWebSurface, type WebSurface } from './surface';
 
@@ -29,12 +31,17 @@ export function WebApp() {
   }
   return (
     <SafeAreaProvider>
-      <WebShell />
+      <GlassProvider defaultTheme="light">
+        <AppPreferencesProvider>
+          <WebShell />
+        </AppPreferencesProvider>
+      </GlassProvider>
     </SafeAreaProvider>
   );
 }
 
 function WebShell() {
+  const { palette } = useAppPrefs();
   const [surface, setSurface] = useState<WebSurface>(() => {
     restoreSpaPath();
     return readWebSurface();
@@ -47,7 +54,7 @@ function WebShell() {
   }, []);
 
   return (
-    <View style={styles.root} testID="web-root">
+    <View style={[styles.root, { backgroundColor: palette.canvas }]} testID="web-root">
       <View style={styles.body}>
         {surface === 'passenger' ? <PassengerWeb /> : null}
         {surface === 'rider' ? <RiderWeb /> : null}

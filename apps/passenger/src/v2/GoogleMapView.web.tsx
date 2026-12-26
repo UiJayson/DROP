@@ -28,29 +28,21 @@ function OriginPin() {
       aria-label="Pickup"
       role="img"
       style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: 'rgba(92,103,112,.22)',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
+        filter: 'drop-shadow(0 2px 5px rgba(16,16,16,.14))',
       }}
     >
-      <div
-        style={{
-          width: 17,
-          height: 17,
-          borderRadius: '50%',
-          background: '#212529',
-          boxShadow: '0 2px 8px rgba(33,37,41,.35)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />
-      </div>
+      <svg width="20" height="24" viewBox="0 0 24 28" fill="none">
+        <path
+          d="M12 2C7.03 2 3 6.03 3 11C3 17.2 12 25.5 12 25.5C12 25.5 21 17.2 21 11C21 6.03 16.97 2 12 2Z"
+          fill="rgba(255,255,255,0.94)"
+          stroke="#101010"
+          strokeWidth="1.6"
+        />
+        <circle cx="12" cy="11" r="2.8" fill="none" stroke="#101010" strokeWidth="1.5" />
+      </svg>
     </div>
   );
 }
@@ -65,37 +57,48 @@ function DestPin({ label }: { label: string | null }) {
       {label ? (
         <div
           style={{
-            marginBottom: 7,
-            background: '#fff',
-            color: '#212529',
-            font: "600 11px/1.2 'Inter', sans-serif",
-            padding: '6px 11px',
-            borderRadius: 14,
+            marginBottom: 5,
+            background: 'rgba(255,255,255,.92)',
+            backdropFilter: 'blur(10px)',
+            color: '#101010',
+            font: "400 11px/1.2 'Inter', sans-serif",
+            padding: '4px 10px',
+            borderRadius: 999,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 14px rgba(33,37,41,.16)',
-            border: '1px solid rgba(33,37,41,.06)',
+            boxShadow: '0 2px 10px rgba(16,16,16,.10)',
+            border: '1px solid rgba(16,16,16,.08)',
             maxWidth: 168,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
           }}
         >
-          {label} ›
+          {label}
         </div>
       ) : null}
-      <div
-        style={{
-          width: 18,
-          height: 18,
-          borderRadius: 5,
-          background: '#212529',
-          boxShadow: '0 2px 8px rgba(33,37,41,.35)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <svg
+        width="20"
+        height="24"
+        viewBox="0 0 24 28"
+        fill="none"
+        style={{ filter: 'drop-shadow(0 2px 5px rgba(16,16,16,.14))' }}
       >
-        <div style={{ width: 7, height: 7, borderRadius: 2, background: '#fff' }} />
-      </div>
+        <path
+          d="M12 2C7.03 2 3 6.03 3 11C3 17.2 12 25.5 12 25.5C12 25.5 21 17.2 21 11C21 6.03 16.97 2 12 2Z"
+          fill="rgba(255,255,255,0.94)"
+          stroke="#101010"
+          strokeWidth="1.6"
+        />
+        <rect
+          x="9.5"
+          y="8.5"
+          width="5"
+          height="5"
+          rx="1"
+          fill="none"
+          stroke="#101010"
+          strokeWidth="1.5"
+        />
+      </svg>
     </div>
   );
 }
@@ -146,6 +149,7 @@ function CameraAndHandle({
   mode,
   user,
   pickup,
+  pickupSet,
   dropoff,
   sheetHeight,
   showRadar,
@@ -154,8 +158,9 @@ function CameraAndHandle({
   routeLine,
 }: {
   mode: V2MapProps['mode'];
-  user: LngLat;
+  user: LngLat | null;
   pickup: LngLat;
+  pickupSet: boolean;
   dropoff: LngLat | null;
   sheetHeight: number;
   showRadar: boolean;
@@ -193,7 +198,7 @@ function CameraAndHandle({
     if (!map) {
       return;
     }
-    const key = `${mode}|${pickup.lat}|${pickup.lng}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${user.lat}|${user.lng}|${Math.round(sheetHeight / 24)}|${routeLine?.length ?? 0}`;
+    const key = `${mode}|${pickupSet}|${pickup.lat}|${pickup.lng}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${user?.lat ?? ''}|${user?.lng ?? ''}|${Math.round(sheetHeight / 24)}|${routeLine?.length ?? 0}`;
     if (fitted.current === key) {
       return;
     }
@@ -226,13 +231,38 @@ function CameraAndHandle({
       return;
     }
     if (mode === 'pickup') {
-      map.panTo(latLng(pickup));
-      map.setZoom(16.2);
+      if (pickupSet) {
+        map.panTo(latLng(pickup));
+        map.setZoom(16.2);
+      } else {
+        if (user) {
+          map.panTo(latLng(user));
+        }
+        map.setZoom(Math.max(map.getZoom() ?? 11, 15));
+      }
       return;
     }
-    map.panTo({ lat: user.lat - 0.00028, lng: user.lng });
+    if (pickupSet && dropoff) {
+      map.fitBounds(
+        {
+          south: Math.min(pickup.lat, dropoff.lat),
+          north: Math.max(pickup.lat, dropoff.lat),
+          west: Math.min(pickup.lng, dropoff.lng),
+          east: Math.max(pickup.lng, dropoff.lng),
+        },
+        { top: 88, bottom: Math.max(64, sheetHeight + 40), left: 56, right: 72 },
+      );
+      return;
+    }
+    const focus = pickupSet ? pickup : user;
+    if (!focus) {
+      map.panTo(latLng(pickup));
+      map.setZoom(11);
+      return;
+    }
+    map.panTo({ lat: focus.lat - 0.00028, lng: focus.lng });
     map.setZoom(15.85);
-  }, [map, mode, pickup, dropoff, user, sheetHeight, showRadar, dimmed, routeLine]);
+  }, [map, mode, pickup, pickupSet, dropoff, user, sheetHeight, showRadar, dimmed, routeLine]);
 
   return null;
 }
@@ -277,6 +307,7 @@ export function GoogleMapView({
   mode,
   user,
   pickup,
+  pickupSet = true,
   dropoff,
   dropoffLabel,
   sheetHeight,
@@ -324,9 +355,9 @@ export function GoogleMapView({
     );
   }
 
-  const walk = showWalk ? straightLine(user, pickup) : [];
-  const showUser = !(mode === 'trip' && showRoute) || showRadar;
+  const walk = showWalk && user && pickupSet ? straightLine(user, pickup) : [];
   const userPoint = showRadar ? pickup : user;
+  const showUser = Boolean(userPoint) && (!(mode === 'trip' && showRoute) || showRadar);
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -334,7 +365,7 @@ export function GoogleMapView({
         <GoogleMap
           mapId={mapId}
           defaultCenter={latLng(pickup)}
-          defaultZoom={15.6}
+          defaultZoom={pickupSet ? 15.6 : 11}
           disableDefaultUI
           gestureHandling="greedy"
           clickableIcons={false}
@@ -347,6 +378,7 @@ export function GoogleMapView({
             mode={mode}
             user={user}
             pickup={pickup}
+            pickupSet={pickupSet}
             dropoff={dropoff}
             sheetHeight={sheetHeight}
             showRadar={showRadar}
@@ -373,7 +405,7 @@ export function GoogleMapView({
                 <Radar />
               </AdvancedMarker>
             </>
-          ) : showUser ? (
+          ) : showUser && userPoint ? (
             <AdvancedMarker
               position={latLng(userPoint)}
               anchorPoint={AdvancedMarkerAnchorPoint.CENTER}
@@ -382,17 +414,17 @@ export function GoogleMapView({
               <Puck />
             </AdvancedMarker>
           ) : null}
-          {mode !== 'pickup' && (mode === 'trip' || showRoute) ? (
+          {mode !== 'pickup' && pickupSet ? (
             <AdvancedMarker
               position={latLng(pickup)}
-              anchorPoint={AdvancedMarkerAnchorPoint.CENTER}
+              anchorPoint={AdvancedMarkerAnchorPoint.BOTTOM}
               clickable={false}
               zIndex={3}
             >
               <OriginPin />
             </AdvancedMarker>
           ) : null}
-          {dropoff && showRoute ? (
+          {dropoff ? (
             <AdvancedMarker
               position={latLng(dropoff)}
               anchorPoint={AdvancedMarkerAnchorPoint.BOTTOM}
@@ -414,14 +446,14 @@ export function GoogleMapView({
               <Polyline
                 path={visibleRoute.map((pair) => ({ lat: pair[1], lng: pair[0] }))}
                 strokeColor="#FFFFFF"
-                strokeOpacity={1}
-                strokeWeight={8}
+                strokeOpacity={0.85}
+                strokeWeight={4}
               />
               <Polyline
                 path={visibleRoute.map((pair) => ({ lat: pair[1], lng: pair[0] }))}
-                strokeColor={v2Accent.accent}
-                strokeOpacity={1}
-                strokeWeight={4.2}
+                strokeColor="#101010"
+                strokeOpacity={0.88}
+                strokeWeight={1.8}
               />
             </>
           ) : null}

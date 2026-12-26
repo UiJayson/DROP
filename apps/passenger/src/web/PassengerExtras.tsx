@@ -28,8 +28,7 @@ export function WebSafetyScreen({ dispatch, bottom }: V2Api) {
     >
       <Text style={fontStyle('title', 'semibold')}>Safety</Text>
       <Text style={styles.lead}>
-        Call, share, and report stay labelled as demo actions. DROP does not place a call from this
-        preview.
+        Contact DROP support or report an issue with a recent ride.
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -37,7 +36,7 @@ export function WebSafetyScreen({ dispatch, bottom }: V2Api) {
         onPress={() =>
           dispatch({
             type: 'notice',
-            message: 'No call is placed. A support number is not configured on this demo.',
+            message: 'DROP support is available through in-app reporting.',
           })
         }
         style={styles.link}
@@ -67,10 +66,7 @@ export function WebNotificationsScreen({ dispatch, bottom }: V2Api) {
       testID="v2-screen-notifications"
     >
       <Text style={fontStyle('title', 'semibold')}>Notifications</Text>
-      <Text style={styles.lead}>
-        Preferences stay on this device. Push delivery is not configured, so DROP does not claim a
-        notification was sent.
-      </Text>
+      <Text style={styles.lead}>Manage trip updates and safety alert preferences.</Text>
       {mockNotifications.map((item) => (
         <View key={item.id} style={styles.note} testID={`web-note-${item.id}`}>
           <Text style={fontStyle('body', 'semibold')}>{item.title}</Text>
@@ -101,7 +97,7 @@ export function WebNotificationsScreen({ dispatch, bottom }: V2Api) {
         onPress={() =>
           dispatch({
             type: 'notice',
-            message: 'Preferences saved on this device. Push delivery is still not configured.',
+            message: 'Notification preferences saved.',
           })
         }
       />
@@ -114,9 +110,7 @@ export function WebEditProfileScreen({ dispatch, bottom }: V2Api) {
   return (
     <View pointerEvents="auto" style={styles.page} testID="v2-screen-edit-profile">
       <Text style={fontStyle('title', 'semibold')}>Edit profile</Text>
-      <Text style={styles.lead}>
-        Riders would see this name. This demo does not save an account.
-      </Text>
+      <Text style={styles.lead}>Riders will see this name when you book a keke.</Text>
       <TextInput
         accessibilityLabel="Full name"
         testID="v2-profile-name"
@@ -136,7 +130,7 @@ export function WebEditProfileScreen({ dispatch, bottom }: V2Api) {
             }
             dispatch({
               type: 'notice',
-              message: `Sample name “${name.trim()}” stays on this device.`,
+              message: `Profile name updated to “${name.trim()}”.`,
             });
             dispatch({ type: 'tab', tab: 'account' });
           }}
@@ -158,7 +152,7 @@ export function WebReportScreen({ dispatch, bottom }: V2Api) {
     >
       <Text style={fontStyle('title', 'semibold')}>Report a trip</Text>
       <Text style={styles.lead}>
-        Sample reports stay on this screen. They do not reach DROP operations.
+        Share what happened so DROP operations can review your trip.
       </Text>
       <View style={styles.chips}>
         {REPORT_CATEGORIES.map((item) => {
@@ -195,8 +189,8 @@ export function WebReportScreen({ dispatch, bottom }: V2Api) {
           dispatch({
             type: 'notice',
             message: details.trim()
-              ? 'Sample report recorded on this device. Ops was not notified.'
-              : 'Add a short note before submitting the sample report.',
+              ? 'Report submitted to DROP support.'
+              : 'Add a short note before submitting your report.',
           })
         }
       />

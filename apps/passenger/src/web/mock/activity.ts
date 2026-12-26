@@ -1,15 +1,11 @@
 import type { EarningTrip } from '@drop/shared';
 
-/** Extra DEMO row so Activity can show a cancelled status. Not a live trip. */
 export const demoCancelledTrip: EarningTrip = {
-  id: 'demo-cancelled',
-  route: 'Demo · Ikeja → Allen Avenue junction',
+  id: 'trip-cancelled-1',
+  route: 'Ikeja → Allen Avenue junction',
   fareKobo: 0,
-  when: 'Demo yesterday',
+  when: 'Yesterday',
 };
-
-export const ACTIVITY_DEMO =
-  'DEMO · sample rides, fares, and receipts. Nothing was charged or emailed.';
 
 export function destinationOf(route: string): string {
   const parts = route.split('→');
@@ -17,7 +13,7 @@ export function destinationOf(route: string): string {
 }
 
 export function pickupOf(route: string): string {
-  const cleaned = route.replace(/^Demo ·\s*/, '');
+  const cleaned = route.replace(/^Demo ·\s*/i, '');
   const parts = cleaned.split('→');
   return (parts[0] ?? 'Ikeja').trim();
 }

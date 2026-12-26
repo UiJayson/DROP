@@ -1,6 +1,8 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather } from './Feather';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GlassSurface } from '../components/glassyui/glass-surface';
+import { useAppPrefs } from '../web/preferences';
 import type { V2Api } from './api';
 import { SearchIcon, fontStyle } from './chrome';
 import { v2Color, v2Radius, v2Shadow } from './tokens';
@@ -34,10 +36,34 @@ const CARDS = [
 ];
 
 export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
+  const { palette, t } = useAppPrefs();
+  const cards = [
+    {
+      id: 'ride' as const,
+      testID: 'v2-ride-now',
+      title: t('home.ride'),
+      detail: t('home.rideSub'),
+      art: rideArt,
+    },
+    {
+      id: 'schedule' as const,
+      testID: 'v2-schedule',
+      title: t('home.schedule'),
+      detail: t('home.scheduleSub'),
+      art: scheduleArt,
+    },
+    {
+      id: 'send' as const,
+      testID: 'v2-send',
+      title: t('home.send'),
+      detail: t('home.sendSub'),
+      art: sendArt,
+    },
+  ];
   return (
     <View style={styles.board}>
       <View style={styles.row}>
-        {CARDS.map((card) => (
+        {cards.map((card) => (
           <Pressable
             key={card.id}
             accessibilityRole="button"
@@ -48,7 +74,11 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
               else if (card.id === 'schedule') dispatch({ type: 'openSchedule' });
               else dispatch({ type: 'sheet', sheet: 'services' });
             }}
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.card,
+              { backgroundColor: palette.surface, borderColor: palette.line },
+              pressed && styles.pressed,
+            ]}
           >
             <Image
               accessibilityIgnoresInvertColors
@@ -56,35 +86,37 @@ export function HomeBoard({ dispatch }: Pick<V2Api, 'dispatch'>) {
               style={styles.art}
               resizeMode="contain"
             />
-            <Text style={styles.title}>{card.title}</Text>
-            <Text style={styles.detail}>{card.detail}</Text>
+            <Text style={[styles.title, { color: palette.text }]}>{card.title}</Text>
+            <Text style={[styles.detail, { color: palette.textSecondary }]}>{card.detail}</Text>
           </Pressable>
         ))}
       </View>
-      <View style={styles.where}>
+      <GlassSurface preset="subtle" elevation="base" style={styles.where}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Where to?"
+          accessibilityLabel={t('home.whereTo')}
           testID="v2-where"
           onPress={() => dispatch({ type: 'openSearch' })}
           style={styles.whereMain}
         >
-          <SearchIcon />
-          <Text style={fontStyle('body', 'medium', v2Color.textSecondary)}>Where to?</Text>
+          <SearchIcon color={palette.textSecondary} />
+          <Text style={fontStyle('body', 'regular', palette.textSecondary)}>
+            {t('home.whereTo')}
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Later"
+          accessibilityLabel={t('home.later')}
           testID="v2-later"
           onPress={() => dispatch({ type: 'openSchedule' })}
           style={({ pressed }) => [styles.laterHit, pressed && styles.pressed]}
         >
-          <View style={styles.later}>
-            <Feather name="calendar" size={16} color={v2Color.ink} />
-            <Text style={fontStyle('label', 'semibold')}>Later</Text>
+          <View style={[styles.later, { backgroundColor: palette.fill, borderColor: palette.line }]}>
+            <Feather name="calendar" size={15} color={palette.ink} />
+            <Text style={fontStyle('label', 'medium', palette.text)}>{t('home.later')}</Text>
           </View>
         </Pressable>
-      </View>
+      </GlassSurface>
     </View>
   );
 }

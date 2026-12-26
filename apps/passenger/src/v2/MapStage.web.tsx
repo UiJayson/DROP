@@ -56,27 +56,28 @@ function element(html: string, label: string): HTMLDivElement {
   return root;
 }
 
-/** Ink origin disc with a white centre dot and a restrained blue halo. */
+/** Slim, minimal outlined map pin for pickup. */
 function originNode(): HTMLDivElement {
   const root = element(
-    `<div style="width:28px;height:28px;border-radius:50%;background:rgba(92,103,112,.22);display:flex;align-items:center;justify-content:center">
-      <div style="width:17px;height:17px;border-radius:50%;background:#212529;box-shadow:0 2px 8px rgba(33,37,41,.35);display:flex;align-items:center;justify-content:center">
-        <div style="width:6px;height:6px;border-radius:50%;background:#fff"></div>
-      </div>
+    `<div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 5px rgba(16,16,16,.14))">
+      <svg width="20" height="24" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C7.03 2 3 6.03 3 11C3 17.2 12 25.5 12 25.5C12 25.5 21 17.2 21 11C21 6.03 16.97 2 12 2Z" fill="rgba(255,255,255,0.94)" stroke="#101010" stroke-width="1.6"/>
+        <circle cx="12" cy="11" r="2.8" fill="none" stroke="#101010" stroke-width="1.5"/>
+      </svg>
     </div>`,
     'Pickup',
   );
-  root.style.width = '28px';
-  root.style.height = '28px';
+  root.style.width = '20px';
+  root.style.height = '24px';
   return root;
 }
 
 function destNode(label: string | null): HTMLDivElement {
   const chip = label
-    ? `<div style="margin-bottom:7px;background:#fff;color:#111;font:600 11px/1.2 'Inter_600SemiBold','Inter',sans-serif;padding:6px 11px;border-radius:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(17,17,17,.16);border:1px solid rgba(17,17,17,.06);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)} ›</div>`
+    ? `<div style="margin-bottom:5px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);color:#101010;font:400 11px/1.2 'Inter_400Regular','Inter',sans-serif;padding:4px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 10px rgba(16,16,16,.10);border:1px solid rgba(16,16,16,.08);max-width:168px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>`
     : '';
   return element(
-    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<div style="width:18px;height:18px;border-radius:5px;background:#111;box-shadow:0 2px 8px rgba(17,17,17,.35);display:flex;align-items:center;justify-content:center"><div style="width:7px;height:7px;border-radius:2px;background:#fff"></div></div></div>`,
+    `<div style="display:flex;flex-direction:column;align-items:center;width:max-content">${chip}<svg width="20" height="24" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 5px rgba(16,16,16,.14))"><path d="M12 2C7.03 2 3 6.03 3 11C3 17.2 12 25.5 12 25.5C12 25.5 21 17.2 21 11C21 6.03 16.97 2 12 2Z" fill="rgba(255,255,255,0.94)" stroke="#101010" stroke-width="1.6"/><rect x="9.5" y="8.5" width="5" height="5" rx="1" fill="none" stroke="#101010" stroke-width="1.5"/></svg></div>`,
     label ? `Destination ${label}` : 'Destination',
   );
 }
@@ -187,6 +188,7 @@ function MapLibreStage({
   mode,
   user,
   pickup,
+  pickupSet = true,
   dropoff,
   dropoffLabel,
   sheetHeight,
@@ -205,9 +207,10 @@ function MapLibreStage({
   const ready = useRef(false);
   const modeRef = useRef(mode);
   const pickupRef = useRef(pickup);
+  const pickupSetRef = useRef(pickupSet);
   const dropoffRef = useRef(dropoff);
   const dropoffLabelRef = useRef(dropoffLabel);
-  const userRef = useRef(user);
+  const userRef = useRef<LngLat | null>(user);
   const sheetRef = useRef(sheetHeight);
   const showWalkRef = useRef(showWalk);
   const showRouteRef = useRef(showRoute);
@@ -226,6 +229,7 @@ function MapLibreStage({
   useEffect(() => {
     modeRef.current = mode;
     pickupRef.current = pickup;
+    pickupSetRef.current = pickupSet;
     dropoffRef.current = dropoff;
     dropoffLabelRef.current = dropoffLabel;
     userRef.current = user;
@@ -253,7 +257,7 @@ function MapLibreStage({
         container: node,
         style: v2MapStyle() as never,
         center: [pickup.lng, pickup.lat],
-        zoom: 15.6,
+        zoom: pickupSet ? 15.6 : 11.2,
         pitch: 0,
         maxPitch: 0,
         dragRotate: false,
@@ -375,33 +379,34 @@ function MapLibreStage({
     const from = pickupRef.current;
     const to = dropoffRef.current;
     const label = dropoffLabelRef.current;
+    const chosen = pickupSetRef.current;
     // Finding: puck + radar on pickup. Origin is remounted last so it stays on top.
     if (showRadarRef.current) {
       upsert(target, 'user', from, puckNode, 'center');
       upsert(target, 'radar', from, radarNode, 'center');
     } else {
       drop('radar');
-      if (modeRef.current === 'trip' && showRouteRef.current) {
+      if (!here || (modeRef.current === 'trip' && showRouteRef.current)) {
         drop('user');
       } else {
         upsert(target, 'user', here, puckNode, 'center');
       }
     }
 
-    if (modeRef.current === 'pickup') {
+    if (modeRef.current === 'pickup' || !chosen) {
       drop('origin');
     } else if (modeRef.current === 'trip' || showRouteRef.current) {
-      // Remount when finding so the red origin sits above the puck added above.
+      // Remount when finding so the origin sits above the puck added above.
       if (showRadarRef.current) {
         drop('origin');
       }
-      upsert(target, 'origin', from, originNode, 'center');
+      upsert(target, 'origin', from, originNode, 'bottom');
     } else {
-      drop('origin');
+      upsert(target, 'origin', from, originNode, 'bottom');
     }
 
     const nextDestKey = to ? `${to.lat.toFixed(5)}:${to.lng.toFixed(5)}:${label ?? ''}` : '';
-    if (!to || !showRouteRef.current) {
+    if (!to) {
       drop('dest');
       destKey.current = '';
     } else if (destKey.current !== nextDestKey) {
@@ -412,7 +417,7 @@ function MapLibreStage({
       upsert(target, 'dest', to, () => destNode(label), 'bottom');
     }
 
-    const walk = showWalkRef.current ? straightLine(here, from) : [];
+    const walk = showWalkRef.current && here && chosen ? straightLine(here, from) : [];
     if (walk.length < 2) {
       clearLine(target, 'v2-walk');
     } else {
@@ -507,17 +512,50 @@ function MapLibreStage({
       return;
     }
     if (modeRef.current === 'pickup') {
+      if (pickupSetRef.current) {
+        target.easeTo({
+          center: [from.lng, from.lat],
+          zoom: 16.2,
+          padding: { top: 80, bottom: Math.max(48, sheetRef.current + 24), left: 24, right: 56 },
+          duration,
+        });
+      } else {
+        // Nothing chosen yet: keep the camera where the rider put it, just close enough to drag.
+        const here = userRef.current;
+        target.easeTo({
+          center: here ? [here.lng, here.lat] : target.getCenter(),
+          zoom: Math.max(target.getZoom(), 15),
+          padding: { top: 80, bottom: Math.max(48, sheetRef.current + 24), left: 24, right: 56 },
+          duration,
+        });
+      }
+      return;
+    }
+    if (pickupSetRef.current && to) {
+      fitLine(
+        target,
+        [
+          [from.lng, from.lat],
+          [to.lng, to.lat],
+        ],
+        immediate,
+      );
+      return;
+    }
+    const focus = pickupSetRef.current ? from : userRef.current;
+    if (!focus) {
+      // No pickup and no location request: show the city, nothing imposed.
       target.easeTo({
         center: [from.lng, from.lat],
-        zoom: 16.2,
-        padding: { top: 80, bottom: Math.max(48, sheetRef.current + 24), left: 24, right: 56 },
+        zoom: 11.2,
+        padding: { top: 24, bottom: Math.max(120, sheetRef.current + 8), left: 24, right: 56 },
         duration,
       });
       return;
     }
-    // Bias slightly south so the rider puck sits in the strip above the sheet.
+    // Bias slightly south so the point sits in the strip above the sheet.
     target.easeTo({
-      center: [userRef.current.lng, userRef.current.lat - 0.00028],
+      center: [focus.lng, focus.lat - 0.00028],
       zoom: 15.85,
       padding: {
         top: 24,
@@ -529,7 +567,7 @@ function MapLibreStage({
     });
   }
 
-  const anchor = `${mode}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user.lat.toFixed(4)}|${user.lng.toFixed(4)}|${showWalk}|${showRoute}|${showRadar}|${Math.round(sheetHeight / 24)}`;
+  const anchor = `${mode}|${pickupSet}|${pickup.lat.toFixed(5)}|${pickup.lng.toFixed(5)}|${dropoff?.lat ?? ''}|${dropoff?.lng ?? ''}|${dropoffLabel ?? ''}|${user?.lat.toFixed(4) ?? ''}|${user?.lng.toFixed(4) ?? ''}|${showWalk}|${showRoute}|${showRadar}|${Math.round(sheetHeight / 24)}`;
 
   useEffect(() => {
     const target = map.current;
@@ -539,7 +577,7 @@ function MapLibreStage({
     sync(target);
     if (fitted.current !== anchor) {
       const modeChanged = !fitted.current.startsWith(`${mode}|`);
-      const destChanged = fitted.current.split('|')[3] !== String(dropoff?.lat ?? '');
+      const destChanged = fitted.current.split('|')[4] !== String(dropoff?.lat ?? '');
       if (mode === 'pickup' && fitted.current.startsWith('pickup|') && !modeChanged) {
         // The rider is dragging the map under a fixed bubble. Don't fight them.
       } else if (modeChanged || destChanged || mode !== 'pickup') {
@@ -571,8 +609,8 @@ function MapLibreStage({
         line,
         {
           'line-color': '#FFFFFF',
-          'line-width': 8,
-          'line-opacity': 1,
+          'line-width': 4,
+          'line-opacity': 0.85,
         },
         'v2-route',
       );
@@ -581,22 +619,20 @@ function MapLibreStage({
         'v2-route',
         line,
         {
-          'line-color': '#111111',
-          // Fade from the origin red at pickup to ink black, matching the
-          // marker so the stroke reads as starting on it.
+          'line-color': '#101010',
           'line-gradient': [
             'interpolate',
             ['linear'],
             ['line-progress'],
             0,
-            '#1F5EFF',
-            0.45,
-            '#495057',
+            '#4A5568',
+            0.5,
+            '#2D3748',
             1,
-            '#212529',
+            '#101010',
           ],
-          'line-width': 4.2,
-          'line-opacity': 1,
+          'line-width': 1.8,
+          'line-opacity': 0.88,
         },
         undefined,
         true,

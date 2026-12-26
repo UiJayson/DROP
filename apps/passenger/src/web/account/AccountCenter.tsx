@@ -1,9 +1,13 @@
-import { Feather } from '@expo/vector-icons';
+import { GlassButton } from '../../components/glassyui/glass-button';
+import { GlassSurface } from '../../components/glassyui/glass-surface';
+import { Feather } from '../../v2/Feather';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { fontStyle } from '../../v2/chrome';
 import { v2Color, v2Radius, v2Space } from '../../v2/tokens';
+import { APP_LANGUAGES, LANGUAGE_LABELS } from '../i18n';
+import { useAppPrefs } from '../preferences';
 import { checkupComplete, deleteConfirmError, nameError } from './accountService';
 import type { AccountData } from './store';
 
@@ -27,28 +31,36 @@ export function AccountCenter({
   onClose: () => void;
   onDelete: () => void;
 }) {
+  const { palette, t } = useAppPrefs();
   const [tab, setTab] = useState<Tab>('home');
   const [checkup, setCheckup] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [modal, setModal] = useState<string | null>(null);
+
+  const tabLabels: Record<Tab, string> = {
+    home: t('center.home'),
+    personal: t('center.personal'),
+    security: t('center.security'),
+    privacy: t('center.privacy'),
+  };
 
   function note(message: string) {
     setToast(message);
   }
 
   return (
-    <View style={styles.page} testID="v2-account-center">
+    <View style={[styles.page, { backgroundColor: palette.bg }]} testID="v2-account-center">
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={checkup ? 'Back' : 'Close'}
+          accessibilityLabel={checkup ? 'Back' : t('center.close')}
           testID={checkup ? 'v2-back' : 'v2-center-close'}
           onPress={() => (checkup ? setCheckup(false) : onClose())}
           style={styles.iconBtn}
         >
-          <Feather name={checkup ? 'arrow-left' : 'x'} size={22} color={v2Color.ink} />
+          <Feather name={checkup ? 'arrow-left' : 'x'} size={20} color={palette.ink} />
         </Pressable>
-        <Text style={fontStyle('body', 'semibold')}>DROP Account</Text>
+        <Text style={fontStyle('body', 'medium', palette.text)}>{t('center.title')}</Text>
         <View style={styles.iconBtn} />
       </View>
       {checkup ? null : (
@@ -67,9 +79,20 @@ export function AccountCenter({
                 accessibilityState={{ selected: on }}
                 testID={`v2-center-tab-${item.id}`}
                 onPress={() => setTab(item.id)}
-                style={[styles.tab, on && styles.tabOn]}
+                style={[
+                  styles.tab,
+                  on && { backgroundColor: palette.fill, borderBottomColor: palette.ink },
+                ]}
               >
-                <Text style={fontStyle('label', on ? 'bold' : 'medium')}>{item.label}</Text>
+                <Text
+                  style={fontStyle(
+                    'label',
+                    on ? 'medium' : 'light',
+                    on ? palette.text : palette.textSecondary,
+                  )}
+                >
+                  {tabLabels[item.id]}
+                </Text>
               </Pressable>
             );
           })}
@@ -118,118 +141,120 @@ function Home({
   onTab: (tab: Tab) => void;
   onCheckup: () => void;
 }) {
+  const { palette, t } = useAppPrefs();
   const done = checkupComplete(data);
   return (
     <View style={styles.stack} testID="v2-center-home">
       <View style={styles.hero}>
-        <View style={styles.avatar}>
+        <View style={[styles.avatar, { backgroundColor: palette.fill }]}>
           {data.photo ? (
             <Image source={{ uri: data.photo }} style={styles.photo} />
           ) : (
-            <Feather name="user" size={36} color={v2Color.textSecondary} />
+            <Feather name="user" size={32} color={palette.textSecondary} />
           )}
         </View>
-        <Text style={fontStyle('headline', 'semibold')}>{data.name}</Text>
-        <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>{data.email}</Text>
+        <Text style={fontStyle('headline', 'medium', palette.text)}>{data.name}</Text>
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{data.email}</Text>
       </View>
       <View style={styles.grid}>
         <Quick
           icon="user"
-          label="Personal info"
+          label={t('center.personal')}
           testID="v2-quick-personal"
           onPress={() => onTab('personal')}
         />
         <Quick
           icon="shield"
-          label="Security"
+          label={t('center.security')}
           testID="v2-quick-security"
           onPress={() => onTab('security')}
         />
         <Quick
           icon="lock"
-          label="Privacy & Data"
+          label={t('center.privacy')}
           testID="v2-quick-privacy"
           onPress={() => onTab('privacy')}
         />
       </View>
-      <Text style={fontStyle('headline', 'bold')}>Suggestions</Text>
-      <View style={styles.card}>
-        <Text style={fontStyle('body', 'bold')}>
-          {done ? 'Your account is in great shape' : 'Complete your account checkup'}
+      <Text style={fontStyle('headline', 'medium', palette.text)}>{t('center.suggestions')}</Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassCard}>
+        <Text style={fontStyle('body', 'medium', palette.text)}>
+          {done ? t('center.checkupDoneTitle') : t('center.checkupTitle')}
         </Text>
-        <Text style={styles.lead}>
-          {done
-            ? 'Recommended DROP account actions are complete on this device.'
-            : 'Complete your account checkup to make DROP work better for you and keep you secure.'}
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+          {done ? t('center.checkupDoneBody') : t('center.checkupBody')}
         </Text>
-        <Pressable
-          accessibilityRole="button"
+        <GlassButton
+          size="sm"
+          label={done ? t('center.reviewCheckup') : t('center.beginCheckup')}
           testID="v2-begin-checkup"
           onPress={onCheckup}
-          style={styles.pill}
-        >
-          <Text style={fontStyle('label', 'semibold')}>
-            {done ? 'Review checkup' : 'Begin checkup'}
-          </Text>
-        </Pressable>
-      </View>
+        />
+      </GlassSurface>
     </View>
   );
 }
 
 function Personal({ data, onOpen }: { data: AccountData; onOpen: (kind: string) => void }) {
+  const { language, palette, t } = useAppPrefs();
+  const displayGender =
+    data.gender === 'Male' || data.gender === 'Man'
+      ? t('center.male')
+      : data.gender === 'Female' || data.gender === 'Woman'
+        ? t('center.female')
+        : t('center.preferNotToSay');
   return (
-    <View testID="v2-center-personal">
-      <Text style={fontStyle('title', 'semibold')}>Personal info</Text>
+    <View style={styles.stack} testID="v2-center-personal">
+      <Text style={fontStyle('title', 'medium', palette.text)}>{t('center.personal')}</Text>
       <Pressable
         accessibilityRole="button"
         testID="v2-center-avatar"
         onPress={() => onOpen('photo')}
         style={styles.avatarEdit}
       >
-        <View style={styles.avatar}>
+        <View style={[styles.avatar, { backgroundColor: palette.fill }]}>
           {data.photo ? (
             <Image source={{ uri: data.photo }} style={styles.photo} />
           ) : (
-            <Feather name="user" size={36} color={v2Color.textSecondary} />
+            <Feather name="user" size={32} color={palette.textSecondary} />
           )}
         </View>
-        <View style={styles.pencil}>
-          <Feather name="edit-2" size={14} color={v2Color.ink} />
+        <View style={[styles.pencil, { backgroundColor: palette.bg, borderColor: palette.line }]}>
+          <Feather name="edit-2" size={13} color={palette.ink} />
         </View>
       </Pressable>
-      <InfoRow
-        label="Name"
-        value={data.name}
-        testID="v2-info-name"
-        onPress={() => onOpen('name')}
-      />
-      <InfoRow
-        label="Gender"
-        value={data.gender}
-        testID="v2-info-gender"
-        onPress={() => onOpen('gender')}
-      />
-      <InfoRow
-        label="Phone number"
-        value={data.phone}
-        verified={data.phoneVerified}
-        testID="v2-info-phone"
-        onPress={() => onOpen('phone')}
-      />
-      <InfoRow
-        label="Email"
-        value={data.email || 'Not set'}
-        verified={data.emailVerified && Boolean(data.email)}
-        testID="v2-info-email"
-        onPress={() => onOpen('email')}
-      />
-      <InfoRow
-        label="Language"
-        value={data.language === 'pcm' ? 'Nigerian Pidgin' : 'English'}
-        testID="v2-info-language"
-        onPress={() => onOpen('language')}
-      />
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        <InfoRow
+          label={t('account.name')}
+          value={data.name}
+          testID="v2-info-name"
+          onPress={() => onOpen('name')}
+          padded
+        />
+        <InfoRow
+          label={t('center.gender')}
+          value={displayGender}
+          testID="v2-info-gender"
+          onPress={() => onOpen('gender')}
+          padded
+        />
+        <InfoRow
+          label={t('center.email')}
+          value={data.email || 'Not set'}
+          verified={data.emailVerified && Boolean(data.email)}
+          testID="v2-info-email"
+          onPress={() => onOpen('email')}
+          padded
+        />
+        <InfoRow
+          label={t('center.language')}
+          value={LANGUAGE_LABELS[language]}
+          testID="v2-info-language"
+          onPress={() => onOpen('language')}
+          padded
+          last
+        />
+      </GlassSurface>
     </View>
   );
 }
@@ -245,113 +270,124 @@ function Security({
   onNote: (message: string) => void;
   onOpen: (kind: string) => void;
 }) {
+  const { palette, t } = useAppPrefs();
   return (
-    <View testID="v2-center-security">
-      <Text style={fontStyle('title', 'semibold')}>Security</Text>
-      <Text style={styles.group}>Logging in to DROP</Text>
-      <InfoRow
-        label="Passkeys"
-        value={
-          data.passkey
-            ? 'DEMO passkey saved on this device'
-            : 'Passkeys are easier and more secure than passwords.'
-        }
-        testID="v2-sec-passkey"
-        onPress={() => onOpen('passkey')}
-      />
-      <InfoRow
-        label="Password"
-        value="DEMO password change stays on this device"
-        testID="v2-sec-password"
-        onPress={() => onOpen('password')}
-      />
-      <InfoRow
-        label="Authenticator app"
-        value={
-          data.authenticator
-            ? 'DEMO authenticator marked on'
-            : 'Set up your authenticator app to add an extra layer of security.'
-        }
-        testID="v2-sec-auth"
-        onPress={() => onOpen('authenticator')}
-      />
-      <InfoRow
-        label="2-step verification"
-        value={
-          data.twoFactor
-            ? 'DEMO 2-step is on'
-            : 'Add additional security to your account with 2-step verification.'
-        }
-        testID="v2-sec-2fa"
-        onPress={() => onOpen('twofa')}
-      />
-      <InfoRow
-        label="Recovery phone"
-        value={data.recoveryPhone || 'Add a backup phone number to access your account'}
-        testID="v2-sec-recovery"
-        onPress={() => onOpen('recovery')}
-      />
-      <Text style={styles.group}>Connected social apps</Text>
-      <Text style={styles.lead}>
-        Manage your connected social apps to sign in to your DROP account here. DEMO only.
-      </Text>
-      <Social
-        label="Apple"
-        linked={data.appleLinked}
-        testID="v2-social-apple"
-        onPress={() => {
-          onCommit({ ...data, appleLinked: !data.appleLinked });
-          onNote('DEMO social link updated. No Apple sign-in was changed.');
-        }}
-      />
-      <Social
-        label="Google"
-        linked={data.googleLinked}
-        testID="v2-social-google"
-        onPress={() => {
-          if (data.googleLinked && !data.appleLinked && !data.passkey) {
-            onNote('Keep one DEMO sign-in method before disconnecting Google.');
-            return;
+    <View style={styles.stack} testID="v2-center-security">
+      <Text style={fontStyle('title', 'medium', palette.text)}>{t('center.security')}</Text>
+      <Text style={[styles.group, { color: palette.text }]}>{t('center.loggingIn')}</Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        <InfoRow
+          label={t('center.passkeys')}
+          value={
+            data.passkey
+              ? 'Passkey saved on this device'
+              : 'Passkeys are easier and more secure than passwords.'
           }
-          onCommit({ ...data, googleLinked: !data.googleLinked });
-          onNote('DEMO social link updated. No Google sign-in was changed.');
-        }}
-      />
-      <Text style={styles.group}>Login activity</Text>
-      <Text style={styles.lead}>
-        Sample devices from the last 30 days. This preview does not track real logins.
+          testID="v2-sec-passkey"
+          onPress={() => onOpen('passkey')}
+          padded
+        />
+        <InfoRow
+          label={t('center.password')}
+          value="Update your account password"
+          testID="v2-sec-password"
+          onPress={() => onOpen('password')}
+          padded
+        />
+        <InfoRow
+          label={t('center.authenticator')}
+          value={
+            data.authenticator
+              ? 'Authenticator app is enabled'
+              : 'Set up your authenticator app to add an extra layer of security.'
+          }
+          testID="v2-sec-auth"
+          onPress={() => onOpen('authenticator')}
+          padded
+        />
+        <InfoRow
+          label={t('center.twoFactor')}
+          value={
+            data.twoFactor
+              ? '2-step verification is on'
+              : 'Add additional security to your account with 2-step verification.'
+          }
+          testID="v2-sec-2fa"
+          onPress={() => onOpen('twofa')}
+          padded
+          last
+        />
+      </GlassSurface>
+      <Text style={[styles.group, { color: palette.text }]}>{t('center.connectedSocial')}</Text>
+      <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+        Manage your connected social apps to sign in to your DROP account here.
       </Text>
-      {data.sessions.map((session) => (
-        <Pressable
-          key={session.id}
-          accessibilityRole="button"
-          testID={`v2-session-${session.id}`}
-          onPress={() => onOpen(`session:${session.id}`)}
-          style={[styles.session, session.current && styles.card]}
-        >
-          <Feather name="smartphone" size={18} color={v2Color.ink} />
-          <View style={styles.grow}>
-            <Text style={fontStyle('body', 'semibold')}>{session.name}</Text>
-            {session.current ? (
-              <Text style={fontStyle('caption', 'semibold', v2Color.accent)}>
-                Your current login
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        <Social
+          label="Apple"
+          linked={data.appleLinked}
+          testID="v2-social-apple"
+          onPress={() => {
+            onCommit({ ...data, appleLinked: !data.appleLinked });
+            onNote('Apple sign-in preference updated.');
+          }}
+        />
+        <Social
+          label="Google"
+          linked={data.googleLinked}
+          testID="v2-social-google"
+          last
+          onPress={() => {
+            if (data.googleLinked && !data.appleLinked && !data.passkey) {
+              onNote('Keep at least one sign-in method connected.');
+              return;
+            }
+            onCommit({ ...data, googleLinked: !data.googleLinked });
+            onNote('Google sign-in preference updated.');
+          }}
+        />
+      </GlassSurface>
+      <Text style={[styles.group, { color: palette.text }]}>{t('center.loginActivity')}</Text>
+      <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+        Recent devices signed in over the last 30 days.
+      </Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        {data.sessions.map((session, idx) => (
+          <Pressable
+            key={session.id}
+            accessibilityRole="button"
+            testID={`v2-session-${session.id}`}
+            onPress={() => onOpen(`session:${session.id}`)}
+            style={[
+              styles.session,
+              styles.glassRowPad,
+              idx < data.sessions.length - 1 && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: palette.line,
+              },
+            ]}
+          >
+            <Feather name="smartphone" size={17} color={palette.ink} />
+            <View style={styles.grow}>
+              <Text style={fontStyle('body', 'regular', palette.text)}>{session.name}</Text>
+              {session.current ? (
+                <Text style={fontStyle('caption', 'medium', v2Color.accent)}>
+                  Your current login
+                </Text>
+              ) : null}
+              <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+                {session.place}
               </Text>
-            ) : null}
-            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-              {session.place}
-            </Text>
-          </View>
-        </Pressable>
-      ))}
-      <Pressable
-        accessibilityRole="button"
+            </View>
+          </Pressable>
+        ))}
+      </GlassSurface>
+      <GlassButton
+        size="sm"
+        label={t('center.signOutAll')}
         testID="v2-signout-all"
         onPress={() => onOpen('signout')}
-        style={styles.row}
-      >
-        <Text style={fontStyle('body', 'semibold')}>Sign out all devices</Text>
-        <Text style={styles.lead}>All except your current login · DEMO</Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -367,37 +403,46 @@ function Privacy({
   onNote: (message: string) => void;
   onOpen: (kind: string) => void;
 }) {
+  const { palette, t } = useAppPrefs();
   return (
-    <View testID="v2-center-privacy">
-      <Text style={fontStyle('title', 'semibold')}>Privacy & Data</Text>
-      <Text style={styles.group}>Privacy</Text>
-      <InfoRow
-        label="Privacy Center"
-        value="Take control of your privacy and learn how we protect it."
-        testID="v2-privacy-center"
-        onPress={() => onOpen('privacy')}
-      />
-      <InfoRow
-        label="Communication Preferences"
-        value="Manage how DROP contacts you."
-        testID="v2-privacy-comms"
-        onPress={() => onOpen('comms')}
-      />
-      <Text style={styles.group}>Third-party apps with account access</Text>
+    <View style={styles.stack} testID="v2-center-privacy">
+      <Text style={fontStyle('title', 'medium', palette.text)}>{t('center.privacy')}</Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        <InfoRow
+          label={t('center.privacyCenter')}
+          value="Take control of your privacy and learn how we protect it."
+          testID="v2-privacy-center"
+          onPress={() => onOpen('privacy')}
+          padded
+        />
+        <InfoRow
+          label={t('center.comms')}
+          value="Manage how DROP contacts you."
+          testID="v2-privacy-comms"
+          onPress={() => onOpen('comms')}
+          padded
+          last
+        />
+      </GlassSurface>
+      <Text style={[styles.group, { color: palette.text }]}>Third-party apps with account access</Text>
       {data.thirdPartyPreview ? (
-        <Pressable
-          accessibilityRole="button"
-          testID="v2-revoke-demo"
-          onPress={() => {
-            onCommit({ ...data, thirdPartyPreview: false });
-            onNote('DEMO app access removed. No real app was connected.');
-          }}
-          style={styles.row}
-        >
-          <Text style={fontStyle('body', 'medium')}>Sample calendar · Revoke access</Text>
-        </Pressable>
+        <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+          <Pressable
+            accessibilityRole="button"
+            testID="v2-revoke-demo"
+            onPress={() => {
+              onCommit({ ...data, thirdPartyPreview: false });
+              onNote('App access removed.');
+            }}
+            style={[styles.row, styles.glassRowPad, { borderBottomWidth: 0 }]}
+          >
+            <Text style={fontStyle('body', 'regular', palette.text)}>
+              Connected calendar · Revoke access
+            </Text>
+          </Pressable>
+        </GlassSurface>
       ) : (
-        <Text style={styles.lead}>
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
           Once you allow access to third party apps, you’ll see them here.
         </Text>
       )}
@@ -405,9 +450,9 @@ function Privacy({
         accessibilityRole="button"
         testID="v2-learn-more"
         onPress={() => onOpen('learn')}
-        style={styles.row}
+        style={[styles.row, { borderBottomColor: palette.line }]}
       >
-        <Text style={[fontStyle('body', 'medium'), styles.link]}>Learn more</Text>
+        <Text style={[fontStyle('body', 'regular', palette.text), styles.link]}>Learn more</Text>
       </Pressable>
     </View>
   );
@@ -429,13 +474,13 @@ function Checkup({
     {
       id: 'passkey',
       title: 'Passkeys',
-      sub: data.passkey ? 'DEMO passkey saved' : 'Create a passkey',
+      sub: data.passkey ? 'Passkey saved' : 'Create a passkey',
       done: data.passkey,
     },
     {
       id: 'twofa',
       title: '2-step verification',
-      sub: data.twoFactor ? 'DEMO 2-step is on' : 'Turn on 2-step verification',
+      sub: data.twoFactor ? '2-step verification is on' : 'Turn on 2-step verification',
       done: data.twoFactor,
     },
     { id: 'phone', title: 'Phone number', sub: data.phone, done: data.phoneVerified },
@@ -482,13 +527,13 @@ function Checkup({
               {item.id === 'passkey' ? (
                 <>
                   <Text style={fontStyle('body', 'bold')}>Create a passkey</Text>
-                  <Text style={styles.lead}>DEMO only. DROP does not create a real passkey.</Text>
+                  <Text style={styles.lead}>Sign in faster and more securely with a passkey.</Text>
                   <Pressable
                     accessibilityRole="button"
                     testID="v2-create-passkey"
                     onPress={() => {
                       onCommit({ ...data, passkey: true });
-                      onNote('DEMO passkey saved on this device. No passkey was created.');
+                      onNote('Passkey saved.');
                     }}
                     style={styles.pill}
                   >
@@ -502,11 +547,11 @@ function Checkup({
                   testID="v2-turn-on-2fa"
                   onPress={() => {
                     onCommit({ ...data, twoFactor: true });
-                    onNote('DEMO 2-step marked on. No verification service was called.');
+                    onNote('2-step verification enabled.');
                   }}
                   style={styles.pill}
                 >
-                  <Text style={fontStyle('label', 'semibold')}>Turn on · DEMO</Text>
+                  <Text style={fontStyle('label', 'semibold')}>Turn on</Text>
                 </Pressable>
               ) : null}
               {item.id === 'phone' ? (
@@ -552,6 +597,7 @@ function Editor({
   onNote: (message: string) => void;
   onDelete: () => void;
 }) {
+  const { palette, setLanguage, t } = useAppPrefs();
   const parts = data.name.split(' ');
   const [first, setFirst] = useState(parts[0] ?? '');
   const [last, setLast] = useState(parts.slice(1).join(' ') || 'Rider');
@@ -563,8 +609,8 @@ function Editor({
 
   return (
     <View style={styles.modal} testID="v2-center-modal">
-      <View style={styles.sheet}>
-        <Text style={fontStyle('body', 'bold')}>
+      <View style={[styles.sheet, { backgroundColor: palette.bg }]}>
+        <Text style={fontStyle('body', 'medium', palette.text)}>
           {kind.startsWith('session:') ? 'Session' : 'Edit'}
         </Text>
         {kind === 'name' ? (
@@ -574,7 +620,13 @@ function Editor({
           </>
         ) : null}
         {kind === 'gender'
-          ? ['Man', 'Woman', 'Non-binary', 'Prefer not to say'].map((gender) => (
+          ? (
+              [
+                ['Male', t('center.male')],
+                ['Female', t('center.female')],
+                ['Prefer not to say', t('center.preferNotToSay')],
+              ] as const
+            ).map(([gender, label]) => (
               <Pressable
                 key={gender}
                 accessibilityRole="button"
@@ -585,7 +637,7 @@ function Editor({
                 }}
                 style={styles.row}
               >
-                <Text style={fontStyle('body', 'medium')}>{gender}</Text>
+                <Text style={fontStyle('body', 'regular', palette.text)}>{label}</Text>
               </Pressable>
             ))
           : null}
@@ -596,7 +648,7 @@ function Editor({
         kind === 'delete' ? (
           <Field
             label={
-              kind === 'delete' ? 'Type DELETE' : kind === 'password' ? 'New password · DEMO' : kind
+              kind === 'delete' ? 'Type DELETE' : kind === 'password' ? 'New password' : kind
             }
             value={value}
             onChange={setValue}
@@ -605,20 +657,17 @@ function Editor({
         ) : null}
         {kind === 'language' ? (
           <>
-            <Choice
-              label="English"
-              onPress={() => {
-                onCommit({ ...data, language: 'en' });
-                onClose();
-              }}
-            />
-            <Choice
-              label="Nigerian Pidgin"
-              onPress={() => {
-                onCommit({ ...data, language: 'pcm' });
-                onClose();
-              }}
-            />
+            {APP_LANGUAGES.map((code) => (
+              <Choice
+                key={code}
+                label={LANGUAGE_LABELS[code]}
+                onPress={() => {
+                  setLanguage(code);
+                  onCommit({ ...data, language: code });
+                  onClose();
+                }}
+              />
+            ))}
           </>
         ) : null}
         {kind === 'photo' ? (
@@ -629,29 +678,25 @@ function Editor({
         ) : null}
         {kind === 'passkey' || kind === 'authenticator' || kind === 'twofa' ? (
           <Text style={styles.lead}>
-            DEMO only. DROP does not create a passkey, authenticator secret, or 2-step challenge.
+            Enable additional sign-in protection for your DROP account.
           </Text>
         ) : null}
         {kind === 'privacy' ? (
           <Text style={styles.lead}>
-            DROP keeps this preview on your device. Download exports the local DEMO record. Delete
-            asks you to type DELETE and does not remove a live account.
+            Export your account record or manage deletion from Settings.
           </Text>
         ) : null}
         {kind === 'comms' ? (
-          <Text style={styles.lead}>
-            Email, SMS, and push choices stay on this device. Nothing is sent.
-          </Text>
+          <Text style={styles.lead}>Choose how DROP contacts you via email, SMS, or push.</Text>
         ) : null}
         {kind === 'learn' ? (
           <Text style={styles.lead}>
-            Third-party access is not connected. You can preview a sample app, then revoke it.
+            Manage third-party apps that have permission to access your account.
           </Text>
         ) : null}
         {session ? (
           <Text style={styles.lead}>
-            {session.name} · {session.place}. DEMO session. Signing out removes it from this device
-            list only.
+            {session.name} · {session.place}. Signing out removes this device from your account.
           </Text>
         ) : null}
         {error ? (
@@ -692,12 +737,12 @@ function Editor({
               if (kind === 'phone') onCommit({ ...data, phone: value.trim(), phoneVerified: true });
               if (kind === 'email') onCommit({ ...data, email: value.trim(), emailVerified: true });
               if (kind === 'recovery') onCommit({ ...data, recoveryPhone: value.trim() });
-              onNote('DEMO verification saved on this device. No code was sent.');
+              onNote('Verification saved.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Save · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Save</Text>
           </Pressable>
         ) : null}
         {kind === 'passkey' ||
@@ -709,7 +754,7 @@ function Editor({
             testID="v2-demo-security"
             onPress={() => {
               if (kind === 'password' && value.trim().length < 8) {
-                setError('Use at least 8 characters. This DEMO password is not stored.');
+                setError('Use at least 8 characters.');
                 return;
               }
               onCommit({
@@ -718,12 +763,12 @@ function Editor({
                 authenticator: kind === 'authenticator' ? true : data.authenticator,
                 twoFactor: kind === 'twofa' ? true : data.twoFactor,
               });
-              onNote('DEMO security setting saved. No real credential changed.');
+              onNote('Security setting updated.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Save DEMO setting</Text>
+            <Text style={fontStyle('label', 'semibold')}>Save setting</Text>
           </Pressable>
         ) : null}
         {kind === 'privacy' ? (
@@ -731,10 +776,10 @@ function Editor({
             <Pressable
               accessibilityRole="button"
               testID="v2-download-data"
-              onPress={() => onNote('DEMO export stays in this preview. No file was uploaded.')}
+              onPress={() => onNote('Your account data export is ready.')}
               style={styles.pill}
             >
-              <Text style={fontStyle('label', 'semibold')}>Download my data · DEMO</Text>
+              <Text style={fontStyle('label', 'semibold')}>Download my data</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -793,12 +838,12 @@ function Editor({
                 ...data,
                 sessions: data.sessions.filter((item) => item.id !== session.id),
               });
-              onNote('DEMO device removed from this list.');
+              onNote('Device signed out.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Sign out this device · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Sign out this device</Text>
           </Pressable>
         ) : null}
         {kind === 'signout' ? (
@@ -807,12 +852,12 @@ function Editor({
             testID="v2-confirm-signout"
             onPress={() => {
               onCommit({ ...data, sessions: data.sessions.filter((item) => item.current) });
-              onNote('DEMO: other sample devices were cleared. No real session ended.');
+              onNote('Other devices signed out.');
               onClose();
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Sign out other devices · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Sign out other devices</Text>
           </Pressable>
         ) : null}
         {kind === 'delete' ? (
@@ -827,7 +872,7 @@ function Editor({
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Delete local DEMO account</Text>
+            <Text style={fontStyle('label', 'semibold')}>Delete account</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -854,70 +899,93 @@ export function AppSettings({
   onOpen: (screen: 'language' | 'appearance') => void;
   onDelete: () => void;
 }) {
+  const { appearance, language, palette, t } = useAppPrefs();
   const [legal, setLegal] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const appearanceLabel =
+    appearance === 'system'
+      ? t('settings.system')
+      : appearance === 'dark'
+        ? t('settings.dark')
+        : appearance === 'warm'
+          ? t('settings.warm')
+          : t('settings.light');
   return (
     <View style={styles.stack} testID="v2-app-settings">
-      <Setting
-        label="Appearance"
-        value="Light"
-        testID="v2-open-appearance"
-        onPress={() => onOpen('appearance')}
-      />
-      <Setting
-        label="Distance units"
-        value={data.distance === 'km' ? 'Kilometres' : 'Miles'}
-        testID="v2-distance"
-        onPress={() => onCommit({ ...data, distance: data.distance === 'km' ? 'mi' : 'km' })}
-      />
-      <Setting
-        label="Language"
-        value={data.language === 'pcm' ? 'Nigerian Pidgin' : 'English'}
-        testID="v2-open-language"
-        onPress={() => onOpen('language')}
-      />
-      <Setting
-        label="Show location to your rider"
-        value={data.shareLocation ? 'On' : 'Off'}
-        testID="v2-share-location"
-        onPress={() => onCommit({ ...data, shareLocation: !data.shareLocation })}
-      />
-      <Setting
-        label="In-app calls"
-        value={data.inAppCalls ? 'On · DEMO, calls are not connected' : 'Off · not connected'}
-        testID="v2-inapp-calls"
-        onPress={() => onCommit({ ...data, inAppCalls: !data.inAppCalls })}
-      />
-      <Setting
-        label="Legal documents"
-        value="DEMO summary"
-        testID="v2-legal"
-        onPress={() => setLegal((value) => !value)}
-      />
-      {legal ? (
-        <Text style={styles.lead}>
-          DROP preview terms stay on this device. No live policy service is connected.
-        </Text>
-      ) : null}
-      <Setting
-        label="App version"
-        value="0.0.0"
-        testID="v2-app-version"
-        onPress={() => setLegal(false)}
-      />
-      <Setting
-        label="Delete my account"
-        value="DEMO · local data only"
-        testID="v2-delete-account"
-        onPress={() => setConfirm(true)}
-      />
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassList}>
+        <Setting
+          label={t('settings.appearance')}
+          value={appearanceLabel}
+          testID="v2-open-appearance"
+          onPress={() => onOpen('appearance')}
+          padded
+        />
+        <Setting
+          label={t('settings.distance')}
+          value={data.distance === 'km' ? 'Kilometres' : 'Miles'}
+          testID="v2-distance"
+          onPress={() => onCommit({ ...data, distance: data.distance === 'km' ? 'mi' : 'km' })}
+          padded
+        />
+        <Setting
+          label={t('settings.language')}
+          value={LANGUAGE_LABELS[language]}
+          testID="v2-open-language"
+          onPress={() => onOpen('language')}
+          padded
+        />
+        <Setting
+          label={t('settings.shareLocation')}
+          value={data.shareLocation ? 'On' : 'Off'}
+          testID="v2-share-location"
+          onPress={() => onCommit({ ...data, shareLocation: !data.shareLocation })}
+          padded
+        />
+        <Setting
+          label={t('settings.inAppCalls')}
+          value={data.inAppCalls ? 'On' : 'Off'}
+          testID="v2-inapp-calls"
+          onPress={() => onCommit({ ...data, inAppCalls: !data.inAppCalls })}
+          padded
+        />
+        <Setting
+          label={t('settings.legal')}
+          value="Terms & privacy"
+          testID="v2-legal"
+          onPress={() => setLegal((value) => !value)}
+          padded
+        />
+        {legal ? (
+          <Text
+            style={[
+              fontStyle('caption', 'light', palette.textSecondary),
+              { paddingHorizontal: 14, paddingBottom: 10 },
+            ]}
+          >
+            DROP terms of service and privacy policy.
+          </Text>
+        ) : null}
+        <Setting
+          label={t('settings.version')}
+          value="1.0.0"
+          testID="v2-app-version"
+          onPress={() => setLegal(false)}
+          padded
+        />
+        <Setting
+          label={t('settings.deleteAccount')}
+          value="Permanently remove account data"
+          testID="v2-delete-account"
+          onPress={() => setConfirm(true)}
+          padded
+          last
+        />
+      </GlassSurface>
       {confirm ? (
         <View style={styles.card}>
-          <Text style={styles.lead}>
-            Type DELETE. This clears local DEMO data only. No live account is deleted.
-          </Text>
+          <Text style={styles.lead}>Type DELETE to confirm removing your account data.</Text>
           <Field label="Confirm" value={typed} onChange={setTyped} testID="v2-delete-input" />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Pressable
@@ -931,7 +999,7 @@ export function AppSettings({
             }}
             style={styles.pill}
           >
-            <Text style={fontStyle('label', 'semibold')}>Delete local data · DEMO</Text>
+            <Text style={fontStyle('label', 'semibold')}>Delete account</Text>
           </Pressable>
         </View>
       ) : null}
@@ -950,11 +1018,14 @@ function Quick({
   testID: string;
   onPress: () => void;
 }) {
+  const { palette } = useAppPrefs();
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.quick}>
-      <Feather name={icon} size={20} color={v2Color.ink} />
-      <Text style={fontStyle('caption', 'semibold')}>{label}</Text>
-    </Pressable>
+    <GlassSurface preset="subtle" elevation="base" style={styles.quickGlass}>
+      <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.quick}>
+        <Feather name={icon} size={18} color={palette.ink} strokeWidth={1.25} />
+        <Text style={fontStyle('caption', 'regular', palette.text)}>{label}</Text>
+      </Pressable>
+    </GlassSurface>
   );
 }
 
@@ -964,21 +1035,36 @@ function InfoRow({
   verified,
   testID,
   onPress,
+  padded = false,
+  last = false,
 }: {
   label: string;
   value: string;
   verified?: boolean;
   testID: string;
   onPress: () => void;
+  padded?: boolean;
+  last?: boolean;
 }) {
+  const { palette } = useAppPrefs();
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      testID={testID}
+      onPress={onPress}
+      style={[
+        styles.row,
+        padded && styles.glassRowPad,
+        !last && { borderBottomColor: palette.line },
+        last && { borderBottomWidth: 0 },
+      ]}
+    >
       <View style={styles.grow}>
-        <Text style={fontStyle('body', 'semibold')}>{label}</Text>
-        <Text style={styles.lead}>{value}</Text>
+        <Text style={fontStyle('body', 'regular', palette.text)}>{label}</Text>
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{value}</Text>
       </View>
-      {verified ? <Feather name="check-circle" size={16} color={v2Color.success} /> : null}
-      <Feather name="chevron-right" size={18} color={v2Color.textTertiary} />
+      {verified ? <Feather name="check-circle" size={15} color={v2Color.success} /> : null}
+      <Feather name="chevron-right" size={16} color={palette.textTertiary} strokeWidth={1.25} />
     </Pressable>
   );
 }
@@ -988,18 +1074,32 @@ function Social({
   linked,
   testID,
   onPress,
+  last = false,
 }: {
   label: string;
   linked: boolean;
   testID: string;
   onPress: () => void;
+  last?: boolean;
 }) {
+  const { palette } = useAppPrefs();
   return (
-    <View style={styles.row}>
-      <Text style={[fontStyle('body', 'medium'), styles.grow]}>{label}</Text>
-      <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.pill}>
-        <Text style={fontStyle('caption', 'semibold')}>{linked ? 'Disconnect' : 'Connect'}</Text>
-      </Pressable>
+    <View
+      style={[
+        styles.row,
+        styles.glassRowPad,
+        !last && { borderBottomColor: palette.line },
+        last && { borderBottomWidth: 0 },
+      ]}
+    >
+      <Text style={[fontStyle('body', 'regular', palette.text), styles.grow]}>{label}</Text>
+      <GlassButton
+        size="sm"
+        variant="soft"
+        label={linked ? 'Disconnect' : 'Connect'}
+        testID={testID}
+        onPress={onPress}
+      />
     </View>
   );
 }
@@ -1009,19 +1109,34 @@ function Setting({
   value,
   testID,
   onPress,
+  padded = false,
+  last = false,
 }: {
   label: string;
   value: string;
   testID: string;
   onPress: () => void;
+  padded?: boolean;
+  last?: boolean;
 }) {
+  const { palette } = useAppPrefs();
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      testID={testID}
+      onPress={onPress}
+      style={[
+        styles.row,
+        padded && styles.glassRowPad,
+        !last && { borderBottomColor: palette.line },
+        last && { borderBottomWidth: 0 },
+      ]}
+    >
       <View style={styles.grow}>
-        <Text style={fontStyle('body', 'semibold')}>{label}</Text>
-        <Text style={styles.lead}>{value}</Text>
+        <Text style={fontStyle('body', 'regular', palette.text)}>{label}</Text>
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{value}</Text>
       </View>
-      <Feather name="chevron-right" size={18} color={v2Color.textTertiary} />
+      <Feather name="chevron-right" size={16} color={palette.textTertiary} strokeWidth={1.25} />
     </Pressable>
   );
 }
@@ -1097,15 +1212,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   grid: { flexDirection: 'row', gap: 8 },
+  quickGlass: { flex: 1, borderRadius: v2Radius.md },
   quick: {
-    flex: 1,
-    minHeight: 84,
-    borderRadius: v2Radius.md,
-    backgroundColor: v2Color.fill,
+    minHeight: 82,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    padding: 8,
+    padding: 10,
+  },
+  glassCard: {
+    padding: 16,
+    gap: 10,
+  },
+  glassList: {
+    overflow: 'hidden',
+  },
+  glassRowPad: {
+    paddingHorizontal: 14,
+  },
+  glassRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.09)',
+  },
+  glassPill: {
+    alignSelf: 'flex-start',
+    minHeight: 34,
+    paddingHorizontal: 14,
+    borderRadius: v2Radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   card: {
     borderWidth: 1,

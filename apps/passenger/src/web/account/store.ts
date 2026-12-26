@@ -5,12 +5,15 @@ export type SavedPlace = { id: string; label: string; placeId: string; name: str
 export type Contact = { id: string; name: string; phone: string };
 export type FamilyMember = { id: string; name: string; status: 'invited' | 'joined' };
 
+export type LinkedAccount = { id: string; name: string; phone: string; email: string };
+
 export type AccountData = {
   name: string;
   phone: string;
   email: string;
   photo: string | null;
-  verified: 'none' | 'pending' | 'demo';
+  accounts: LinkedAccount[];
+  verified: 'none' | 'pending' | 'verified';
   methods: PayMethod[];
   defaultPayId: string;
   contacts: Contact[];
@@ -20,8 +23,8 @@ export type AccountData = {
   tripUpdates: boolean;
   safetyAlerts: boolean;
   promos: boolean;
-  language: 'en' | 'pcm';
-  appearance: 'light';
+  language: 'en' | 'ig' | 'ha' | 'yo';
+  appearance: 'system' | 'light' | 'dark' | 'warm';
   appliedPromo: string | null;
   family: FamilyMember[];
   familyPay: boolean;
@@ -56,6 +59,7 @@ export function defaultAccount(): AccountData {
     phone: '0803 000 2194',
     email: 'ada@example.com',
     photo: null,
+    accounts: [{ id: 'primary', name: passengerProfile.name, phone: '0803 000 2194', email: 'ada@example.com' }],
     verified: 'none',
     methods: [{ id: 'cash', label: 'Cash', kind: 'cash' }],
     defaultPayId: 'cash',
@@ -85,11 +89,11 @@ export function defaultAccount(): AccountData {
     googleLinked: true,
     sessions: [
       { id: 'current', name: 'This browser', place: 'Lagos, Nigeria', current: true },
-      { id: 'phone', name: 'Sample phone', place: 'Lagos, Nigeria', current: false },
+      { id: 'phone', name: 'Mobile device', place: 'Lagos, Nigeria', current: false },
       {
         id: 'unknown',
-        name: 'Unknown device',
-        place: 'Approximate location unavailable',
+        name: 'Other device',
+        place: 'Lagos, Nigeria',
         current: false,
       },
     ],

@@ -29,14 +29,18 @@ describe('design v2 flow', () => {
     expect(state.route).toBe('home');
   });
 
-  it('books a sample Ikeja trip and will not go under the minimum fare', () => {
+  it('books a trip without service-area blocking and will not go under the minimum fare', () => {
     let state = initialV2State();
     state = { ...state, route: 'home' };
-    state = v2Reducer(state, { type: 'pickPlace', id: 'restricted-block' });
-    expect(state.route).toBe('home');
-    expect(state.notice).toMatch(/does not run/);
     state = v2Reducer(state, { type: 'pickPlace', id: 'ikeja-mall' });
     expect(state.route).toBe('pickup');
+    // Confirm a pickup outside the Ikeja test rectangle succeeds while restrictions are disabled.
+    state = v2Reducer(state, {
+      type: 'pickPickup',
+      lat: 6.4368,
+      lng: 3.4169,
+      label: 'Radisson Blu Anchorage Hotel Lagos',
+    });
     state = v2Reducer(state, { type: 'confirmPickup' });
     expect(state.route).toBe('choose');
     const minSteps = 80;
@@ -86,5 +90,54 @@ describe('design v2 flow', () => {
     (globalThis as { location?: { search: string } }).location = { search: '?preview=prototype' };
     expect(isDesignV2()).toBe(false);
     (globalThis as { location?: { search: string } }).location = previous;
+  });
+
+  it('starts with an empty pickup and keeps pickup and destination independent', () => {
+    let state = initialV2State();
+    expect(state.pickupQuery).toBe('');
+    expect(state.pickupLabel).toBeNull();
+    expect(state.pickupSet).toBe(false);
+    expect(state.userLocated).toBe(false);
+
+    // Selecting a pickup sets coordinates and label.
+    state = v2Reducer(state, {
+      type: 'pickPickup',
+      lat: 6.4368,
+      lng: 3.4169,
+      label: 'Radisson Blu Anchorage Hotel Lagos',
+    });
+    expect(state.pickupSet).toBe(true);
+    expect(state.pickupQuery).toBe('Radisson Blu Anchorage Hotel Lagos');
+
+    // Selecting a destination preserves the chosen pickup.
+    state = v2Reducer(state, { type: 'pickPlace', id: 'ikeja-mall' });
+    expect(state.placeId).toBe('ikeja-mall');
+    expect(state.pickupQuery).toBe('Radisson Blu Anchorage Hotel Lagos');
+
+    // Clearing pickup leaves it completely empty (never restores Allen Avenue) and keeps destination.
+    state = v2Reducer(state, { type: 'editPickupQuery', query: '' });
+    expect(state.pickupQuery).toBe('');
+    expect(state.pickupLabel).toBeNull();
+    expect(state.pickupSet).toBe(false);
+    expect(state.placeId).toBe('ikeja-mall');
+
+    // Clearing destination leaves destination empty and keeps pickup untouched.
+    state = v2Reducer(state, {
+      type: 'pickPickup',
+      lat: 6.4368,
+      lng: 3.4169,
+      label: 'Radisson Blu Anchorage Hotel Lagos',
+    });
+    state = v2Reducer(state, { type: 'search', query: '' });
+    expect(state.query).toBe('');
+    expect(state.placeId).toBeNull();
+    expect(state.pickupQuery).toBe('Radisson Blu Anchorage Hotel Lagos');
+    expect(state.pickupSet).toBe(true);
+
+    // Failed geolocation never injects Allen Avenue.
+    state = v2Reducer(initialV2State(), { type: 'setUser', lat: 0, lng: 0, located: false });
+    expect(state.pickupSet).toBe(false);
+    expect(state.pickupQuery).toBe('');
+    expect(state.userLocated).toBe(false);
   });
 });

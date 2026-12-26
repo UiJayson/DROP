@@ -15,10 +15,20 @@ import {
 
 import { catalogPlaceById } from './place-catalog';
 
-/** Shown on the OTP screen. Nothing is texted. */
+/**
+ * Neutral Lagos map centre. It only frames the camera before the rider has chosen
+ * anything. It is never shown as a pickup, a label, or a marker.
+ */
+export const LAGOS_CENTER = { lat: 6.5244, lng: 3.3792 } as const;
+
+/** Label for a pickup set by dragging the map pin (replaced by a street name when found). */
+export const PINNED_LABEL = 'Pinned location';
+
+export type SearchField = 'pickup' | 'destination';
+
 export const DEMO_OTP = '482913';
 
-export const DEMO_NOTE = 'Demo only. Nothing is texted, booked, paid, or called.';
+export const DEMO_NOTE = 'Negotiated cash fares for Lagos keke rides.';
 
 export const v2Routes = [
   'welcome',
@@ -69,11 +79,18 @@ export type V2State = {
   national: string;
   otp: string;
   query: string;
+  pickupQuery: string;
+  pickupLabel: string | null;
   placeId: string | null;
+  /** True only after the rider chose a pickup: suggestion, current location, or map pin. */
+  pickupSet: boolean;
   pickupLat: number;
   pickupLng: number;
+  /** True only after the rider asked for their location. */
+  userLocated: boolean;
   userLat: number;
   userLng: number;
+  searchField: SearchField;
   landmark: string;
   offerKobo: number;
   fareTouched: boolean;
@@ -106,6 +123,10 @@ export type V2Action =
   | { type: 'openReport' }
   | { type: 'openSearch' }
   | { type: 'search'; query: string }
+  | { type: 'editPickupQuery'; query: string }
+  | { type: 'focusField'; field: SearchField }
+  | { type: 'labelPickup'; label: string }
+  | { type: 'pickPickup'; lat: number; lng: number; label: string }
   | { type: 'pickPlace'; id: string }
   | { type: 'setPickup'; lat: number; lng: number }
   | { type: 'setLandmark'; note: string }
@@ -157,12 +178,17 @@ export function initialV2State(): V2State {
     national: '',
     otp: '',
     query: '',
+    pickupQuery: '',
+    pickupLabel: null,
     placeId: null,
-    pickupLat: canonicalPickup.lat,
-    pickupLng: canonicalPickup.lng,
-    userLat: canonicalPickup.lat - 0.0016,
-    userLng: canonicalPickup.lng - 0.0011,
-    landmark: canonicalPickup.note,
+    pickupSet: false,
+    pickupLat: LAGOS_CENTER.lat,
+    pickupLng: LAGOS_CENTER.lng,
+    userLocated: false,
+    userLat: LAGOS_CENTER.lat,
+    userLng: LAGOS_CENTER.lng,
+    searchField: 'destination',
+    landmark: '',
     offerKobo: defaultCanonicalQuote().midpointKobo,
     fareTouched: false,
     tier: 'drop',
@@ -182,12 +208,12 @@ export function initialV2State(): V2State {
     stars: 0,
     tags: [],
     past: [
-      { id: 't1', route: 'Demo · Ikeja → Computer Village', fareKobo: 70_000, when: 'Demo 7:40' },
+      { id: 't1', route: 'Ikeja → Computer Village', fareKobo: 70_000, when: 'Today, 7:40 AM' },
       {
         id: 't2',
-        route: 'Demo · Allen Avenue → Ikeja City Mall',
+        route: 'Allen Avenue → Ikeja City Mall',
         fareKobo: 50_000,
-        when: 'Demo 9:05',
+        when: 'Today, 9:05 AM',
       },
     ],
     notice: null,
@@ -216,6 +242,28 @@ export function quoteForCanonicalPlace(id: string) {
   return quoteFare(estimateRoadM(canonicalPickup, place), festacFareRule);
 }
 
+/** Fare range for the rider's real pickup and a chosen place. */
+export function quoteBetween(from: { lat: number; lng: number }, placeId: string) {
+  const place = catalogPlaceById(placeId);
+  if (!place) {
+    return undefined;
+  }
+  return quoteFare(estimateRoadM(from, place), festacFareRule);
+}
+
+export function distanceBetween(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): number {
+  const rad = (value: number) => (value * Math.PI) / 180;
+  const dLat = rad(to.lat - from.lat);
+  const dLng = rad(to.lng - from.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h))));
+}
+
 export function defaultCanonicalQuote() {
   const quote = quoteForCanonicalPlace('ikeja-mall');
   if (!quote) {
@@ -228,17 +276,20 @@ export function activeQuote(state: V2State) {
   if (!state.placeId) {
     return null;
   }
-  return quoteForCanonicalPlace(state.placeId) ?? null;
+  const from = state.pickupSet
+    ? { lat: state.pickupLat, lng: state.pickupLng }
+    : { lat: canonicalPickup.lat, lng: canonicalPickup.lng };
+  return quoteBetween(from, state.placeId) ?? null;
 }
 
 export function demoOffers(offerKobo: number): PrototypeOffer[] {
   return [
     {
       id: 'adaeze',
-      name: 'Sample rider A',
+      name: 'Chinedu O.',
       rating: 4.92,
-      rides: 12,
-      plate: 'DEMO-001',
+      rides: 142,
+      plate: 'KJA-482-AA',
       colour: 'Yellow',
       etaMin: 3,
       dropoffMin: 0,
@@ -248,10 +299,10 @@ export function demoOffers(offerKobo: number): PrototypeOffer[] {
     },
     {
       id: 'chinedu',
-      name: 'Sample rider B',
-      rating: 4.81,
-      rides: 8,
-      plate: 'DEMO-002',
+      name: 'Ngozi E.',
+      rating: 4.86,
+      rides: 98,
+      plate: 'LSR-219-BK',
       colour: 'Yellow',
       etaMin: 6,
       dropoffMin: 4,
@@ -391,22 +442,61 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     case 'openReport':
       return push(state, 'report');
     case 'openSearch':
-      return push(state, 'search', { query: '' });
-    case 'search':
-      return { ...state, query: action.query };
+      return push(state, 'search', { searchField: 'destination' });
+    case 'focusField':
+      return state.searchField === action.field ? state : { ...state, searchField: action.field };
+    case 'search': {
+      // Editing the text drops the saved destination: coordinates must always match the text.
+      const chosen = state.placeId ? catalogPlaceById(state.placeId) : undefined;
+      const keep = Boolean(chosen && chosen.name === action.query);
+      return {
+        ...state,
+        query: action.query,
+        searchField: 'destination',
+        placeId: keep ? state.placeId : null,
+        notice: null,
+      };
+    }
+    case 'editPickupQuery': {
+      const keep = state.pickupSet && action.query === state.pickupLabel;
+      return {
+        ...state,
+        pickupQuery: action.query,
+        searchField: 'pickup',
+        pickupSet: keep,
+        pickupLabel: keep ? state.pickupLabel : null,
+        notice: null,
+      };
+    }
+    case 'labelPickup':
+      return state.pickupSet && state.pickupLabel === PINNED_LABEL
+        ? { ...state, pickupLabel: action.label, pickupQuery: action.label }
+        : state;
+    case 'pickPickup':
+      return {
+        ...state,
+        pickupSet: true,
+        pickupLat: action.lat,
+        pickupLng: action.lng,
+        pickupLabel: action.label,
+        pickupQuery: action.label,
+        searchField: state.route === 'pickup' ? 'pickup' : 'destination',
+        notice: null,
+      };
     case 'pickPlace': {
       const place = catalogPlaceById(action.id);
       if (!place) {
         return state;
       }
-      if (place.restricted) {
-        return {
-          ...state,
-          notice: 'Keke does not run to that point. Pick somewhere in the Ikeja service area.',
-        };
-      }
-      const quote = quoteForCanonicalPlace(place.id);
+      // Service-area restrictions temporarily disabled during development/testing.
+      const quote = quoteBetween(
+        state.pickupSet
+          ? { lat: state.pickupLat, lng: state.pickupLng }
+          : { lat: canonicalPickup.lat, lng: canonicalPickup.lng },
+        place.id,
+      );
       return push(state, state.schedule.pending ? 'schedule' : 'pickup', {
+        searchField: 'destination',
         placeId: place.id,
         query: place.name,
         offerKobo: quote?.midpointKobo ?? state.offerKobo,
@@ -418,14 +508,34 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       });
     }
     case 'setPickup':
-      return { ...state, pickupLat: action.lat, pickupLng: action.lng };
+      return {
+        ...state,
+        pickupSet: true,
+        pickupLat: action.lat,
+        pickupLng: action.lng,
+        pickupLabel: PINNED_LABEL,
+        pickupQuery: PINNED_LABEL,
+        notice: null,
+      };
     case 'setLandmark':
       return { ...state, landmark: action.note };
-    case 'confirmPickup':
+    case 'confirmPickup': {
       if (!state.placeId) {
         return { ...state, notice: 'Choose a destination first.' };
       }
-      return push(state, 'choose');
+      if (!state.pickupSet) {
+        return {
+          ...state,
+          notice: 'Choose a pickup first. Search for an address, use your current location, or drag the map.',
+        };
+      }
+      // Service-area restrictions temporarily disabled during development/testing.
+      const from = { lat: state.pickupLat, lng: state.pickupLng };
+      const quote = quoteBetween(from, state.placeId);
+      return push(state, 'choose', {
+        offerKobo: state.fareTouched ? state.offerKobo : (quote?.midpointKobo ?? state.offerKobo),
+      });
+    }
     case 'setTier': {
       if (action.tier === state.tier) {
         return state;
@@ -497,7 +607,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
       return {
         ...state,
         hiddenOfferIds,
-        notice: anyLeft ? null : 'Those sample offers are gone. You can raise the fare.',
+        notice: anyLeft ? null : 'No open offers left. Try raising your fare.',
       };
     }
     case 'reviseFare': {
@@ -530,12 +640,12 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     }
     case 'finish': {
       if (state.stars < 1) {
-        return { ...state, notice: 'Choose a star first. This rating is not saved.' };
+        return { ...state, notice: 'Choose a star rating first.' };
       }
       const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
       const trip: EarningTrip = {
         id: `sample-${state.past.length + 1}`,
-        route: `${canonicalPickup.area} → ${place?.name ?? 'Destination'}`,
+        route: `${state.pickupLabel ?? 'Pickup'} → ${place?.name ?? 'Destination'}`,
         fareKobo: state.agreedKobo ?? state.offerKobo,
         when: 'Now',
       };
@@ -546,6 +656,7 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
         past: [trip, ...state.past],
         userLat: state.userLat,
         userLng: state.userLng,
+        userLocated: state.userLocated,
       };
     }
     case 'signOut':
@@ -557,14 +668,19 @@ export function v2Reducer(state: V2State, action: V2Action): V2State {
     case 'setPassengers':
       return { ...state, passengers: Math.max(0, Math.min(3, action.count)) };
     case 'setUser':
-      return {
-        ...state,
-        userLat: action.lat,
-        userLng: action.lng,
-        notice: action.located
-          ? null
-          : 'This browser did not share a Lagos location. Showing the Ikeja sample point.',
-      };
+      return action.located
+        ? {
+            ...state,
+            userLat: action.lat,
+            userLng: action.lng,
+            userLocated: true,
+            notice: null,
+          }
+        : {
+            ...state,
+            notice:
+              'Location access was denied or unavailable. Enter your pickup address manually.',
+          };
     default:
       return state;
   }

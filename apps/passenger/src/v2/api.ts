@@ -35,4 +35,8 @@ export type V2Api = {
   supportPhone?: string | null;
   onRaiseFare?: () => void;
   onKeepWaiting?: () => void;
+  onLocate?: () => void;
+  pickupSuggestions?: readonly Place[];
+  searchStatus?: 'idle' | 'loading' | 'error';
+  onSelectPickupPlace?: (place: Place) => void;
 };
