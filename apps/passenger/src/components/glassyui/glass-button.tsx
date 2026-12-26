@@ -1,98 +1,276 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, forwardRef, isValidElement, useCallback, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
-import { v2Color, v2Font, v2Radius } from '../../v2/tokens';
-import { GlassSurface, type SurfaceElevation, type SurfacePreset } from './glass-surface';
+import { v2Font } from '../../v2/tokens';
+import { useAppPrefs } from '../../web/preferences';
+import { useGlassTheme } from './glass-provider';
+import { GlassSurface } from './glass-surface';
+import { GLASS_MOTION, GLASS_RADIUS } from './lib/tokens';
 
-export type GlassButtonProps = {
+export type ButtonVariant = 'primary' | 'prominent' | 'ghost' | 'soft';
+
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+export type GlassButtonProps = Omit<PressableProps, 'children' | 'style'> & {
+  children?: ReactNode;
+  /** Optional convenience props for icon + label pill controls. */
   label?: string;
   icon?: ReactNode;
-  children?: ReactNode;
   active?: boolean;
-  preset?: SurfacePreset;
-  elevation?: SurfaceElevation;
-  testID?: string;
-  accessibilityLabel?: string;
-  onPress: () => void;
+  size?: ButtonSize;
   style?: StyleProp<ViewStyle>;
+  variant?: ButtonVariant;
 };
 
-/** Glass pill/button built on the app's GlassSurface primitive, with high-contrast ink active state. */
-export function GlassButton({
-  label,
-  icon,
-  children,
-  active = false,
-  preset = 'subtle',
-  elevation = 'base',
-  testID,
-  accessibilityLabel,
-  onPress,
-  style,
-}: GlassButtonProps) {
-  const content = (
-    <>
-      {icon}
-      {label ? (
-        <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
-          {label}
-        </Text>
-      ) : null}
-      {children}
-    </>
-  );
+const SIZE_STYLE = {
+  sm: { gap: 6, minHeight: 36, paddingHorizontal: 13 },
+  md: { gap: 8, minHeight: 44, paddingHorizontal: 20 },
+  lg: { gap: 10, minHeight: 52, paddingHorizontal: 28 },
+} as const;
 
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected: active }}
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [styles.pressable, pressed && styles.pressed, style]}
-    >
-      {active ? (
-        <View style={[styles.surface, styles.surfaceActive]}>{content}</View>
+const LABEL_SIZE = { sm: 13, md: 15, lg: 16 } as const;
+
+// A small button still answers a 44-point touch.
+const HIT_SLOP = { sm: 6, md: 0, lg: 0 } as const;
+
+/**
+ * Official Glassy UI GlassButton (`@glassyui-native/glass-button`).
+ * Rests as a glass slab just above the page; pressing sets it down and lights
+ * the glass with a radial bloom from the point of contact. Adapts to Light,
+ * Dark, Warm Light, and System Default themes.
+ */
+export const GlassButton = forwardRef<View, GlassButtonProps>(
+  (
+    {
+      children,
+      label: labelProp,
+      icon,
+      active = false,
+      disabled = false,
+      onLayout,
+      onPressIn,
+      onPressOut,
+      size = 'sm',
+      style,
+      variant = 'primary',
+      accessibilityLabel,
+      ...rest
+    },
+    ref,
+  ) => {
+    const { colors, preferences } = useGlassTheme();
+    const { palette } = useAppPrefs();
+    const [press] = useState(() => new Animated.Value(0));
+    const [bloom] = useState(() => new Animated.Value(0));
+    const [bloomOrigin] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
+    const [bloomSize, setBloomSize] = useState(0);
+    const reduceMotion = preferences.reduceMotion;
+    const textColor = active
+      ? palette.onInk
+      : variant === 'prominent'
+        ? colors.accentForeground
+        : palette.text;
+
+    const handleLayout = useCallback(
+      (event: LayoutChangeEvent) => {
+        onLayout?.(event);
+        const { height, width } = event.nativeEvent.layout;
+        setBloomSize(Math.max(width, height) * 2.4);
+      },
+      [onLayout],
+    );
+
+    const handlePressIn = useCallback(
+      (event: GestureResponderEvent) => {
+        onPressIn?.(event);
+
+        if (reduceMotion) {
+          press.setValue(1);
+          return;
+        }
+
+        Animated.timing(press, {
+          duration: 90,
+          easing: Easing.out(Easing.quad),
+          toValue: 1,
+          useNativeDriver: GLASS_MOTION.nativeDriver,
+        }).start();
+
+        // The light starts under the finger and spreads through the glass.
+        bloomOrigin.setValue({ x: event.nativeEvent.locationX, y: event.nativeEvent.locationY });
+        bloom.setValue(0);
+        Animated.timing(bloom, {
+          duration: 720,
+          easing: Easing.bezier(0.22, 0.8, 0.3, 1),
+          toValue: 1,
+          useNativeDriver: GLASS_MOTION.nativeDriver,
+        }).start();
+      },
+      [bloom, bloomOrigin, onPressIn, press, reduceMotion],
+    );
+
+    const handlePressOut = useCallback(
+      (event: GestureResponderEvent) => {
+        onPressOut?.(event);
+
+        if (reduceMotion) {
+          press.setValue(0);
+          return;
+        }
+
+        Animated.spring(press, {
+          ...GLASS_MOTION.spring,
+          toValue: 0,
+          useNativeDriver: GLASS_MOTION.nativeDriver,
+        }).start();
+      },
+      [onPressOut, press, reduceMotion],
+    );
+
+    const renderLabel = (text: ReactNode) => (
+      <Text
+        numberOfLines={1}
+        style={[styles.label, { color: textColor, fontSize: LABEL_SIZE[size] }]}
+      >
+        {text}
+      </Text>
+    );
+
+    const innerChildren =
+      labelProp !== undefined || icon !== undefined ? (
+        <>
+          {icon}
+          {labelProp ? renderLabel(labelProp) : null}
+          {children}
+        </>
+      ) : Children.toArray(children).every((child) => !isValidElement(child)) ? (
+        renderLabel(children)
       ) : (
-        <GlassSurface preset={preset} elevation={elevation} style={styles.surface}>
-          {content}
-        </GlassSurface>
-      )}
-    </Pressable>
-  );
-}
+        Children.map(children, (child) => (isValidElement(child) ? child : renderLabel(child)))
+      );
+
+    const content = (
+      <>
+        <View style={[StyleSheet.absoluteFill, styles.clip]}>
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: variant === 'ghost' ? colors.controlSurface : colors.rim,
+                opacity: press,
+              },
+            ]}
+          />
+          {bloomSize > 0 ? (
+            <Animated.View
+              style={[
+                styles.bloom,
+                {
+                  borderRadius: bloomSize / 2,
+                  height: bloomSize,
+                  left: -bloomSize / 2,
+                  top: -bloomSize / 2,
+                  width: bloomSize,
+                  opacity: bloom.interpolate({
+                    inputRange: [0, 0.16, 1],
+                    outputRange: [0, 1, 0],
+                  }),
+                  transform: [
+                    { translateX: bloomOrigin.x },
+                    { translateY: bloomOrigin.y },
+                    { scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.08, 1] }) },
+                  ],
+                },
+              ]}
+            />
+          ) : null}
+        </View>
+        {innerChildren}
+      </>
+    );
+
+    return (
+      <Pressable
+        ref={ref as never}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? labelProp}
+        accessibilityState={{ disabled: Boolean(disabled), selected: active }}
+        disabled={disabled}
+        hitSlop={HIT_SLOP[size]}
+        onLayout={handleLayout}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={[styles.root, disabled && styles.disabled, style]}
+        {...rest}
+      >
+        <Animated.View
+          style={{
+            transform: [
+              { translateY: press.interpolate({ inputRange: [0, 1], outputRange: [0, 1.5] }) },
+            ],
+          }}
+        >
+          {active ? (
+            <View
+              style={[
+                styles.body,
+                SIZE_STYLE[size],
+                { backgroundColor: palette.ink, borderWidth: 1, borderColor: palette.ink },
+              ]}
+            >
+              {content}
+            </View>
+          ) : variant === 'ghost' ? (
+            <View style={[styles.body, SIZE_STYLE[size]]}>{content}</View>
+          ) : (
+            <GlassSurface
+              elevation={variant === 'soft' ? 'none' : 'base'}
+              preset={variant === 'soft' ? 'subtle' : 'control'}
+              tint={variant === 'prominent' ? colors.accent : undefined}
+              style={[styles.body, SIZE_STYLE[size]]}
+            >
+              {content}
+            </GlassSurface>
+          )}
+        </Animated.View>
+      </Pressable>
+    );
+  },
+);
+
+GlassButton.displayName = 'GlassButton';
 
 const styles = StyleSheet.create({
-  pressable: {
-    borderRadius: v2Radius.pill,
+  bloom: {
+    experimental_backgroundImage:
+      'radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 70%)',
+    position: 'absolute',
   },
-  pressed: {
-    opacity: 0.84,
-    transform: [{ scale: 0.985 }],
-  },
-  surface: {
-    minHeight: 38,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: v2Radius.pill,
-    flexDirection: 'row',
+  body: {
     alignItems: 'center',
+    borderCurve: 'continuous',
+    borderRadius: GLASS_RADIUS.capsule,
+    flexDirection: 'row',
     justifyContent: 'center',
-    gap: 6,
   },
-  surfaceActive: {
-    backgroundColor: v2Color.ink,
-    borderWidth: 1,
-    borderColor: v2Color.ink,
-  },
+  clip: { borderRadius: GLASS_RADIUS.capsule, overflow: 'hidden', pointerEvents: 'none' },
+  disabled: { opacity: 0.45 },
   label: {
     fontFamily: v2Font.medium,
     fontWeight: 'normal',
-    fontSize: 13,
-    lineHeight: 18,
-    color: v2Color.text,
+    letterSpacing: -0.1,
   },
-  labelActive: {
-    color: v2Color.onInk,
-  },
+  root: { alignSelf: 'flex-start' },
 });

@@ -39,6 +39,34 @@ const CSS = `
   mask-composite:exclude;
 }
 .drop-liquid-glass > *{position:relative;z-index:2}
+[data-drop-theme="dark"] .drop-liquid-glass{
+  box-shadow:0 0 0 1px rgba(255,255,255,.10),0 1px 2px rgba(0,0,0,.22),0 12px 28px -14px rgba(0,0,0,.55);
+}
+[data-drop-theme="dark"] .drop-liquid-glass::before{
+  background-color:rgba(24,24,30,.72);
+  background-image:
+    radial-gradient(180px circle at var(--mx) var(--my),rgba(255,255,255,calc(var(--glow) * .10)),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.07),transparent 45%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 0 0 1px rgba(255,255,255,.06);
+}
+[data-drop-theme="dark"] .drop-liquid-glass::after{
+  background:
+    radial-gradient(160px circle at var(--mx) var(--my),rgba(255,255,255,calc(var(--glow) * .20)),transparent 70%),
+    linear-gradient(to bottom right,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,rgba(255,255,255,.12));
+}
+[data-drop-theme="warm"] .drop-liquid-glass::before{
+  background-color:rgba(248,244,237,.70);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    inset 1px 0 0 rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(28,25,23,.08);
+}
+.drop-sliding-pill{
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);
+  backdrop-filter:blur(14px) saturate(1.5);
+}
 @media (hover:hover) and (pointer:fine){
   .drop-liquid-glass:hover{--glow:1}
 }

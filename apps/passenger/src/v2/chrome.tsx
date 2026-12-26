@@ -12,6 +12,7 @@ import {
   Easing,
   Image,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,9 +22,12 @@ import {
   type ScrollViewInstance,
   type StyleProp,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { ensureLiquidGlassStyles } from '../components/glassyui/liquid-glass.web';
+import { useAppPrefs } from '../web/preferences';
 import { v2Color, v2Font, v2Radius, v2Shadow, v2Size, v2Space, v2Type } from './tokens';
 
 function prefersReducedMotion(): boolean {
@@ -64,6 +68,7 @@ export function PrimaryButton({
   orb?: boolean;
   loading?: boolean;
 }) {
+  const { palette } = useAppPrefs();
   return (
     <Pressable
       accessibilityRole="button"
@@ -73,6 +78,7 @@ export function PrimaryButton({
       onPress={onPress}
       style={(state) => [
         styles.primary,
+        { backgroundColor: palette.buttonBg },
         'hovered' in state && state.hovered && !state.pressed && !loading && !prefersReducedMotion()
           ? styles.hoverLift
           : null,
@@ -81,7 +87,9 @@ export function PrimaryButton({
       ]}
     >
       {loading ? <Spinner /> : null}
-      <Text style={[styles.primaryText, orb && styles.primaryOrbLabel]}>{label}</Text>
+      <Text style={[styles.primaryText, { color: palette.buttonText }, orb && styles.primaryOrbLabel]}>
+        {label}
+      </Text>
       {orb && !loading ? (
         <View style={styles.orb}>
           <Chevron color={v2Color.onInk} />
@@ -149,6 +157,7 @@ export function CircleButton({
   floating?: boolean;
   size?: number;
 }) {
+  const { palette } = useAppPrefs();
   return (
     <Pressable
       accessibilityRole="button"
@@ -157,6 +166,7 @@ export function CircleButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.circle,
+        { backgroundColor: palette.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
         size ? { width: size, height: size, borderRadius: size / 2 } : null,
         floating && v2Shadow.float,
         pressed && styles.pressedSoft,
@@ -187,6 +197,7 @@ export function Sheet({
   footer?: ReactNode;
 }) {
   const panel = useContext(V2PanelContext);
+  const { palette } = useAppPrefs();
   const natural = useRef(0);
   const [heightAnim] = useState(() => new Animated.Value(0));
   const [snapped, setSnapped] = useState<number | null>(null);
@@ -254,7 +265,7 @@ export function Sheet({
         pointerEvents="auto"
         testID={testID}
         onLayout={(event) => onLayout?.(event.nativeEvent.layout.height)}
-        style={styles.sheetPanel}
+        style={[styles.sheetPanel, { backgroundColor: palette.bg }]}
       >
         <ScrollView
           style={styles.sheetScroll}
@@ -264,7 +275,9 @@ export function Sheet({
         >
           {children}
         </ScrollView>
-        {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+        {footer ? (
+          <View style={[styles.sheetFooter, { backgroundColor: palette.bg }]}>{footer}</View>
+        ) : null}
       </View>
     );
   }
@@ -281,10 +294,14 @@ export function Sheet({
         }
         onLayout?.(height);
       }}
-      style={[styles.sheet, snapped !== null && { height: heightAnim }]}
+      style={[
+        styles.sheet,
+        { backgroundColor: palette.bg },
+        snapped !== null && { height: heightAnim },
+      ]}
     >
       <View style={styles.handleZone} {...(pan?.panHandlers ?? {})}>
-        <View style={styles.handle} />
+        <View style={[styles.handle, { backgroundColor: palette.line }]} />
       </View>
       <ScrollView
         style={styles.sheetScroll}
@@ -294,10 +311,16 @@ export function Sheet({
       >
         {children}
       </ScrollView>
-      {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+      {footer ? (
+        <View style={[styles.sheetFooter, { backgroundColor: palette.bg }]}>{footer}</View>
+      ) : null}
     </Animated.View>
   );
 }
+
+const TAB_WIDTH = 76;
+const TAB_GAP = 4;
+const TAB_STEP = TAB_WIDTH + TAB_GAP;
 
 export function TabBar({
   tab,
@@ -308,16 +331,68 @@ export function TabBar({
   onTab: (tab: 'home' | 'trips' | 'account') => void;
   bottom: number;
 }) {
+  const { palette, t } = useAppPrefs();
   const items = [
-    { id: 'home' as const, label: 'Home', icon: 'home' as const },
-    { id: 'trips' as const, label: 'Activity', icon: 'clock' as const },
-    { id: 'account' as const, label: 'Account', icon: 'person' as const },
+    { id: 'home' as const, label: t('nav.home'), icon: 'home' as const },
+    { id: 'trips' as const, label: t('nav.activity'), icon: 'clock' as const },
+    { id: 'account' as const, label: t('nav.account'), icon: 'person' as const },
   ];
+  const activeIndex = Math.max(
+    0,
+    items.findIndex((item) => item.id === tab),
+  );
+  const slideX = useRef(new Animated.Value(activeIndex * TAB_STEP)).current;
+  const pillRef = useRef<View | null>(null);
+  const clusterRef = useRef<View | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      ensureLiquidGlassStyles();
+      (pillRef.current as unknown as HTMLElement | null)?.classList.add('drop-sliding-pill');
+      (clusterRef.current as unknown as HTMLElement | null)?.classList.add('drop-sliding-pill');
+    }
+  }, []);
+
+  useEffect(() => {
+    const target = activeIndex * TAB_STEP;
+    if (prefersReducedMotion()) {
+      slideX.setValue(target);
+      return;
+    }
+    Animated.spring(slideX, {
+      toValue: target,
+      useNativeDriver: Platform.OS !== 'web',
+      friction: 9,
+      tension: 110,
+    }).start();
+  }, [activeIndex, slideX]);
+
   return (
     <View style={[styles.tabs, { paddingBottom: Math.max(bottom, 10) }]} testID="v2-tabbar">
-      <View style={styles.tabCluster} testID="v2-tab-cluster">
+      <View
+        ref={clusterRef as never}
+        style={[
+          styles.tabCluster,
+          { backgroundColor: palette.tabClusterBg, borderColor: palette.line },
+        ]}
+        testID="v2-tab-cluster"
+      >
+        <Animated.View
+          ref={pillRef as never}
+          pointerEvents="none"
+          testID="v2-tab-indicator"
+          style={[
+            styles.tabSlider,
+            {
+              backgroundColor: palette.tabIndicatorBg,
+              borderColor: palette.tabIndicatorBorder,
+              transform: [{ translateX: slideX }],
+            },
+          ]}
+        />
         {items.map((item) => {
           const on = tab === item.id;
+          const color = on ? palette.ink : palette.textSecondary;
           return (
             <Pressable
               key={item.id}
@@ -328,13 +403,10 @@ export function TabBar({
               onPress={() => onTab(item.id)}
               style={styles.tab}
             >
-              {on ? <View style={styles.tabOn} /> : null}
-              {item.icon === 'home' ? <HomeIcon on={on} /> : null}
-              {item.icon === 'clock' ? <ClockIcon on={on} /> : null}
-              {item.icon === 'person' ? <PersonIcon on={on} /> : null}
-              <Text style={[styles.tabLabel, styles.tabLabelGlass, on && styles.tabLabelOn]}>
-                {item.label}
-              </Text>
+              {item.icon === 'home' ? <HomeIcon on={on} color={color} /> : null}
+              {item.icon === 'clock' ? <ClockIcon on={on} color={color} /> : null}
+              {item.icon === 'person' ? <PersonIcon on={on} color={color} /> : null}
+              <Text style={[styles.tabLabel, { color }]}>{item.label}</Text>
             </Pressable>
           );
         })}
@@ -412,12 +484,14 @@ export function Wheel({
   onChange,
   testID,
   band = true,
+  style,
 }: {
   items: readonly string[];
   value: string;
   onChange: (value: string) => void;
   testID: string;
   band?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const ref = useRef<ScrollViewInstance>(null);
   const index = Math.max(0, items.indexOf(value));
@@ -440,7 +514,7 @@ export function Wheel({
   };
 
   return (
-    <View style={styles.wheel}>
+    <View style={[styles.wheel, style]}>
       {band ? <View pointerEvents="none" style={styles.wheelBar} /> : null}
       <ScrollView
         ref={ref}
@@ -506,7 +580,7 @@ export function Chevron({ color = v2Color.ink }: { color?: string }) {
       <Path
         d="M7 4.5 L12 9 L7 13.5"
         stroke={color}
-        strokeWidth={1.8}
+        strokeWidth={1.35}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -521,7 +595,7 @@ export function BackIcon() {
       <Path
         d="M11 4.5 L6 9 L11 13.5"
         stroke={v2Color.ink}
-        strokeWidth={1.8}
+        strokeWidth={1.35}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -533,8 +607,8 @@ export function BackIcon() {
 export function SearchIcon({ color = v2Color.textSecondary }: { color?: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 18 18">
-      <Circle cx={8} cy={8} r={4.5} stroke={color} strokeWidth={1.6} fill="none" />
-      <Path d="M11.5 11.5 L15 15" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      <Circle cx={8} cy={8} r={4.5} stroke={color} strokeWidth={1.3} fill="none" />
+      <Path d="M11.5 11.5 L15 15" stroke={color} strokeWidth={1.3} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -546,11 +620,11 @@ export function LocateIcon() {
       <Path
         d="M2 12h3M19 12h3M12 2v3M12 19v3"
         stroke={v2Color.ink}
-        strokeWidth={1.75}
+        strokeWidth={1.35}
         strokeLinecap="round"
       />
-      <Circle cx={12} cy={12} r={7} stroke={v2Color.ink} strokeWidth={1.75} />
-      <Circle cx={12} cy={12} r={2.5} fill={v2Color.ink} />
+      <Circle cx={12} cy={12} r={7} stroke={v2Color.ink} strokeWidth={1.35} />
+      <Circle cx={12} cy={12} r={2.2} fill={v2Color.ink} />
     </Svg>
   );
 }
@@ -571,45 +645,42 @@ export function MinusIcon() {
   );
 }
 
-function HomeIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textSecondary;
+function HomeIcon({ on, color }: { on: boolean; color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 22 22">
+    <Svg width={20} height={20} viewBox="0 0 22 22">
       <Path
         d="M4 10.5 L11 4.5 L18 10.5 V18 H14.2 V13.2 H7.8 V18 H4 Z"
-        fill={on ? color : 'none'}
+        fill="none"
         stroke={color}
-        strokeWidth={1.6}
+        strokeWidth={on ? 1.5 : 1.2}
         strokeLinejoin="round"
       />
     </Svg>
   );
 }
 
-function ClockIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textSecondary;
+function ClockIcon({ on, color }: { on: boolean; color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 22 22">
-      <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
+    <Svg width={20} height={20} viewBox="0 0 22 22">
+      <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={on ? 1.5 : 1.2} fill="none" />
       <Path
         d="M11 7.5 V11.2 L13.6 12.8"
-        stroke={on ? v2Color.onInk : color}
-        strokeWidth={1.6}
+        stroke={color}
+        strokeWidth={on ? 1.5 : 1.2}
         strokeLinecap="round"
       />
     </Svg>
   );
 }
 
-function PersonIcon({ on }: { on: boolean }) {
-  const color = on ? v2Color.ink : v2Color.textSecondary;
+function PersonIcon({ on, color }: { on: boolean; color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 22 22">
-      <Circle cx={11} cy={8} r={3} stroke={color} strokeWidth={1.6} fill={on ? color : 'none'} />
+    <Svg width={20} height={20} viewBox="0 0 22 22">
+      <Circle cx={11} cy={8} r={3} stroke={color} strokeWidth={on ? 1.5 : 1.2} fill="none" />
       <Path
         d="M5.5 17.5 C6.4 14.6 8.4 13.2 11 13.2 C13.6 13.2 15.6 14.6 16.5 17.5"
         stroke={color}
-        strokeWidth={1.6}
+        strokeWidth={on ? 1.5 : 1.2}
         fill="none"
         strokeLinecap="round"
       />
@@ -753,26 +824,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tabCluster: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: TAB_GAP,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     borderRadius: 28,
-    minWidth: 248,
     backgroundColor: v2Color.bg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: v2Color.line,
     ...v2Shadow.float,
   },
+  tabSlider: {
+    position: 'absolute',
+    left: 11,
+    top: 6,
+    bottom: 6,
+    width: TAB_WIDTH - 6,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   tab: {
-    width: 76,
+    width: TAB_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    minHeight: 48,
+    gap: 2,
+    minHeight: 44,
     paddingVertical: 4,
+    zIndex: 1,
   },
   tabOn: {
     position: 'absolute',

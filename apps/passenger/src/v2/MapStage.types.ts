@@ -12,8 +12,10 @@ export type V2MapHandle = {
 
 export type V2MapProps = {
   mode: V2MapMode;
-  user: LngLat;
+  user: LngLat | null;
   pickup: LngLat;
+  /** False until the rider chooses a pickup. Hides the pickup marker; `pickup` only frames the camera. */
+  pickupSet?: boolean;
   dropoff: LngLat | null;
   dropoffLabel: string | null;
   sheetHeight: number;

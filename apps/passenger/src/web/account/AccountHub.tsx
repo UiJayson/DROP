@@ -1,5 +1,4 @@
-import { Feather } from '@expo/vector-icons';
-import { useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   Image,
   Platform,
@@ -11,11 +10,17 @@ import {
   View,
 } from 'react-native';
 
+import { GlassButton } from '../../components/glassyui/glass-button';
+import { GlassSurface } from '../../components/glassyui/glass-surface';
+import { AddAccountIcon, Feather, type FeatherName } from '../../v2/Feather';
+
 import type { V2Api } from '../../v2/api';
 import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { fareLabel } from '../../v2/flow';
 import { v2Color, v2Radius, v2Size, v2Space } from '../../v2/tokens';
+import { APP_LANGUAGES, LANGUAGE_LABELS } from '../i18n';
 import { demoFaqs, demoPromoCodes } from '../mock/account';
+import { useAppPrefs, type AppAppearance } from '../preferences';
 import { goWebSurface } from '../surface';
 import { AccountCenter, AppSettings } from './AccountCenter';
 import { readAccount, writeAccount } from './accountService';
@@ -47,9 +52,10 @@ type Screen =
   | 'family'
   | 'work';
 
-type IconName = ComponentProps<typeof Feather>['name'];
+type IconName = FeatherName;
 
 export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
+  const { palette } = useAppPrefs();
   const [data, setData] = useState<AccountData>(() => readAccount());
   const [stack, setStack] = useState<Screen[]>(() => {
     try {
@@ -107,7 +113,11 @@ export function AccountHub({ state, dispatch, bottom, places }: V2Api) {
     );
 
   return (
-    <View pointerEvents="auto" style={styles.page} testID="v2-screen-account">
+    <View
+      pointerEvents="auto"
+      style={[styles.page, { backgroundColor: palette.bg }]}
+      testID="v2-screen-account"
+    >
       <View style={styles.body}>{body}</View>
       <TabBar tab="account" bottom={bottom} onTab={(tab) => dispatch({ type: 'tab', tab })} />
     </View>
@@ -125,6 +135,7 @@ function Home({
   onCenter: () => void;
   onCommit: (next: AccountData) => void;
 }) {
+  const { palette, t } = useAppPrefs();
   const [addingAccount, setAddingAccount] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
@@ -165,35 +176,36 @@ function Home({
 
   return (
     <ScrollView contentContainerStyle={styles.scroll} testID="v2-account-home">
-      <Text style={fontStyle('title', 'medium')}>Account</Text>
+      <Text style={fontStyle('title', 'medium', palette.text)}>{t('account.title')}</Text>
       <View style={styles.identity}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open DROP Account"
-          testID="v2-avatar"
-          onPress={onCenter}
-          style={styles.avatar}
-        >
-          {data.photo ? (
-            <Image source={{ uri: data.photo }} style={styles.photo} />
-          ) : (
-            <Text style={fontStyle('headline', 'medium')}>{data.name.slice(0, 1)}</Text>
-          )}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add another account"
+          accessibilityLabel={t('account.addAnother')}
           testID="v2-add-account"
           onPress={() => setAddingAccount((open) => !open)}
-          style={({ pressed }) => [styles.addAccountBtn, pressed && { opacity: 0.78 }]}
-          {...(Platform.OS === 'web' ? ({ title: 'Add another account' } as object) : {})}
+          style={({ pressed }) => [
+            styles.addAccountHero,
+            {
+              borderColor:
+                palette.mode === 'dark' ? 'rgba(255,255,255,0.20)' : 'rgba(16,16,16,0.16)',
+            },
+            pressed && { opacity: 0.72 },
+          ]}
+          {...(Platform.OS === 'web' ? ({ title: t('account.addAnother') } as object) : {})}
         >
-          <Feather name="plus" size={18} color={v2Color.ink} />
+          <AddAccountIcon size={24} color={palette.ink} strokeWidth={1.3} />
         </Pressable>
       </View>
       {addingAccount ? (
-        <View style={styles.addAccountCard} testID="v2-add-account-card">
-          <Text style={fontStyle('headline', 'medium')}>Accounts</Text>
+        <GlassSurface
+          preset="subtle"
+          elevation="base"
+          style={styles.glassPanel}
+          testID="v2-add-account-card"
+        >
+          <Text style={fontStyle('headline', 'medium', palette.text)}>
+            {t('account.accounts')}
+          </Text>
           {savedAccounts.map((acct) => {
             const active = acct.name === data.name && acct.phone === data.phone;
             return (
@@ -210,28 +222,36 @@ function Home({
                   });
                   setAddingAccount(false);
                 }}
-                style={[styles.line, active && styles.lineOn]}
+                style={[
+                  styles.line,
+                  { borderBottomColor: palette.line },
+                  active && { backgroundColor: palette.fill, borderRadius: 8, paddingHorizontal: 8 },
+                ]}
               >
                 <View style={styles.grow}>
-                  <Text style={fontStyle('body', 'medium')}>{acct.name}</Text>
-                  <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-                    {acct.phone}
-                  </Text>
+                  <Text style={fontStyle('body', 'regular', palette.text)}>{acct.name}</Text>
                 </View>
                 {active ? (
                   <Feather name="check" size={16} color={v2Color.success} />
                 ) : (
-                  <Text style={fontStyle('caption', 'medium', v2Color.textSecondary)}>Switch</Text>
+                  <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+                    {t('account.switch')}
+                  </Text>
                 )}
               </Pressable>
             );
           })}
-          <Text style={[fontStyle('label', 'medium', v2Color.textSecondary), { marginTop: 6 }]}>
-            Add another account
+          <Text style={[fontStyle('label', 'regular', palette.textSecondary), { marginTop: 6 }]}>
+            {t('account.addAnother')}
           </Text>
-          <Field label="Name" value={newName} onChange={setNewName} testID="v2-new-account-name" />
           <Field
-            label="Phone number"
+            label={t('account.name')}
+            value={newName}
+            onChange={setNewName}
+            testID="v2-new-account-name"
+          />
+          <Field
+            label="Phone"
             value={newPhone}
             onChange={setNewPhone}
             testID="v2-new-account-phone"
@@ -239,11 +259,11 @@ function Home({
           />
           {addError ? <Text style={styles.error}>{addError}</Text> : null}
           <PrimaryButton
-            label="Add account"
+            label={t('account.addBtn')}
             testID="v2-confirm-add-account"
             onPress={handleAddAccount}
           />
-        </View>
+        </GlassSurface>
       ) : null}
       <Pressable
         accessibilityRole="button"
@@ -252,48 +272,48 @@ function Home({
         style={styles.verify}
       >
         <View style={styles.verifyIcon}>
-          <Feather name="shield" size={18} color={v2Color.success} />
+          <Feather name="shield" size={17} color={v2Color.success} />
         </View>
         <View style={styles.grow}>
-          <Text style={fontStyle('body', 'medium')}>Enjoy smoother and safer rides</Text>
+          <Text style={fontStyle('body', 'regular', '#101010')}>{t('account.verifyTitle')}</Text>
           <Text style={fontStyle('caption', 'medium', v2Color.success)}>
             {data.verified === 'verified'
-              ? 'Identity verified'
+              ? t('account.verified')
               : data.verified === 'pending'
-                ? 'Verification pending'
-                : 'Verify identity'}
+                ? t('account.pending')
+                : t('account.verifyCta')}
           </Text>
         </View>
       </Pressable>
       <Group>
-        <Row icon="user" label="Profile" testID="v2-edit-profile" onPress={onCenter} />
+        <Row icon="user" label={t('account.profile')} testID="v2-edit-profile" onPress={onCenter} />
         <Row
           icon="credit-card"
-          label="Payment"
+          label={t('account.payment')}
           testID="v2-open-payment"
           onPress={() => onOpen('payment')}
         />
         <Row
           icon="help-circle"
-          label="Support"
+          label={t('account.support')}
           testID="v2-open-support"
           onPress={() => onOpen('support')}
         />
         <Row
           icon="shield"
-          label="Safety"
+          label={t('account.safety')}
           testID="v2-open-safety"
           onPress={() => onOpen('safety')}
         />
         <Row
           icon="map-pin"
-          label="Saved places"
+          label={t('account.savedPlaces')}
           testID="v2-open-places"
           onPress={() => onOpen('places')}
         />
         <Row
           icon="settings"
-          label="Settings"
+          label={t('account.settings')}
           testID="v2-open-settings"
           onPress={() => onOpen('settings')}
           last
@@ -302,29 +322,29 @@ function Home({
       <Group>
         <Row
           icon="star"
-          label="Drop Plus"
-          sub="Unlock exclusive benefits"
+          label={t('account.dropPlus')}
+          sub={t('account.dropPlusSub')}
           testID="v2-open-plus"
           onPress={() => onOpen('plus')}
         />
         <Row
           icon="tag"
-          label="Promotions"
-          sub="Promo codes, offers and savings"
+          label={t('account.promotions')}
+          sub={t('account.promotionsSub')}
           testID="v2-open-promos"
           onPress={() => onOpen('promos')}
         />
         <Row
           icon="users"
-          label="Family Profile"
-          sub="Manage and pay for family rides"
+          label={t('account.family')}
+          sub={t('account.familySub')}
           testID="v2-open-family"
           onPress={() => onOpen('family')}
         />
         <Row
           icon="briefcase"
-          label="Work Profile"
-          sub="Work-related ride management"
+          label={t('account.work')}
+          sub={t('account.workSub')}
           testID="v2-open-work"
           onPress={() => onOpen('work')}
           last
@@ -333,15 +353,15 @@ function Home({
       <Group>
         <Row
           icon="navigation"
-          label="Rider mode"
-          sub="Incoming requests, cash, and earnings"
+          label={t('account.riderMode')}
+          sub={t('account.riderModeSub')}
           testID="web-surface-rider"
           onPress={() => goWebSurface('rider')}
         />
         <Row
           icon="monitor"
-          label="Operations"
-          sub="Trips, riders, and service zones"
+          label={t('account.operations')}
+          sub={t('account.operationsSub')}
           testID="web-surface-admin"
           onPress={() => goWebSurface('admin')}
           last
@@ -372,9 +392,33 @@ function Sub({
   onNotice: (message: string) => void;
   onSignOut: () => void;
 }) {
-  const title = titles[screen] ?? 'Account';
+  const { palette, t } = useAppPrefs();
+  const titleMap: Partial<Record<Screen, string>> = {
+    verify: t('account.verifyCta'),
+    profile: t('account.profile'),
+    payment: t('account.payment'),
+    support: t('account.support'),
+    faq: t('support.faq'),
+    contact: t('support.contact'),
+    report: t('support.report'),
+    rideHelp: t('support.rideHelp'),
+    safety: t('account.safety'),
+    places: t('account.savedPlaces'),
+    settings: t('account.settings'),
+    notifications: t('home.notifications'),
+    privacy: t('center.privacy'),
+    language: t('settings.language'),
+    appearance: t('settings.appearance'),
+    permissions: 'Permissions',
+    manage: t('account.title'),
+    plus: t('account.dropPlus'),
+    promos: t('account.promotions'),
+    family: t('account.family'),
+    work: t('account.work'),
+  };
+  const title = titleMap[screen] ?? t('account.title');
   return (
-    <View style={styles.grow} testID={screenTest[screen]}>
+    <View style={[styles.grow, { backgroundColor: palette.bg }]} testID={screenTest[screen]}>
       <View style={styles.subHead}>
         <Pressable
           accessibilityRole="button"
@@ -383,9 +427,9 @@ function Sub({
           onPress={onBack}
           style={styles.back}
         >
-          <Feather name="chevron-left" size={22} color={v2Color.ink} />
+          <Feather name="chevron-left" size={20} color={palette.ink} />
         </Pressable>
-        <Text style={fontStyle('title', 'semibold')}>{title}</Text>
+        <Text style={fontStyle('title', 'medium', palette.text)}>{title}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
         {screen === 'verify' ? <Verify data={data} onCommit={onCommit} /> : null}
@@ -418,9 +462,7 @@ function Sub({
           <Copy text="Your trip history and profile details are stored securely for your account." />
         ) : null}
         {screen === 'language' ? <Language data={data} onCommit={onCommit} /> : null}
-        {screen === 'appearance' ? (
-          <Copy text="Light theme is currently active." />
-        ) : null}
+        {screen === 'appearance' ? <Appearance data={data} onCommit={onCommit} /> : null}
         {screen === 'permissions' ? (
           <Copy text="Location access is managed through your browser settings." />
         ) : null}
@@ -511,25 +553,20 @@ function Verify({ data, onCommit }: { data: AccountData; onCommit: (data: Accoun
 }
 
 function Profile({ data, onCommit }: { data: AccountData; onCommit: (data: AccountData) => void }) {
+  const { palette, t } = useAppPrefs();
   const [name, setName] = useState(data.name);
-  const [phone, setPhone] = useState(data.phone);
   const [email, setEmail] = useState(data.email);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   return (
-    <View style={styles.stack}>
-      <Text style={styles.lead}>Update your name, phone number, and email address.</Text>
+    <GlassSurface preset="subtle" elevation="base" style={styles.glassPanel}>
+      <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+        Update your name and email address.
+      </Text>
       <Avatar data={{ ...data, name }} onPhoto={(photo) => onCommit({ ...data, photo })} />
-      <Field label="Name" value={name} onChange={setName} testID="v2-profile-name" />
+      <Field label={t('account.name')} value={name} onChange={setName} testID="v2-profile-name" />
       <Field
-        label="Phone"
-        value={phone}
-        onChange={setPhone}
-        testID="v2-profile-phone"
-        keyboard="phone-pad"
-      />
-      <Field
-        label="Email"
+        label={t('center.email')}
         value={email}
         onChange={setEmail}
         testID="v2-profile-email"
@@ -542,18 +579,18 @@ function Profile({ data, onCommit }: { data: AccountData; onCommit: (data: Accou
       ) : null}
       {saved ? <Text style={styles.ok}>Profile saved.</Text> : null}
       <PrimaryButton
-        label="Save profile"
+        label={t('center.save')}
         testID="v2-save-profile"
         onPress={() => {
-          const next = profileError(name, email, phone);
+          const next = profileError(name, email, data.phone);
           setError(next);
           setSaved(false);
           if (next) return;
-          onCommit({ ...data, name: name.trim(), phone: phone.trim(), email: email.trim() });
+          onCommit({ ...data, name: name.trim(), email: email.trim() });
           setSaved(true);
         }}
       />
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -566,121 +603,139 @@ function Payment({
   past: V2Api['state']['past'];
   onCommit: (data: AccountData) => void;
 }) {
+  const { palette, t } = useAppPrefs();
   const [last4, setLast4] = useState('');
   const [error, setError] = useState<string | null>(null);
   return (
     <View style={styles.stack}>
-      <Text style={styles.lead}>Cash is the default payment method on DROP.</Text>
-      {data.methods.map((method) => (
-        <View key={method.id} style={styles.line} testID={`v2-pay-${method.id}`}>
-          <View style={styles.grow}>
-            <Text style={fontStyle('body', 'medium')}>
-              {method.kind === 'cash' ? 'Cash' : `Card ${maskLast4(method.last4 ?? '')}`}
-            </Text>
-            <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-              {data.defaultPayId === method.id ? 'Default' : 'Saved'}
-            </Text>
-          </View>
-          {data.defaultPayId !== method.id ? (
-            <Pressable
-              accessibilityRole="button"
-              testID={`v2-pay-default-${method.id}`}
-              onPress={() => onCommit({ ...data, defaultPayId: method.id })}
-              style={styles.small}
-            >
-              <Text style={fontStyle('caption', 'medium', v2Color.accent)}>Set default</Text>
-            </Pressable>
-          ) : null}
-          {method.kind !== 'cash' ? (
-            <Pressable
-              accessibilityRole="button"
-              testID={`v2-pay-remove-${method.id}`}
-              onPress={() =>
-                onCommit({
-                  ...data,
-                  methods: data.methods.filter((item) => item.id !== method.id),
-                  defaultPayId: data.defaultPayId === method.id ? 'cash' : data.defaultPayId,
-                })
-              }
-              style={styles.small}
-            >
-              <Text style={fontStyle('caption', 'medium', v2Color.danger)}>Remove</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ))}
-      <Field
-        label="Add card · last 4 digits"
-        value={last4}
-        onChange={setLast4}
-        testID="v2-card-last4"
-        keyboard="number-pad"
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <PrimaryButton
-        label="Add card"
-        testID="v2-add-card"
-        onPress={() => {
-          const next = cardError(last4);
-          setError(next);
-          if (next) return;
-          const id = `card-${last4}`;
-          onCommit({
-            ...data,
-            methods: [
-              ...data.methods.filter((item) => item.id !== id),
-              { id, label: 'Card', kind: 'card', last4 },
-            ],
-          });
-          setLast4('');
-        }}
-      />
-      <Text style={fontStyle('body', 'medium')}>History</Text>
-      {past.length === 0 ? (
-        <Text style={styles.lead} testID="v2-pay-empty">
-          No receipts yet. Your cash receipts will appear here after your rides.
-        </Text>
-      ) : (
-        past.map((trip) => (
-          <View key={trip.id} style={styles.line}>
+      <Text style={fontStyle('body', 'light', palette.textSecondary)}>{t('payment.lead')}</Text>
+      <GlassSurface
+        preset="subtle"
+        elevation="base"
+        style={styles.glassPanel}
+        testID="v2-payment-glass"
+      >
+        {data.methods.map((method) => (
+          <View
+            key={method.id}
+            style={[styles.line, { borderBottomColor: palette.line }]}
+            testID={`v2-pay-${method.id}`}
+          >
             <View style={styles.grow}>
-              <Text style={fontStyle('body', 'medium')}>{trip.route}</Text>
-              <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>
-                {trip.when} · Cash
+              <Text style={fontStyle('body', 'regular', palette.text)}>
+                {method.kind === 'cash' ? t('choose.cash') : `Card ${maskLast4(method.last4 ?? '')}`}
+              </Text>
+              <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+                {data.defaultPayId === method.id ? t('payment.default') : t('payment.saved')}
               </Text>
             </View>
-            <Text style={fontStyle('body', 'medium')}>{fareLabel(trip.fareKobo)}</Text>
+            {data.defaultPayId !== method.id ? (
+              <GlassButton
+                size="sm"
+                variant="soft"
+                label={t('payment.setDefault')}
+                testID={`v2-pay-default-${method.id}`}
+                onPress={() => onCommit({ ...data, defaultPayId: method.id })}
+              />
+            ) : null}
+            {method.kind !== 'cash' ? (
+              <Pressable
+                accessibilityRole="button"
+                testID={`v2-pay-remove-${method.id}`}
+                onPress={() =>
+                  onCommit({
+                    ...data,
+                    methods: data.methods.filter((item) => item.id !== method.id),
+                    defaultPayId: data.defaultPayId === method.id ? 'cash' : data.defaultPayId,
+                  })
+                }
+                style={styles.small}
+              >
+                <Text style={fontStyle('caption', 'regular', v2Color.danger)}>
+                  {t('payment.remove')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
-        ))
-      )}
+        ))}
+        <Field
+          label={`${t('payment.addCard')} · last 4 digits`}
+          value={last4}
+          onChange={setLast4}
+          testID="v2-card-last4"
+          keyboard="number-pad"
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <PrimaryButton
+          label={t('payment.addCard')}
+          testID="v2-add-card"
+          onPress={() => {
+            const next = cardError(last4);
+            setError(next);
+            if (next) return;
+            const id = `card-${last4}`;
+            onCommit({
+              ...data,
+              methods: [
+                ...data.methods.filter((item) => item.id !== id),
+                { id, label: 'Card', kind: 'card', last4 },
+              ],
+            });
+            setLast4('');
+          }}
+        />
+      </GlassSurface>
+      <Text style={fontStyle('headline', 'medium', palette.text)}>{t('payment.history')}</Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassPanel}>
+        {past.length === 0 ? (
+          <Text style={fontStyle('caption', 'light', palette.textSecondary)} testID="v2-pay-empty">
+            {t('payment.noReceipts')}
+          </Text>
+        ) : (
+          past.map((trip) => (
+            <View key={trip.id} style={[styles.line, { borderBottomColor: palette.line }]}>
+              <View style={styles.grow}>
+                <Text style={fontStyle('body', 'regular', palette.text)}>{trip.route}</Text>
+                <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+                  {trip.when} · {t('choose.cash')}
+                </Text>
+              </View>
+              <Text style={fontStyle('body', 'medium', palette.text)}>
+                {fareLabel(trip.fareKobo)}
+              </Text>
+            </View>
+          ))
+        )}
+      </GlassSurface>
     </View>
   );
 }
 
 function Support({ onOpen }: { onOpen: (screen: Screen) => void }) {
+  const { t } = useAppPrefs();
   return (
     <Group>
       <Row
         icon="book-open"
-        label="Help centre"
+        label={t('support.faq')}
         testID="v2-support-faq"
         onPress={() => onOpen('faq')}
       />
       <Row
         icon="mail"
-        label="Contact"
+        label={t('support.contact')}
         testID="v2-support-contact"
         onPress={() => onOpen('contact')}
       />
       <Row
         icon="flag"
-        label="Report an issue"
+        label={t('support.report')}
         testID="v2-support-report"
         onPress={() => onOpen('report')}
       />
       <Row
         icon="navigation"
-        label="Ride help"
+        label={t('support.rideHelp')}
         testID="v2-support-ride"
         onPress={() => onOpen('rideHelp')}
         last
@@ -690,13 +745,14 @@ function Support({ onOpen }: { onOpen: (screen: Screen) => void }) {
 }
 
 function Faq() {
+  const { palette } = useAppPrefs();
   return (
     <View style={styles.stack}>
       {demoFaqs.map((item) => (
-        <View key={item.q} style={styles.card}>
-          <Text style={fontStyle('body', 'semibold')}>{item.q}</Text>
-          <Text style={styles.lead}>{item.a}</Text>
-        </View>
+        <GlassSurface key={item.q} preset="subtle" elevation="base" style={styles.glassPanel}>
+          <Text style={fontStyle('body', 'medium', palette.text)}>{item.q}</Text>
+          <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{item.a}</Text>
+        </GlassSurface>
       ))}
     </View>
   );
@@ -999,6 +1055,65 @@ function Notifications({
   );
 }
 
+function Appearance({
+  data,
+  onCommit,
+}: {
+  data: AccountData;
+  onCommit: (data: AccountData) => void;
+}) {
+  const { appearance, setAppearance, palette, t } = useAppPrefs();
+  const modes: { id: AppAppearance; label: string; sub: string }[] = [
+    { id: 'system', label: t('settings.system'), sub: t('settings.systemSub') },
+    { id: 'light', label: t('settings.light'), sub: t('settings.lightSub') },
+    { id: 'dark', label: t('settings.dark'), sub: t('settings.darkSub') },
+    { id: 'warm', label: t('settings.warm'), sub: t('settings.warmSub') },
+  ];
+  return (
+    <View style={styles.stack} testID="v2-screen-appearance">
+      <Text style={fontStyle('body', 'light', palette.textSecondary)}>
+        {t('settings.appearanceLead')}
+      </Text>
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassGroup}>
+        {modes.map((item, idx) => {
+          const active = appearance === item.id;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              testID={`v2-appearance-${item.id}`}
+              onPress={() => {
+                setAppearance(item.id);
+                onCommit({ ...data, appearance: item.id });
+              }}
+              style={[
+                styles.row,
+                idx < modes.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: palette.line,
+                },
+              ]}
+            >
+              <View style={styles.grow}>
+                <Text
+                  style={fontStyle('body', active ? 'medium' : 'regular', palette.text)}
+                >
+                  {item.label}
+                </Text>
+                <Text style={fontStyle('caption', 'light', palette.textSecondary)}>
+                  {item.sub}
+                </Text>
+              </View>
+              {active ? <Feather name="check" size={16} color={palette.ink} strokeWidth={1.5} /> : null}
+            </Pressable>
+          );
+        })}
+      </GlassSurface>
+    </View>
+  );
+}
+
 function Language({
   data,
   onCommit,
@@ -1006,25 +1121,43 @@ function Language({
   data: AccountData;
   onCommit: (data: AccountData) => void;
 }) {
+  const { language, setLanguage, palette, t } = useAppPrefs();
   return (
-    <View style={styles.stack}>
-      <Text style={styles.lead}>
-        Language choice is stored on this device. Screens stay in English in this preview.
+    <View style={styles.stack} testID="v2-screen-language">
+      <Text style={fontStyle('body', 'light', palette.textSecondary)}>
+        {t('settings.languageLead')}
       </Text>
-      {(['en', 'pcm'] as const).map((language) => (
-        <Pressable
-          key={language}
-          accessibilityRole="button"
-          testID={`v2-lang-${language}`}
-          onPress={() => onCommit({ ...data, language })}
-          style={styles.line}
-        >
-          <Text style={fontStyle('body', 'medium')}>
-            {language === 'en' ? 'English' : 'Nigerian Pidgin'}
-            {data.language === language ? ' · selected' : ''}
-          </Text>
-        </Pressable>
-      ))}
+      <GlassSurface preset="subtle" elevation="base" style={styles.glassGroup}>
+        {APP_LANGUAGES.map((code, idx) => {
+          const active = language === code;
+          return (
+            <Pressable
+              key={code}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              testID={`v2-lang-${code}`}
+              onPress={() => {
+                setLanguage(code);
+                onCommit({ ...data, language: code });
+              }}
+              style={[
+                styles.row,
+                idx < APP_LANGUAGES.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: palette.line,
+                },
+              ]}
+            >
+              <View style={styles.grow}>
+                <Text style={fontStyle('body', active ? 'medium' : 'regular', palette.text)}>
+                  {LANGUAGE_LABELS[code]}
+                </Text>
+              </View>
+              {active ? <Feather name="check" size={16} color={palette.ink} strokeWidth={1.5} /> : null}
+            </Pressable>
+          );
+        })}
+      </GlassSurface>
     </View>
   );
 }
@@ -1275,7 +1408,11 @@ function pickPhoto(onPhoto: (photo: string) => void) {
 }
 
 function Group({ children }: { children: ReactNode }) {
-  return <View style={styles.group}>{children}</View>;
+  return (
+    <GlassSurface preset="subtle" elevation="base" style={styles.glassGroup}>
+      {children}
+    </GlassSurface>
+  );
 }
 
 function Row({
@@ -1293,21 +1430,25 @@ function Row({
   onPress: () => void;
   last?: boolean;
 }) {
+  const { palette } = useAppPrefs();
   return (
     <Pressable
       accessibilityRole="button"
       testID={testID}
       onPress={onPress}
-      style={[styles.row, !last && styles.rowLine]}
+      style={[
+        styles.row,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+      ]}
     >
-      <Feather name={icon} size={20} color={v2Color.ink} />
+      <Feather name={icon} size={17} color={palette.ink} strokeWidth={1.25} />
       <View style={styles.grow}>
-        <Text style={fontStyle('body', 'medium')}>{label}</Text>
+        <Text style={fontStyle('body', 'regular', palette.text)}>{label}</Text>
         {sub ? (
-          <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>{sub}</Text>
+          <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{sub}</Text>
         ) : null}
       </View>
-      <Feather name="chevron-right" size={18} color={v2Color.textTertiary} />
+      <Feather name="chevron-right" size={16} color={palette.textTertiary} strokeWidth={1.25} />
     </Pressable>
   );
 }
@@ -1325,17 +1466,25 @@ function Field({
   testID: string;
   keyboard?: 'number-pad' | 'phone-pad' | 'email-address';
 }) {
+  const { palette } = useAppPrefs();
   return (
     <View style={styles.stack}>
-      <Text style={fontStyle('caption', 'semibold', v2Color.textSecondary)}>{label}</Text>
+      <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         testID={testID}
         value={value}
         onChangeText={onChange}
         keyboardType={keyboard}
-        placeholderTextColor={v2Color.textTertiary}
-        style={styles.field}
+        placeholderTextColor={palette.textTertiary}
+        style={[
+          styles.field,
+          {
+            backgroundColor: palette.fill,
+            borderColor: palette.line,
+            color: palette.text,
+          },
+        ]}
       />
     </View>
   );
@@ -1384,6 +1533,47 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: v2Color.line,
+  },
+  addAccountHero: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glassGroup: {
+    borderRadius: v2Radius.md,
+    overflow: 'hidden',
+  },
+  glassPanel: {
+    padding: 16,
+    gap: 10,
+  },
+  glassRowLine: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.09)',
+  },
+  glassLine: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.09)',
+    paddingVertical: 8,
+  },
+  glassLineOn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+  },
+  swatch: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
   },
   addAccountBtn: {
     width: 36,

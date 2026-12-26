@@ -23,8 +23,8 @@ export type AccountData = {
   tripUpdates: boolean;
   safetyAlerts: boolean;
   promos: boolean;
-  language: 'en' | 'pcm';
-  appearance: 'light';
+  language: 'en' | 'ig' | 'ha' | 'yo';
+  appearance: 'system' | 'light' | 'dark' | 'warm';
   appliedPromo: string | null;
   family: FamilyMember[];
   familyPay: boolean;

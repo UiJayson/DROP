@@ -37,5 +37,6 @@ export type V2Api = {
   onKeepWaiting?: () => void;
   onLocate?: () => void;
   pickupSuggestions?: readonly Place[];
+  searchStatus?: 'idle' | 'loading' | 'error';
   onSelectPickupPlace?: (place: Place) => void;
 };

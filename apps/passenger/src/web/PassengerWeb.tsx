@@ -1,10 +1,9 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '../v2/Feather';
 import { activeZoneSummary, canonicalPickup, canonicalPlaces, type Place } from '@drop/shared';
 import { useEffect, useReducer, useRef, useState, type MutableRefObject } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassProvider } from '../components/glassyui/glass-provider';
 import { GoogleMapsRoot } from '../v2/GoogleMapsRoot';
 import { MapStage } from '../v2/MapStage';
 import type { V2MapHandle } from '../v2/MapStage.types';
@@ -30,9 +29,16 @@ import {
   NoticeBanner,
   V2PanelContext,
 } from '../v2/chrome';
-import { initialV2State, showsMap, v2Reducer, type V2Action, type V2State } from '../v2/flow';
+import {
+  PINNED_LABEL,
+  initialV2State,
+  showsMap,
+  v2Reducer,
+  type V2Action,
+  type V2State,
+} from '../v2/flow';
 import { v2Color, v2Font, v2Layout, v2Shadow } from '../v2/tokens';
-import { readDeviceFix } from '../map/location';
+import { readDeviceFixDetailed } from '../map/location';
 import {
   WebAccountScreen,
   WebEditProfileScreen,
@@ -42,8 +48,9 @@ import {
   WebTripsScreen,
 } from './PassengerExtras';
 import { PassengerDesktopScreens } from './PassengerDesktop';
+import { useAppPrefs } from './preferences';
 import { useGooglePlaces } from './useGooglePlaces';
-import { usePlaceAutocomplete } from './usePlaceAutocomplete';
+import { reverseGeocode, reverseGeocodeNearby, useLocationSearch } from './useLocationSearch';
 
 function webInitialState(): V2State {
   return { ...initialV2State(), route: 'home', stack: [] };
@@ -62,11 +69,9 @@ function webPassengerReducer(state: V2State, action: V2Action): V2State {
 
 export function PassengerWeb() {
   return (
-    <GlassProvider defaultTheme="light">
-      <GoogleMapsRoot>
-        <PassengerWebBody mapsOn={Boolean(readGoogleMapsBrowserKey())} />
-      </GoogleMapsRoot>
-    </GlassProvider>
+    <GoogleMapsRoot>
+      <PassengerWebBody mapsOn={Boolean(readGoogleMapsBrowserKey())} />
+    </GoogleMapsRoot>
   );
 }
 
@@ -82,6 +87,7 @@ function PassengerWebWithPlaces() {
 }
 
 function PassengerWebCore({ google }: { google: 'pending' | null }) {
+  const { palette, t } = useAppPrefs();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = width >= v2Layout.bpTablet;
@@ -92,19 +98,54 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
   const mapRef = useRef<V2MapHandle | null>(null);
   const place = state.placeId ? catalogPlaceById(state.placeId) : undefined;
   const [googleSuggestions, setGoogleSuggestions] = useState<readonly Place[]>([]);
+  const [detectedNearby, setDetectedNearby] = useState<readonly Place[]>([]);
+  const [locating, setLocating] = useState(false);
   const resolveGooglePlace = useRef<((id: string) => Promise<Place | null>) | null>(null);
   const pickupBias = { lat: state.pickupLat, lng: state.pickupLng };
-  const destinationSuggestions = usePlaceAutocomplete(
-    state.query,
-    pickupBias,
-    state.route === 'search',
-    google === 'pending' && state.query.trim().length >= 3 ? googleSuggestions : [],
-  );
-  const pickupSuggestions = usePlaceAutocomplete(
-    state.pickupQuery,
-    pickupBias,
-    state.route === 'search' || state.route === 'pickup',
-  );
+  const searchScope = state.route === 'pickup' ? 'pickup' : state.searchField;
+  const search = useLocationSearch({
+    scope: searchScope,
+    query: searchScope === 'pickup' ? state.pickupQuery : state.query,
+    bias: pickupBias,
+    enabled: state.route === 'search' || state.route === 'pickup',
+    googleActive: google === 'pending',
+    googleSuggestions,
+  });
+
+  // A dropped pin gets a street name once the geocoder answers. Never overrides a typed choice.
+  useEffect(() => {
+    if (!state.pickupSet || state.pickupLabel !== PINNED_LABEL) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void reverseGeocode({ lat: state.pickupLat, lng: state.pickupLng }, controller.signal).then(
+        (label) => {
+          if (label) {
+            dispatch({ type: 'labelPickup', label });
+          }
+        },
+      );
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [state.pickupSet, state.pickupLabel, state.pickupLat, state.pickupLng]);
+
+  async function selectPickup(selected: Place) {
+    let target = selected;
+    if (isGooglePlaceId(selected.id)) {
+      const resolved = await resolveGooglePlace.current?.(selected.id);
+      if (!resolved) {
+        dispatch({ type: 'notice', message: 'Could not open that place. Try another search.' });
+        return;
+      }
+      target = resolved;
+    }
+    dispatch({ type: 'pickPickup', lat: target.lat, lng: target.lng, label: target.name });
+    mapRef.current?.locate({ lat: target.lat, lng: target.lng });
+  }
 
   function dispatchPlace(action: V2Action) {
     if (action.type === 'pickPlace' && isGooglePlaceId(action.id)) {
@@ -137,10 +178,10 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
     bottom: bottomInset,
     mode: 'demo',
     places:
-      state.route === 'search'
-        ? destinationSuggestions
+      state.route === 'search' && searchScope === 'destination'
+        ? search.results
         : [...canonicalPlaces, ...rememberedPlaces()],
-    pickupTitle: state.pickupLabel || canonicalPickup.title,
+    pickupTitle: state.pickupLabel ?? '',
     pickupArea: canonicalPickup.area,
     pin: '4821',
     zoneLabel: activeZoneSummary(),
@@ -149,16 +190,17 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
     riderName: null,
     riderPlate: null,
     riderColour: null,
-    onLocate: () => void locate(),
-    pickupSuggestions,
+    onLocate: () => void locate(true),
+    pickupSuggestions:
+      searchScope === 'pickup'
+        ? search.results.length > 0
+          ? search.results
+          : detectedNearby
+        : [],
+    searchStatus: locating ? 'loading' : search.status,
     onSelectPickupPlace: (selected) => {
-      dispatch({
-        type: 'pickPickup',
-        lat: selected.lat,
-        lng: selected.lng,
-        label: selected.name,
-      });
-      mapRef.current?.locate({ lat: selected.lat, lng: selected.lng });
+      setDetectedNearby([]);
+      void selectPickup(selected);
     },
   };
   const dropoff = place ? { lat: place.lat, lng: place.lng } : null;
@@ -172,25 +214,55 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
   const showRadar = state.route === 'finding';
   const mapSheet = desktop ? 0 : sheetHeight;
 
-  async function locate() {
-    const fix = await readDeviceFix();
-    const lagos = Boolean(fix && fix.lat > 6.2 && fix.lat < 6.8 && fix.lng > 2.9 && fix.lng < 3.7);
-    const point = lagos && fix ? fix : { lat: canonicalPickup.lat, lng: canonicalPickup.lng };
-    dispatch({ type: 'setUser', lat: point.lat, lng: point.lng, located: lagos });
-    dispatch({
-      type: 'pickPickup',
-      lat: point.lat,
-      lng: point.lng,
-      label: lagos ? 'Current location' : canonicalPickup.title,
-    });
-    mapRef.current?.locate(point);
+  /** Runs only when the rider taps a location control. Works identically in regular and scheduled flows. */
+  async function locate(asPickup: boolean) {
+    setLocating(true);
+    dispatch({ type: 'notice', message: t('loc.detecting') });
+    const res = await readDeviceFixDetailed();
+    if (!res.ok) {
+      setLocating(false);
+      setDetectedNearby([]);
+      const reasonKey =
+        res.reason === 'denied'
+          ? 'loc.denied'
+          : res.reason === 'insecure'
+            ? 'loc.insecure'
+            : res.reason === 'timeout'
+              ? 'loc.timeout'
+              : res.reason === 'unsupported'
+                ? 'loc.unsupported'
+                : 'loc.unavailable';
+      dispatch({ type: 'notice', message: t(reasonKey) });
+      return;
+    }
+    const fix = res.point;
+    dispatch({ type: 'setUser', lat: fix.lat, lng: fix.lng, located: true });
+    mapRef.current?.locate(fix);
+    const nearby = await reverseGeocodeNearby(fix);
+    setLocating(false);
+    const readable = nearby[0]?.name ?? `${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)}`;
+    if (asPickup) {
+      setDetectedNearby(nearby);
+      dispatch({ type: 'pickPickup', lat: fix.lat, lng: fix.lng, label: readable });
+      dispatch({ type: 'focusField', field: 'pickup' });
+      dispatch({
+        type: 'notice',
+        message:
+          nearby.length > 0
+            ? t('loc.detectedVerify', { address: readable })
+            : t('loc.detected', { address: readable }),
+      });
+    } else {
+      dispatch({ type: 'notice', message: null });
+    }
   }
 
   const map = mapped ? (
     <MapStage
       mode={state.route === 'pickup' ? 'pickup' : showRoute ? 'trip' : 'browse'}
-      user={{ lat: state.userLat, lng: state.userLng }}
+      user={state.userLocated ? { lat: state.userLat, lng: state.userLng } : null}
       pickup={{ lat: state.pickupLat, lng: state.pickupLng }}
+      pickupSet={state.pickupSet}
       dropoff={dropoff}
       dropoffLabel={place?.name ?? null}
       sheetHeight={mapSheet}
@@ -220,7 +292,7 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
             label="Your location"
             testID="v2-locate"
             size={46}
-            onPress={() => void locate()}
+            onPress={() => void locate(false)}
           >
             <LocateIcon />
           </CircleButton>
@@ -278,9 +350,9 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
   const placesBridge =
     google === 'pending' ? (
       <PlacesBridge
-        query={state.query}
+        query={searchScope === 'pickup' ? state.pickupQuery : state.query}
         bias={{ lat: state.pickupLat, lng: state.pickupLng }}
-        enabled={state.route === 'search'}
+        enabled={state.route === 'search' || state.route === 'pickup'}
         onSuggestions={setGoogleSuggestions}
         resolveRef={resolveGooglePlace}
       />
@@ -288,10 +360,16 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
 
   if (desktop) {
     return (
-      <View style={styles.desktop} testID="web-passenger">
+      <View style={[styles.desktop, { backgroundColor: palette.canvas }]} testID="web-passenger">
         {placesBridge}
         <V2PanelContext.Provider value={polishedDesktop ? false : mapped}>
-          <View style={[styles.panel, polishedDesktop && styles.panelWide]}>
+          <View
+            style={[
+              styles.panel,
+              polishedDesktop && styles.panelWide,
+              { backgroundColor: palette.bg, borderRightColor: palette.line },
+            ]}
+          >
             {polishedDesktop ? (
               <>
                 {showBack ? (
@@ -355,13 +433,24 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
         </V2PanelContext.Provider>
         <View style={styles.mapPane}>
           {map}
+          {state.route === 'pickup' ? (
+            <View pointerEvents="none" style={styles.centerPin}>
+              <View style={styles.bubble}>
+                <Text style={styles.bubbleText}>Pickup here</Text>
+              </View>
+              <View style={styles.tail} />
+              <View style={styles.bubblePinIcon}>
+                <Feather name="map-pin" size={22} color={v2Color.ink} />
+              </View>
+            </View>
+          ) : null}
           {mapped && state.route !== 'schedule' ? (
             <View style={[styles.zoom, { bottom: 20 }]}>
               <CircleButton
                 label="Your location"
                 testID="v2-locate"
                 size={46}
-                onPress={() => void locate()}
+                onPress={() => void locate(false)}
               >
                 <LocateIcon />
               </CircleButton>
@@ -380,7 +469,7 @@ function PassengerWebCore({ google }: { google: 'pending' | null }) {
   }
 
   return (
-    <View style={styles.mobile} testID="web-passenger">
+    <View style={[styles.mobile, { backgroundColor: palette.bg }]} testID="web-passenger">
       {placesBridge}
       {map}
       <View style={styles.overlay} pointerEvents="box-none">
@@ -536,6 +625,16 @@ const styles = StyleSheet.create({
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
     borderTopColor: v2Color.ink,
+  },
+  centerPin: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginLeft: -48,
+    marginTop: -92,
+    width: 96,
+    alignItems: 'center',
+    zIndex: 4,
   },
   bubblePinIcon: {
     marginTop: 2,

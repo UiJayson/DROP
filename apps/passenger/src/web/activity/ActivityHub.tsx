@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '../../v2/Feather';
 import { canonicalPickup, riderProfile, type EarningTrip } from '@drop/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,11 +8,13 @@ import { PrimaryButton, TabBar, fontStyle } from '../../v2/chrome';
 import { dayChoices, fareLabel, formatClock, clockMinutes } from '../../v2/flow';
 import { v2Color, v2Radius, v2Space } from '../../v2/tokens';
 import { demoCancelledTrip, destinationOf, pickupOf } from '../mock/activity';
+import { useAppPrefs } from '../preferences';
 import { loadRatings, ratingError, saveRating } from './ratings';
 
 type Row = EarningTrip & { status: 'completed' | 'cancelled' | 'upcoming' };
 
 export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
+  const { palette, t } = useAppPrefs();
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [openId, setOpenId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, number>>({});
@@ -64,7 +66,11 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
   }
 
   return (
-    <View pointerEvents="auto" style={styles.page} testID="v2-screen-trips">
+    <View
+      pointerEvents="auto"
+      style={[styles.page, { backgroundColor: palette.bg }]}
+      testID="v2-screen-trips"
+    >
       <View style={styles.body}>
         {selected ? (
           <Detail
@@ -78,15 +84,18 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
           />
         ) : (
           <ScrollView contentContainerStyle={styles.scroll} testID="v2-activity-home">
-            <Text style={fontStyle('title', 'medium')}>Activity</Text>
+            <Text style={fontStyle('title', 'medium', palette.text)}>{t('activity.title')}</Text>
             {phase === 'loading' ? (
-              <Text style={styles.lead} testID="v2-activity-loading">
-                Loading your trips…
+              <Text style={fontStyle('body', 'light', palette.textSecondary)} testID="v2-activity-loading">
+                {t('activity.loading')}
               </Text>
             ) : null}
             {phase === 'error' ? (
-              <View style={styles.card} testID="v2-activity-error">
-                <Text style={fontStyle('body', 'semibold')}>Could not load activity</Text>
+              <View
+                style={[styles.card, { borderColor: palette.line }]}
+                testID="v2-activity-error"
+              >
+                <Text style={fontStyle('body', 'medium', palette.text)}>Could not load activity</Text>
                 <PrimaryButton
                   label="Try again"
                   testID="v2-activity-retry"
@@ -95,17 +104,34 @@ export function ActivityHub({ state, dispatch, bottom, places }: V2Api) {
               </View>
             ) : null}
             {phase === 'ready' && upcoming ? (
-              <View style={styles.group}>
-                <Text style={styles.section}>Upcoming</Text>
+              <View
+                style={[
+                  styles.group,
+                  { backgroundColor: palette.surface, borderColor: palette.line },
+                ]}
+              >
+                <Text style={[styles.section, { color: palette.textSecondary }]}>
+                  {t('activity.upcoming')}
+                </Text>
                 <TripRow trip={upcoming} onPress={() => setOpenId(upcoming.id)} />
               </View>
             ) : null}
             {phase === 'ready' ? (
-              <View style={styles.group}>
-                <Text style={styles.section}>Past</Text>
+              <View
+                style={[
+                  styles.group,
+                  { backgroundColor: palette.surface, borderColor: palette.line },
+                ]}
+              >
+                <Text style={[styles.section, { color: palette.textSecondary }]}>
+                  {t('activity.past')}
+                </Text>
                 {rows.length === 0 ? (
-                  <Text style={styles.lead} testID="v2-activity-empty">
-                    No rides yet.
+                  <Text
+                    style={fontStyle('body', 'light', palette.textSecondary)}
+                    testID="v2-activity-empty"
+                  >
+                    {t('activity.empty')}
                   </Text>
                 ) : (
                   rows.map((trip, index) => (

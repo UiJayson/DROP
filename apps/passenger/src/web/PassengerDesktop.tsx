@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather } from '../v2/Feather';
 import { BOARDING_PIN, ratingTags } from '@drop/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -35,9 +35,11 @@ import {
   WebSafetyScreen,
   WebTripsScreen,
 } from './PassengerExtras';
+import { useAppPrefs } from './preferences';
 
 function Step({ label }: { label: string }) {
-  return <Text style={styles.step}>{label}</Text>;
+  const { palette } = useAppPrefs();
+  return <Text style={[styles.step, { color: palette.textSecondary }]}>{label}</Text>;
 }
 
 function PlaceRow({
@@ -53,19 +55,20 @@ function PlaceRow({
   meta?: string;
   onPress: () => void;
 }) {
+  const { palette } = useAppPrefs();
   return (
     <Pressable
       accessibilityRole="button"
       testID={`v2-place-${id}`}
       onPress={onPress}
-      style={styles.row}
+      style={[styles.row, { borderBottomColor: palette.line }]}
     >
       <View style={styles.rowCopy}>
-        <Text style={fontStyle('body', 'semibold')}>{name}</Text>
-        <Text style={fontStyle('caption', 'regular', v2Color.textSecondary)}>{detail}</Text>
+        <Text style={fontStyle('body', 'medium', palette.text)}>{name}</Text>
+        <Text style={fontStyle('caption', 'light', palette.textSecondary)}>{detail}</Text>
       </View>
       {meta ? (
-        <Text style={fontStyle('caption', 'semibold', v2Color.textSecondary)}>{meta}</Text>
+        <Text style={fontStyle('caption', 'regular', palette.textSecondary)}>{meta}</Text>
       ) : null}
     </Pressable>
   );
@@ -107,15 +110,18 @@ export function PassengerDesktopScreens({ api }: { api: V2Api }) {
 }
 
 function DesktopHome({ api }: { api: V2Api }) {
+  const { palette, t } = useAppPrefs();
   const saved = api.places.filter((place) => place.recent);
   return (
-    <View style={styles.panel} testID="v2-screen-home">
+    <View style={[styles.panel, { backgroundColor: palette.bg }]} testID="v2-screen-home">
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Step label="Book a keke" />
-        <Text style={styles.lead}>{api.pickupArea} · Set your cash fare and ride.</Text>
-        <Text style={styles.meta}>{api.zoneLabel}</Text>
+        <Step label={t('home.bookKeke')} />
+        <Text style={[styles.lead, { color: palette.textSecondary }]}>
+          {api.pickupArea} · {t('home.lead')}
+        </Text>
+        <Text style={[styles.meta, { color: palette.textSecondary }]}>{api.zoneLabel}</Text>
         <HomeBoard dispatch={api.dispatch} />
-        <Text style={styles.section}>Saved places</Text>
+        <Text style={[styles.section, { color: palette.text }]}>{t('home.savedPlaces')}</Text>
         {saved.map((place) => (
           <PlaceRow
             key={place.id}
@@ -132,14 +138,16 @@ function DesktopHome({ api }: { api: V2Api }) {
             testID="v2-home-safety"
             onPress={() => api.dispatch({ type: 'openSafety' })}
           >
-            <Text style={fontStyle('label', 'semibold')}>Safety</Text>
+            <Text style={fontStyle('label', 'medium', palette.text)}>{t('home.safety')}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             testID="v2-home-notifications"
             onPress={() => api.dispatch({ type: 'openNotifications' })}
           >
-            <Text style={fontStyle('label', 'semibold')}>Notifications</Text>
+            <Text style={fontStyle('label', 'medium', palette.text)}>
+              {t('home.notifications')}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -149,122 +157,153 @@ function DesktopHome({ api }: { api: V2Api }) {
 }
 
 function DesktopSearch({ api }: { api: V2Api }) {
-  const [activeField, setActiveField] = useState<'pickup' | 'destination'>('destination');
+  const { palette, t } = useAppPrefs();
   const pickupRef = useRef<TextInputInstance | null>(null);
   const destRef = useRef<TextInputInstance | null>(null);
-  const pickupValue = api.state.pickupQuery || api.pickupTitle;
+  const activeField = api.state.searchField;
   const showingPickup = activeField === 'pickup';
+  const activeQuery = showingPickup ? api.state.pickupQuery : api.state.query;
   const matches = showingPickup
-    ? (api.pickupSuggestions ?? api.places)
+    ? (api.pickupSuggestions ?? [])
     : api.state.query.trim()
       ? api.places
       : api.places.filter((place) => place.recent);
 
   return (
-    <View style={styles.panel} testID="v2-screen-search">
+    <View style={[styles.panel, { backgroundColor: palette.bg }]} testID="v2-screen-search">
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Step label="Step 1 of 6" />
-        <Text style={styles.heading}>Choose your route</Text>
+        <Step label={t('search.step')} />
+        <Text style={[styles.heading, { color: palette.text }]}>{t('search.title')}</Text>
         <GlassSurface
           preset="subtle"
           elevation="none"
           style={[styles.glassInputPill, activeField === 'pickup' && styles.glassInputFocused]}
         >
-          <Feather name="navigation" size={15} color={v2Color.textSecondary} />
+          <Feather name="navigation" size={15} color={palette.textSecondary} />
           <TextInput
             ref={pickupRef}
-            accessibilityLabel="Pickup location"
+            accessibilityLabel={t('search.pickupPlaceholder')}
             testID="v2-pickup-input"
-            value={pickupValue}
-            onFocus={() => setActiveField('pickup')}
-            onChangeText={(query) => {
-              setActiveField('pickup');
-              api.dispatch({ type: 'editPickupQuery', query });
-            }}
-            placeholder="Pickup location"
-            placeholderTextColor={v2Color.textTertiary}
-            style={styles.pillInput}
+            value={api.state.pickupQuery}
+            onFocus={() => api.dispatch({ type: 'focusField', field: 'pickup' })}
+            onChangeText={(query) => api.dispatch({ type: 'editPickupQuery', query })}
+            placeholder={t('search.pickupPlaceholder')}
+            placeholderTextColor={palette.textTertiary}
+            style={[styles.pillInput, { color: palette.text }]}
           />
+          {api.state.pickupQuery.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear pickup"
+              testID="v2-clear-pickup"
+              onPress={() => {
+                api.dispatch({ type: 'editPickupQuery', query: '' });
+                pickupRef.current?.focus();
+              }}
+              style={styles.clearBtn}
+            >
+              <Feather name="x" size={14} color={palette.textSecondary} />
+            </Pressable>
+          ) : null}
         </GlassSurface>
         <GlassSurface
           preset="subtle"
           elevation="none"
           style={[styles.glassInputPill, activeField === 'destination' && styles.glassInputFocused]}
         >
-          <Feather name="search" size={15} color={v2Color.textSecondary} />
+          <Feather name="search" size={15} color={palette.textSecondary} />
           <TextInput
             ref={destRef}
-            accessibilityLabel="Destination"
+            accessibilityLabel={t('search.destination')}
             testID="v2-search-input"
             value={api.state.query}
-            onFocus={() => setActiveField('destination')}
-            onChangeText={(query) => {
-              setActiveField('destination');
-              api.dispatch({ type: 'search', query });
-            }}
-            placeholder="Your destination"
-            placeholderTextColor={v2Color.textTertiary}
-            style={styles.pillInput}
+            onFocus={() => api.dispatch({ type: 'focusField', field: 'destination' })}
+            onChangeText={(query) => api.dispatch({ type: 'search', query })}
+            placeholder={t('search.destPlaceholder')}
+            placeholderTextColor={palette.textTertiary}
+            style={[styles.pillInput, { color: palette.text }]}
           />
+          {api.state.query.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear destination"
+              testID="v2-clear-destination"
+              onPress={() => {
+                api.dispatch({ type: 'search', query: '' });
+                destRef.current?.focus();
+              }}
+              style={styles.clearBtn}
+            >
+              <Feather name="x" size={14} color={palette.textSecondary} />
+            </Pressable>
+          ) : null}
         </GlassSurface>
         <View style={styles.pillRow}>
           <GlassButton
-            label="Current location"
-            icon={<Feather name="crosshair" size={13} color={v2Color.ink} />}
+            label={t('search.currentLocation')}
+            icon={<Feather name="crosshair" size={13} color={palette.ink} />}
             testID="v2-pill-current-location"
             onPress={() => api.onLocate?.()}
           />
           <GlassButton
-            label="Pickup"
+            label={t('search.pickup')}
             active={activeField === 'pickup'}
             icon={
               <Feather
                 name="map-pin"
                 size={13}
-                color={activeField === 'pickup' ? v2Color.onInk : v2Color.ink}
+                color={activeField === 'pickup' ? palette.onInk : palette.ink}
               />
             }
             testID="v2-pill-pickup"
             onPress={() => {
-              setActiveField('pickup');
+              api.dispatch({ type: 'focusField', field: 'pickup' });
               pickupRef.current?.focus();
             }}
           />
           <GlassButton
-            label="Destination"
+            label={t('search.destination')}
             active={activeField === 'destination'}
             icon={
               <Feather
                 name="flag"
                 size={13}
-                color={activeField === 'destination' ? v2Color.onInk : v2Color.ink}
+                color={activeField === 'destination' ? palette.onInk : palette.ink}
               />
             }
             testID="v2-pill-destination"
             onPress={() => {
-              setActiveField('destination');
+              api.dispatch({ type: 'focusField', field: 'destination' });
               destRef.current?.focus();
             }}
           />
         </View>
-        <Text style={styles.section}>
-          {showingPickup
-            ? api.state.pickupQuery.trim()
-              ? 'Pickup suggestions'
-              : 'Nearby places'
-            : api.state.query.trim()
-              ? 'Suggestions'
-              : 'Saved places'}
+        <Text style={[styles.section, { color: palette.text }]}>
+          {api.searchStatus === 'loading'
+            ? t('search.searching')
+            : showingPickup
+              ? api.state.pickupQuery.trim()
+                ? t('search.pickupSuggestions')
+                : t('search.enterPickup')
+              : api.state.query.trim()
+                ? t('search.suggestions')
+                : t('home.savedPlaces')}
         </Text>
-        {matches.length === 0 ? (
-          <Text style={styles.lead}>No matching places found. Try a street or landmark name.</Text>
+        {matches.length === 0 && api.searchStatus !== 'loading' ? (
+          <Text style={[styles.lead, { color: palette.textSecondary }]}>
+            {activeQuery.trim().length >= 2
+              ? t('search.noMatches')
+              : showingPickup
+                ? t('search.pickupHint')
+                : t('search.destHint')}
+          </Text>
         ) : null}
         {matches.map((place) => (
           <PlaceRow
             key={place.id}
             id={place.id}
             name={place.name}
-            detail={place.restricted ? 'Outside the keke area' : place.detail}
+            detail={place.detail}
             onPress={() => {
               if (showingPickup) {
                 if (api.onSelectPickupPlace) {
@@ -277,7 +316,6 @@ function DesktopSearch({ api }: { api: V2Api }) {
                     label: place.name,
                   });
                 }
-                setActiveField('destination');
                 destRef.current?.focus();
               } else {
                 api.dispatch({ type: 'pickPlace', id: place.id });
@@ -294,8 +332,10 @@ function DesktopPickup({ api }: { api: V2Api }) {
   const [editingPickup, setEditingPickup] = useState(false);
   const pickupRef = useRef<TextInputInstance | null>(null);
   const place = api.places.find((item) => item.id === api.state.placeId);
-  const pickupValue = editingPickup ? api.state.pickupQuery : api.pickupTitle;
-  const suggestions = editingPickup ? (api.pickupSuggestions ?? []).slice(0, 5) : [];
+  const suggestions =
+    editingPickup && api.state.pickupQuery.trim().length >= 2
+      ? (api.pickupSuggestions ?? []).slice(0, 5)
+      : [];
 
   return (
     <View style={styles.panel} testID="v2-screen-pickup">
@@ -313,7 +353,7 @@ function DesktopPickup({ api }: { api: V2Api }) {
             ref={pickupRef}
             accessibilityLabel="Pickup address"
             testID="v2-pickup-input"
-            value={pickupValue}
+            value={api.state.pickupQuery}
             onFocus={() => setEditingPickup(true)}
             onChangeText={(query) => {
               setEditingPickup(true);
@@ -323,7 +363,25 @@ function DesktopPickup({ api }: { api: V2Api }) {
             placeholderTextColor={v2Color.textTertiary}
             style={styles.pillInput}
           />
+          {api.state.pickupQuery.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear pickup"
+              testID="v2-clear-pickup"
+              onPress={() => {
+                setEditingPickup(true);
+                api.dispatch({ type: 'editPickupQuery', query: '' });
+                pickupRef.current?.focus();
+              }}
+              style={styles.clearBtn}
+            >
+              <Feather name="x" size={14} color={v2Color.textSecondary} />
+            </Pressable>
+          ) : null}
         </GlassSurface>
+        {editingPickup && api.searchStatus === 'loading' ? (
+          <Text style={styles.meta}>Searching…</Text>
+        ) : null}
         {suggestions.length > 0 ? (
           <View style={styles.inlineSuggestions} testID="v2-pickup-suggestions">
             {suggestions.map((item) => (
@@ -356,7 +414,7 @@ function DesktopPickup({ api }: { api: V2Api }) {
             icon={<Feather name="crosshair" size={13} color={v2Color.ink} />}
             testID="v2-pill-current-location"
             onPress={() => {
-              setEditingPickup(false);
+              setEditingPickup(true);
               api.onLocate?.();
             }}
           />
@@ -384,15 +442,18 @@ function DesktopPickup({ api }: { api: V2Api }) {
           />
         </View>
         <Text testID="v2-pickup-coord" style={styles.meta}>
-          {api.state.pickupLat.toFixed(5)}, {api.state.pickupLng.toFixed(5)}
-          {place ? ` · to ${place.name}` : ''}
+          {api.state.pickupSet
+            ? `${api.state.pickupLat.toFixed(5)}, ${api.state.pickupLng.toFixed(5)}${place ? ` · to ${place.name}` : ''}`
+            : place
+              ? `Choose pickup · to ${place.name}`
+              : 'Search an address, use current location, or drag the map'}
         </Text>
         <TextInput
           accessibilityLabel="Landmark note"
           testID="v2-landmark"
           value={api.state.landmark}
           onChangeText={(note) => api.dispatch({ type: 'setLandmark', note })}
-          placeholder="Landmark note · e.g. blue kiosk by the gate"
+          placeholder="Landmark note (optional)"
           placeholderTextColor={v2Color.textTertiary}
           style={styles.input}
         />
@@ -830,6 +891,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
     marginTop: 2,
+  },
+  clearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   inlineSuggestions: {
     borderRadius: v2Radius.md,

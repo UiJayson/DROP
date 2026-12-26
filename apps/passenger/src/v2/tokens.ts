@@ -13,10 +13,10 @@
 export const v2Font = {
   family: 'Inter',
   light: 'Inter_300Light',
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
+  regular: 'Inter_300Light',
+  medium: 'Inter_400Regular',
   semibold: 'Inter_500Medium',
-  bold: 'Inter_600SemiBold',
+  bold: 'Inter_500Medium',
 } as const;
 
 /**
